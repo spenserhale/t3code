@@ -170,6 +170,7 @@ import {
 } from "./sidebarRowLayout";
 import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
+import { ThreadUsageHoverRow } from "../usage/ThreadUsageDisplay";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
 
@@ -465,6 +466,7 @@ function SidebarThreadTooltip({
             </div>
           </div>
         ) : null}
+        <ThreadUsageHoverRow threadRef={scopeThreadRef(thread.environmentId, thread.id)} />
         {terminalStatus ? (
           <div className="flex min-w-0 items-center gap-2">
             <TerminalIcon
