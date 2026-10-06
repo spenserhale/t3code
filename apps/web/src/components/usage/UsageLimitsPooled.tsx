@@ -2,7 +2,6 @@ import {
   CHATGPT_USAGE_URL,
   collectHttpQuotaSources,
   collectLimitAccounts,
-  collectLimitPools,
   displayLimitWindows,
   type LimitAccount,
   type LimitPool,
@@ -48,6 +47,7 @@ import {
   formatResetsIn,
   resetCreditChoices,
 } from "@t3tools/shared/usageLimitsCopy";
+import { LimitGroupSections, useLimitPools } from "./UsageLimitGroupSections";
 
 function accountInitials(email: string): string {
   const [local = "", domain = ""] = email.split("@");
@@ -62,7 +62,7 @@ function accountHue(email: string): number {
   return Math.abs(hash) % 360;
 }
 
-function AccountChip({ email }: { readonly email: string }) {
+export function AccountChip({ email }: { readonly email: string }) {
   const hue = accountHue(email);
   const gt = useGT();
   return (
@@ -77,7 +77,7 @@ function AccountChip({ email }: { readonly email: string }) {
   );
 }
 
-function AccountAvatar({
+export function AccountAvatar({
   account,
   className,
 }: {
@@ -752,14 +752,16 @@ function ExternalUsageInfo({ link }: { readonly link: ExternalUsageLink }) {
   );
 }
 
-function PoolSection({
+export function PoolSection({
   pool,
   now,
-  links,
+  links = [],
+  heading: Heading = "h2",
 }: {
   readonly pool: LimitPool;
   readonly now: number;
-  readonly links: readonly ExternalUsageLink[];
+  readonly links?: readonly ExternalUsageLink[];
+  readonly heading?: "h2" | "h3";
 }) {
   const color = barColor(pool.driver);
   const label = providerClients.get(pool.driver)?.label ?? String(pool.driver);
@@ -768,7 +770,7 @@ function PoolSection({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center gap-1">
-        <h2 className="flex items-center gap-2 text-sm font-medium text-foreground">
+        <Heading className="flex items-center gap-2 text-sm font-medium text-foreground">
           <ProviderInstanceIcon
             driverKind={pool.driver}
             displayName={label}
@@ -777,7 +779,7 @@ function PoolSection({
             iconClassName="size-4 text-foreground/80"
           />
           {label}
-        </h2>
+        </Heading>
         {links.map((link) => (
           <ExternalUsageInfo key={`${link.driver}:${link.url}`} link={link} />
         ))}
@@ -812,12 +814,14 @@ export function UsageLimitsPooled({
   const m = useMessages();
   const [segmentPopover] = useState(() => PopoverCreateHandle<SegmentPayload>());
   const segmentPopoverActions = useRef<PopoverPrimitive.Root.Actions | null>(null);
-  const pools = collectLimitPools(collectLimitAccounts(presentations), now);
+  const accounts = collectLimitAccounts(presentations);
+  const { pools, ungroupedPools, groupSections } = useLimitPools(accounts, now);
   const quotaSources = collectHttpQuotaSources(presentations);
   const notices = collectLimitNotices(presentations, m);
   const externalLinks = collectExternalUsageLinks(presentations, m);
+  // A connection without limits has no group, so grouped pools leave its note below them.
   const unplacedLinks = externalLinks.filter(
-    (link) => !pools.some((pool) => pool.driver === link.driver),
+    (link) => !ungroupedPools.some((pool) => pool.driver === link.driver),
   );
   return (
     <div className="flex flex-col gap-8">
@@ -830,7 +834,8 @@ export function UsageLimitsPooled({
         </p>
       ) : null}
       <SegmentPopoverContext value={segmentPopover}>
-        {pools.map((pool) => (
+        {groupSections ? <LimitGroupSections sections={groupSections} now={now} /> : null}
+        {ungroupedPools.map((pool) => (
           <Fragment key={pool.driver}>
             <PoolSection
               pool={pool}
