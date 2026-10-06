@@ -304,6 +304,13 @@ export const consumeZaiResetCredit = Effect.fn("consumeZaiResetCredit")(function
   return "reset" as const satisfies ProviderConsumeResetCreditOutcome;
 }, Effect.timeout("20 seconds"));
 
+/** What one subscription probe returned, with the plan it reads. */
+interface SubscriptionProbe {
+  readonly id: string;
+  readonly label: string;
+  readonly limits: ServerProviderUsageLimits;
+}
+
 /**
  * One OpenCode account can hold several subscriptions: available probes' windows, reset credits
  * and Console link (`externalUsage`) show together, else the first failure explains why. One
@@ -311,15 +318,16 @@ export const consumeZaiResetCredit = Effect.fn("consumeZaiResetCredit")(function
  * Inputs may be remembered, so the oldest `checkedAt` stamps the result.
  */
 export const combineUsageLimits = Effect.fn("combineUsageLimits")(function* (
-  limits: readonly [ServerProviderUsageLimits, ...ServerProviderUsageLimits[]],
+  probes: readonly [SubscriptionProbe, ...SubscriptionProbe[]],
 ) {
+  const limits = probes.map((probe) => probe.limits);
   const available = limits.filter((entry) => entry.unavailable === undefined);
   if (available.length === 0) {
     return (
       limits.find((entry) => entry.unavailable?.reason === "probeFailed") ??
       // A rejected key is named and says so; a subscription the account lacks is neither.
       limits.find((entry) => entry.credentialFingerprint && entry.unavailable?.message) ??
-      limits[0]
+      probes[0].limits
     );
   }
   const resetCredits = available.find((entry) => entry.resetCredits !== undefined)?.resetCredits;
@@ -334,6 +342,21 @@ export const combineUsageLimits = Effect.fn("combineUsageLimits")(function* (
   const checkedAt = available.reduce((oldest, entry) =>
     entry.checkedAt < oldest.checkedAt ? entry : oldest,
   ).checkedAt;
+  // Listed one by one too, so a client can match each across environments by its own fingerprint.
+  const subscriptions = probes.flatMap(({ id, label, limits: entry }) =>
+    entry.unavailable === undefined && entry.credentialFingerprint
+      ? [
+          {
+            id,
+            label,
+            credentialFingerprint: entry.credentialFingerprint,
+            checkedAt: entry.checkedAt,
+            windowIds: entry.windows.map((window) => window.id),
+            ...(entry.resetCredits ? { resetCredits: entry.resetCredits } : {}),
+          },
+        ]
+      : [],
+  );
   return {
     ...makeUsageLimits({
       checkedAt,
@@ -342,6 +365,7 @@ export const combineUsageLimits = Effect.fn("combineUsageLimits")(function* (
     ...(credentialFingerprint ? { credentialFingerprint } : {}),
     ...(resetCredits ? { resetCredits } : {}),
     ...(externalUsage ? { externalUsage } : {}),
+    ...(subscriptions.length > 0 ? { subscriptions } : {}),
   };
 });
 
