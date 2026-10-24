@@ -40,6 +40,7 @@ import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
 import { openCodeUsageReader, type OpenCodeUsageReaderEnv } from "./usage.ts";
 import { withUsageAccess } from "@t3tools/provider-core/server/usageLimits";
 import { readOpenCodeGoUsageLimits } from "./usageLimits.ts";
+import { makeSubscriptionUsageLimits } from "./subscriptionUsageLimits.ts";
 import { loadOpenCode2Catalog, loadOpenCode2DirectoryCatalog } from "./openCode2Catalog.ts";
 import {
   checkOpenCodeProviderStatus,
@@ -605,6 +606,17 @@ export const OpenCodeDriver: ProviderDriver<
         })),
       ),
     );
+    const subscriptionLimits = yield* makeSubscriptionUsageLimits({
+      driver: DRIVER_KIND,
+      instanceId,
+      enabled: effectiveConfig.enabled,
+      serverUrl: effectiveConfig.serverUrl,
+      environment: processEnv,
+      openCodeLimits: checkUsageLimits,
+    });
+    const permittedUsageLimits = Effect.flatMap(usageAccess, (allowed) =>
+      allowed ? subscriptionLimits.usageLimits : checkUsageLimits,
+    );
     const checkProvider = Effect.all(
       {
         // A configured loopback server reports its running version. Probe the local
@@ -631,7 +643,7 @@ export const OpenCodeDriver: ProviderDriver<
           Effect.annotateLogs({ providerInstanceId: instanceId }),
           Effect.annotateSpans({ providerInstanceId: instanceId }),
         ),
-        usageLimits: checkUsageLimits,
+        usageLimits: permittedUsageLimits,
       },
       { concurrency: "unbounded" },
     ).pipe(
@@ -762,7 +774,7 @@ export const OpenCodeDriver: ProviderDriver<
       initialSnapshot: (settings) =>
         makePendingOpenCodeProvider(settings.provider).pipe(Effect.map(stampIdentity)),
       checkProvider,
-      checkUsageLimits,
+      checkUsageLimits: permittedUsageLimits,
       recoverUsageOnInterval: true,
       awaitEnrichmentOnRefresh: true,
       enrichSnapshot: Effect.fn("enrichSnapshot")(function ({
@@ -840,6 +852,10 @@ export const OpenCodeDriver: ProviderDriver<
       accentColor,
       enabled,
       snapshot,
+      consumeResetCredit: () =>
+        Effect.flatMap(usageAccess, (allowed) =>
+          allowed ? subscriptionLimits.consumeResetCredit(snapshot.refresh)() : Effect.succeed("noCredit" as const),
+        ),
       // A scan never installs OpenCode: without an offline probe result it fails and keeps the
       // last inventory rather than guessing 1.x.
       snapshotForCwd: (cwd) =>
