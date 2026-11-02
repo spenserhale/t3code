@@ -1463,8 +1463,6 @@ export const CloudSpeechCredentials = Schema.Struct({
   openrouter: CloudSpeechCredential,
   elevenlabs: CloudSpeechCredential,
 });
-/** Used until a folder is set. Empty means the `projects` folder of the T3 home. */
-const DEFAULT_NEW_PROJECTS_DIRECTORY = "";
 
 export const CodexMcpToolApproval = Schema.Struct({
   projectId: ProjectId,
@@ -1686,9 +1684,7 @@ export const ServerSettings = Schema.Struct({
   addProjectBaseDirectory: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   /** Clones default to `<addProjectBaseDirectory>/<host>/<owner>/<repo>`, like ghq. */
   ghqCloneLayout: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
-  newProjectsDirectory: TrimmedString.pipe(
-    Schema.withDecodingDefault(Effect.succeed(DEFAULT_NEW_PROJECTS_DIRECTORY)),
-  ),
+  newProjectsDirectory: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   textGenerationModelSelection: ModelSelection.pipe(
     Schema.withDecodingDefault(
       Effect.succeed({
