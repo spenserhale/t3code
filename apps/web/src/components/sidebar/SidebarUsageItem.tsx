@@ -134,7 +134,7 @@ export function SidebarUsageItem({ onClick }: { readonly onClick: () => void }) 
             ref={glancePopupRef}
             side="top"
             tooltipStyle
-            width="md"
+            width="lg"
           >
             <UsageLimitsGlance
               accounts={accounts}
