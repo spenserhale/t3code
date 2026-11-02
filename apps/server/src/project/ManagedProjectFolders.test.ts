@@ -121,6 +121,7 @@ const withScratch = <A, E>(
     | ManagedProjectFolders.ManagedProjectFolders
     | ProjectService.ProjectService
     | GitWorkflow.GitWorkflowService
+    | ServerSettings.ServerSettingsService
     | NodeServices.NodeServices
     | Scope.Scope
   >,
@@ -570,6 +571,44 @@ it.effect("starts a named project as a committed repository, and suffixes a take
         const third = yield* folders.createNamedProject({ name: "Pinball Stats" });
         assert.equal(third.workspaceRoot, path.join(root, "pinball-stats-3"));
         assert.isFalse(yield* fileSystem.exists(first.workspaceRoot));
+      }),
+    ),
+  ),
+);
+
+it.effect("puts a named project in the folder the setting names, read at each creation", () =>
+  withScratch(({ baseDir }) =>
+    withGitEnv(
+      TEST_IDENTITY,
+      Effect.gen(function* () {
+        const folders = yield* ManagedProjectFolders.ManagedProjectFolders;
+        const settings = yield* ServerSettings.ServerSettingsService;
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const create = (name: string) => folders.createNamedProject({ name });
+
+        const configured = path.join(baseDir, "elsewhere", "nested");
+        yield* settings.updateSettings({ newProjectsDirectory: configured });
+        const first = yield* create("Pinball Stats");
+        assert.equal(first.workspaceRoot, path.join(configured, "pinball-stats"));
+        assert.isTrue(yield* fileSystem.exists(path.join(first.workspaceRoot, "README.md")));
+
+        yield* settings.updateSettings({ newProjectsDirectory: "~/code" });
+        const viaHome = yield* create("Pinball Stats").pipe(
+          Effect.provideService(HostProcess.HomeDirectory, baseDir),
+        );
+        assert.equal(viaHome.workspaceRoot, path.join(baseDir, "code", "pinball-stats"));
+
+        yield* settings.updateSettings({ newProjectsDirectory: "" });
+        const byDefault = yield* create("Pinball Stats");
+        assert.equal(
+          byDefault.workspaceRoot,
+          path.join(folders.namedProjectsRoot, "pinball-stats"),
+        );
+
+        yield* settings.updateSettings({ newProjectsDirectory: "relative/projects" });
+        const ignored = yield* create("Another");
+        assert.equal(ignored.workspaceRoot, path.join(folders.namedProjectsRoot, "another"));
       }),
     ),
   ),
