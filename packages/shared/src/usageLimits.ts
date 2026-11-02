@@ -5,6 +5,7 @@ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
   UsageLimitsReport,
   ProviderConsumeResetCreditInput,
+  ServerProviderUsageCredit,
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
   UsageLimitSourceAccount,
@@ -398,6 +399,8 @@ export interface LimitAccount {
   readonly plan: string | undefined;
   /** The plan this is (`zai-coding-plan`) when its provider account holds several subscriptions. */
   readonly subscription?: string | undefined;
+  /** The credit pool of that subscription, when its plan has one. */
+  readonly credit?: ServerProviderUsageCredit | undefined;
   readonly accentColor: string | undefined;
   readonly environments: ReadonlyArray<{
     readonly environmentId: EnvironmentId;
@@ -502,6 +505,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
       namedBy,
       plan: planSources.get(key)?.plan ?? previous.plan ?? next.plan,
       subscription: previous.subscription ?? next.subscription,
+      credit: winner.credit ?? previous.credit ?? next.credit,
       accentColor: previous.accentColor ?? next.accentColor,
       environments,
       sourceLabel: environments.length > 0 ? null : (previous.sourceLabel ?? next.sourceLabel),

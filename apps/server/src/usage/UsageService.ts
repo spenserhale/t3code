@@ -55,6 +55,8 @@ import type {
   UsageRecord,
 } from "@t3tools/provider-core/server/usage";
 import { grokUsageFormat } from "./grokTranscriptUsage.ts";
+import { OpenRouterZdrRates } from "./OpenRouterZdrRates.ts";
+import { withMarketRates, withoutCatalogCost } from "./openRouterZdr.ts";
 import {
   canonicalModelFilter,
   makeUsageDayFormatter,
@@ -410,6 +412,13 @@ export const make = Effect.gen(function* () {
     });
   const hostname = yield* HostProcess.Hostname;
   const readerContext = yield* Effect.context<BuiltInUsageReadersEnv>();
+  // Optional, so a runtime without it prices Ollama Cloud's models from the LiteLLM table alone.
+  const readMarketRates = (yield* Effect.serviceOption(OpenRouterZdrRates)).pipe(
+    Option.match({
+      onNone: () => Effect.succeed<RateTable>(new Map()),
+      onSome: (market) => market.rates,
+    }),
+  );
 
   const fileCache: ScanCache = new Map();
   let fileCacheVersion = 0;
@@ -2183,10 +2192,11 @@ export const make = Effect.gen(function* () {
         skipsPricing,
       };
     });
-    const [{ scannedDirs, effectiveScannedAtMs, fromMemory, skipsPricing }] = yield* Effect.all(
-      [collect, provisional ? Effect.void : ensureRates(false)],
-      { concurrency: 2 },
-    );
+    const [{ scannedDirs, effectiveScannedAtMs, fromMemory, skipsPricing }, , marketRates] =
+      yield* Effect.all(
+        [collect, provisional ? Effect.void : ensureRates(false), readMarketRates],
+        { concurrency: 3 },
+      );
 
     const priceOverrides = createOverrideRateTable(settings.usagePriceOverrides);
     const modelAliases = resolveModelAliases(settings.usageModelAliases);
@@ -2360,7 +2370,7 @@ export const make = Effect.gen(function* () {
     if (!fromMemory) yield* refreshForUnlistedModels(rateModels);
 
     // Snapshot rates and pricing metadata together before resolveServiceTiers can yield to a concurrent refresh.
-    const scanRates = rates;
+    const scanRates = withMarketRates(rates, marketRates);
     const scanRatesVersion = ratesVersion;
     const scanRollupRatesVersion = rollupRatesVersion;
     const summaryPricing = pricing();
@@ -2603,7 +2613,7 @@ export const make = Effect.gen(function* () {
             aggregator.addCopy(rawRecord.dedupeKey, file.cached?.sessionId ?? rawRecord.sessionId);
             continue;
           }
-          const record = correctedRecord(rawRecord);
+          const record = withoutCatalogCost(correctedRecord(rawRecord), marketRates);
           let usageRecord = record;
           if (
             sharedSessionProviders.has(record.provider) &&
