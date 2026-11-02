@@ -23,7 +23,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import type { OpenCodeSettings } from "../settings.ts";
-import { OLLAMA_CLOUD_PROVIDER_ID, ollamaCloudRateModel } from "./ollamaCloudMarket.ts";
+import { OLLAMA_CLOUD_PROVIDER_ID } from "./ollamaCloudMarket.ts";
 
 function object(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -96,9 +96,8 @@ function parseOpenCodeMessage(
   const prefix = LITELLM_PREFIXES.get(providerId);
   // Ollama Cloud serves models that Z.ai and local Ollama serve too, at its own price.
   const ollamaCloud = providerId === OLLAMA_CLOUD_PROVIDER_ID;
-  const rateModel = ollamaCloud
-    ? ollamaCloudRateModel(model)
-    : prefix !== undefined && !model.includes("/")
+  const rateModel =
+    prefix !== undefined && !model.includes("/")
       ? `${prefix}/${model}`
       : providerId === "nvidia"
         ? nvidiaRateModel(model)
