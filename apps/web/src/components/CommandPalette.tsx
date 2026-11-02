@@ -292,7 +292,7 @@ import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
 import { openContinueOnMachine } from "./continueOnMachineState";
-import { readContinueOnChoices } from "../lib/handoffMachines";
+import { canOfferContinueOn } from "../lib/handoffMachines";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
@@ -1887,7 +1887,7 @@ function OpenCommandPaletteDialog(props: {
 
   if (activeThread !== null) {
     const threadRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
-    if (readContinueOnChoices(threadRef).length > 0) {
+    if (canOfferContinueOn(threadRef)) {
       actionItems.push({
         kind: "action",
         value: "action:continue-on-machine",
