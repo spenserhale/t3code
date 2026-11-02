@@ -15,6 +15,7 @@ import {
   type RuntimeMode,
   type ServerProvider,
 } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -51,6 +52,7 @@ const clientLaunchHarness = (input: {
   /** Where Settings saves a project's model; the legacy project field stays null. */
   readonly overrideModel?: ModelSelection;
   readonly defaultAutoPull?: boolean;
+  readonly newProjectsDirectory?: string;
   readonly launched: Array<ThreadLaunch.ThreadLaunchInput>;
   readonly workspaceRoot?: string;
   readonly checkWorktreeBase?: ThreadLaunch.ThreadLaunchService["Service"]["checkWorktreeBase"];
@@ -84,6 +86,9 @@ const clientLaunchHarness = (input: {
     settings: {
       fallbackModelSelection: input.fallbackModel ?? null,
       ...(input.defaultAutoPull === undefined ? {} : { defaultAutoPull: input.defaultAutoPull }),
+      ...(input.newProjectsDirectory === undefined
+        ? {}
+        : { newProjectsDirectory: input.newProjectsDirectory }),
       ...(input.defaultRuntimeMode === undefined
         ? {}
         : { defaultRuntimeMode: input.defaultRuntimeMode }),
@@ -1081,4 +1086,39 @@ it.effect("a project read reports the automatic pull that Settings applies", () 
       expect(result.at(-1)?.result).toMatchObject({ id: projectId, autoPull: true });
     }),
   ),
+);
+
+it.effect("a project started from a title through MCP goes in the folder the setting names", () =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-mcp-new-project-" });
+    const configured = path.join(home, "elsewhere", "projects");
+    const emptyGitConfig = path.join(home, "gitconfig");
+    yield* fileSystem.writeFileString(emptyGitConfig, "");
+
+    const result = yield* Effect.gen(function* () {
+      const { call } = yield* clientLaunchHarness({
+        runtimeModeCeiling: "full-access",
+        launched: [],
+        newProjectsDirectory: configured,
+      });
+      return yield* call("t3_project_create", { title: "Pinball Stats" });
+    }).pipe(
+      // The first commit must not read this machine's Git identity or signing key.
+      Effect.provideService(HostProcess.Environment, {
+        ...(yield* HostProcess.Environment),
+        GIT_CONFIG_GLOBAL: emptyGitConfig,
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_AUTHOR_NAME: "Test",
+        GIT_AUTHOR_EMAIL: "test@test.com",
+        GIT_COMMITTER_NAME: "Test",
+        GIT_COMMITTER_EMAIL: "test@test.com",
+      }),
+    );
+
+    const workspaceRoot = path.join(configured, "pinball-stats");
+    expect(result.at(-1)?.result).toMatchObject({ title: "Pinball Stats", workspaceRoot });
+    expect(yield* fileSystem.exists(path.join(workspaceRoot, "README.md"))).toBe(true);
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );

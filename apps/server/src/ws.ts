@@ -289,6 +289,7 @@ import * as ProjectService from "./project/ProjectService.ts";
 import { threadWorkspaceRoot } from "./project/threadWorkspaceRoot.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
 import * as ThreadWorkspaceService from "./project/ThreadWorkspaceService.ts";
+import { resolveNewProjectsRoot } from "./project/newProjectsDirectory.ts";
 import { mutateProjectWithClone } from "./project/ProjectMutation.ts";
 import * as ProjectCloneTracker from "./project/ProjectCloneTracker.ts";
 import * as RepositoryIdentityResolver from "./project/RepositoryIdentityResolver.ts";
@@ -409,7 +410,7 @@ const withLateConfigDiscovery = <E, R>(
   directEndpoints: Pick<DirectEndpoints.DirectEndpoints["Service"], "resolve">,
   environmentLabel: Effect.Effect<string>,
   scratchRoot: Effect.Effect<Option.Option<string>>,
-  options?: { readonly discoveryDeltas?: boolean },
+  options?: { readonly discoveryDeltas?: boolean; readonly newProjectsRootFor?: (directory: string) => string },
 ) => {
   const discoveryDeltas = options?.discoveryDeltas === true;
   // A settings change can rename the environment; its label rides along to the accumulator.
@@ -546,10 +547,12 @@ const withLateConfigDiscovery = <E, R>(
             return [{ ...current, providers: event.payload.providers }, [event]];
           case "settingsUpdatedWithLabel": {
             const updated = { ...current, settings: event.event.payload.settings };
-            if (event.label === current.environment.label) return [updated, [event.event]];
-            // Clients read the environment's label from snapshots, so a rename resends one.
+            const newProjectsRoot = options?.newProjectsRootFor?.(updated.settings.newProjectsDirectory) ?? current.newProjectsRoot;
+            if (event.label === current.environment.label && newProjectsRoot === current.newProjectsRoot) return [updated, [event.event]];
+            // The environment label and project root both live outside settings.
             const next = {
               ...updated,
+              newProjectsRoot,
               environment: { ...current.environment, label: event.label },
             };
             return [next, [{ version: 1, type: "snapshot", config: next }]];
@@ -2285,6 +2288,14 @@ export const layerServerConfigWsRpc = (options: {
                 : { ...provider, mcpStartupFailures };
             });
 
+      // One resolution for the snapshot and for later changes, so clients never see two answers.
+      const newProjectsRootFor = Effect.fn("ws.newProjectsRootFor")(function* () {
+        const path = yield* Path.Path;
+        const home = yield* HostProcess.HomeDirectory;
+        return (directory: string) =>
+          resolveNewProjectsRoot(directory, managedFolders.namedProjectsRoot, path, home);
+      });
+
       const loadServerConfig = Effect.fn("ws.loadServerConfig")(function* (loadOptions: {
         readonly usageLimitsCommand: boolean;
         readonly workspaceSnapshotsOnDemand: boolean;
@@ -2432,7 +2443,7 @@ export const layerServerConfigWsRpc = (options: {
             onNone: () => ({}),
             onSome: (root) => ({ scratchWorkspaceRoot: root }),
           }),
-          newProjectsRoot: managedFolders.namedProjectsRoot,
+          newProjectsRoot: (yield* newProjectsRootFor())(settings.newProjectsDirectory),
           ...(lastEventLoopStall === undefined ? {} : { lastEventLoopStall }),
           serverTime: DateTime.formatIso(yield* DateTime.now),
         };
@@ -2794,7 +2805,7 @@ export const layerServerConfigWsRpc = (options: {
                 { resolve: () => directDiscovery.settled },
                 serverEnvironment.getDescriptor.pipe(Effect.map((descriptor) => descriptor.label)),
                 managedFolders.settledScratchRoot,
-                { discoveryDeltas: input.discoveryDeltas === true },
+                { discoveryDeltas: input.discoveryDeltas === true, newProjectsRootFor: yield* newProjectsRootFor() },
               );
               const events = Stream.concat(
                 rpcInitialItems([
