@@ -2,6 +2,7 @@ import * as Schema from "effect/Schema";
 
 import {
   ForwardCompatibleArray,
+  ForwardCompatibleOptional,
   IsoDateTime,
   NonNegativeInt,
   TrimmedNonEmptyString,
@@ -43,6 +44,27 @@ export const ServerProviderResetCredits = Schema.Struct({
 });
 export type ServerProviderResetCredits = typeof ServerProviderResetCredits.Type;
 
+const Usd = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
+
+/**
+ * The credit pool a subscription draws on for one billing period, e.g. Ollama
+ * Cloud's included credit. Amounts are USD. It rides inside a subscription, so
+ * only a client that asked for subscriptions is sent it.
+ */
+export const ServerProviderUsageCredit = Schema.Struct({
+  allowanceUsd: Usd,
+  /** Included credit left; it expires with the period. */
+  balanceUsd: Usd,
+  /** Bought credit that has not expired. */
+  purchasedBalanceUsd: Schema.optional(Usd),
+  periodStart: IsoDateTime,
+  periodEnd: IsoDateTime,
+  planPriceUsd: Schema.optional(Usd),
+  /** What the included credit used this period would cost at OpenRouter's zero-data-retention rates. */
+  openRouterValueUsd: Schema.optional(Usd),
+});
+export type ServerProviderUsageCredit = typeof ServerProviderUsageCredit.Type;
+
 /**
  * One of the subscriptions a provider account holds, e.g. a Z.ai plan beside OpenCode Go.
  * `windowIds` names which of the account's `windows` are this subscription's; a window belongs
@@ -58,6 +80,8 @@ export const ServerProviderUsageSubscription = Schema.Struct({
   /** Why it reads nothing. It then has no windows, which a client that predates this skips. */
   unavailableMessage: Schema.optional(TrimmedNonEmptyString),
   resetCredits: Schema.optional(ServerProviderResetCredits),
+  /** An unreadable credit drops itself, not the subscription it belongs to. */
+  credit: ForwardCompatibleOptional(ServerProviderUsageCredit),
 });
 export type ServerProviderUsageSubscription = typeof ServerProviderUsageSubscription.Type;
 

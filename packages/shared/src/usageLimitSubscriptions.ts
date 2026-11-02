@@ -48,6 +48,7 @@ function subscriptionAccounts(
         key: `${instanceKey}:${subscription.credentialFingerprint}`,
         displayName: instanceName ? `${instanceName} · ${subscription.label}` : subscription.label,
         subscription: subscription.id,
+        ...(subscription.credit ? { credit: subscription.credit } : {}),
         redeem: subscription.resetCredits ? native : null,
         limits: {
           checkedAt: subscription.checkedAt,
