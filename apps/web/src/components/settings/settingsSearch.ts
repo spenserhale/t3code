@@ -1023,6 +1023,13 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "new-projects-folder",
+    title: "New projects go in",
+    to: "/settings/threads",
+    scope: "environment-defaults",
+    searchTerms: ["new project folder directory path location clone projects home"],
+  },
+  {
     id: "unpin-confirmation",
     title: msg("Unpin confirmation"),
     to: "/settings/general",
