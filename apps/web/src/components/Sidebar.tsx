@@ -12,6 +12,7 @@ import {
 } from "./chat/threadContextDrag";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
 import { requestCustomSnooze } from "./customSnoozeDialogStore";
+import { handleContinueOnMenuAction } from "./continueOnMachineState";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
@@ -253,6 +254,7 @@ import {
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { titleRegenerationToast } from "./threadTitleRegenerationToast";
 import { copyThreadReference } from "../lib/copyThreadReference";
+import { readContinueOnChoices } from "../lib/handoffMachines";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import { blockConfirmationShortcut, isInsideKeybindingCapture } from "../shortcuts/dispatcher";
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
@@ -3189,6 +3191,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               ...(threadKey === routeThreadKey
                 ? { shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command) }
                 : {}),
+              continueOn: readContinueOnChoices(threadRef),
               supports: {
                 settlement: configLoaded,
                 snooze: configLoaded,
@@ -3221,6 +3224,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           if (preset) attemptSnooze(threadRef, preset);
           return;
         }
+        if (handleContinueOnMenuAction(clicked.value, threadRef)) return;
         switch (clicked.value) {
           case "group":
             openThreadGroupDialog({ kind: "add", threads: [thread] });
