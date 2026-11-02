@@ -8,6 +8,8 @@ export type ThreadActionMenuId =
   | "find"
   | "popout"
   | "new-thread-on-branch"
+  | "continue-on"
+  | `continue-on:${string}`
   | "turn-into-project"
   | "project-settings"
   | "pin"
@@ -133,6 +135,12 @@ export interface ThreadActionMenuState {
     readonly titleRegeneration: boolean;
   };
   readonly snoozePresets: ReadonlyArray<SnoozePreset>;
+  /** The other machines the thread can continue on; the submenu is left out when there are none. */
+  readonly continueOn?: ReadonlyArray<{
+    readonly environmentId: string;
+    readonly label: string;
+    readonly disabled: boolean;
+  }>;
   /** Guest links need their own grant, so the caller checks it instead of `canOperate`. */
   readonly canShareWithGuest?: boolean;
   /** The thread's machine offers links, this client may move threads, and no move is under way. */
@@ -317,6 +325,24 @@ function copyChildren(
   ];
 }
 
+/** The submenu of machines a thread can continue on, left out when there are none. */
+function continueOnItems(
+  choices: ThreadActionMenuState["continueOn"],
+): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  if (choices === undefined || choices.length === 0) return [];
+  return [
+    {
+      id: "continue-on",
+      label: "Continue on…",
+      children: choices.map((choice) => ({
+        id: `continue-on:${choice.environmentId}` as const,
+        label: choice.label,
+        disabled: choice.disabled,
+      })),
+    },
+  ];
+}
+
 /** Joins groups of items with a separator before each group after the first non-empty one. */
 export function joinMenuGroups<T extends string>(
   groups: ReadonlyArray<ReadonlyArray<ContextMenuItem<T>>>,
@@ -458,6 +484,7 @@ export function buildSidebarThreadMenuItems(
           },
         ]
       : []),
+    ...continueOnItems(state.continueOn),
     ...(state.canShareWithGuest
       ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest…")) }]
       : []),
@@ -569,6 +596,7 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
+    ...continueOnItems(state.continueOn).map((item) => ({ ...item, icon: "git-branch" })),
     ...(state.supports.pinning
       ? [
           state.isPinned

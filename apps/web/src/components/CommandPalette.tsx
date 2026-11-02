@@ -64,6 +64,7 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   AppWindowIcon,
   ArrowLeftIcon,
+  ArrowRightLeftIcon,
   BotIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
@@ -290,6 +291,8 @@ import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
+import { openContinueOnMachine } from "./continueOnMachineState";
+import { readContinueOnChoices } from "../lib/handoffMachines";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
@@ -1880,6 +1883,30 @@ function OpenCommandPaletteDialog(props: {
         openGuestShareDialog(threadRef);
       },
     });
+  }
+
+  if (activeThread !== null) {
+    const threadRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
+    if (readContinueOnChoices(threadRef).length > 0) {
+      actionItems.push({
+        kind: "action",
+        value: "action:continue-on-machine",
+        searchTerms: [
+          "continue",
+          "hand off",
+          "handoff",
+          "move",
+          "transfer",
+          "machine",
+          "environment",
+        ],
+        title: "Continue on another machine",
+        icon: <ArrowRightLeftIcon className={ITEM_ICON_CLASS} />,
+        run: async () => {
+          openContinueOnMachine({ threadRef, targetEnvironmentId: null });
+        },
+      });
+    }
   }
 
   if (activeThread !== null) {
