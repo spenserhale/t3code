@@ -164,6 +164,8 @@ export interface CreateWorktreeProgress {
   readonly onWorktreeClaimed?: (path: string) => Effect.Effect<void, never>;
   /** Runs uninterruptibly once this call has made the new branch, before the checkout starts. */
   readonly onBranchCreated?: () => Effect.Effect<void, never>;
+  /** Git added this folder and then failed, as a post-checkout hook can: it is this call's. */
+  readonly onWorktreeLeftBehind?: (path: string) => Effect.Effect<void, never>;
   readonly onCheckoutProgress?: (input: {
     percent: number;
     completed: number;
