@@ -12,6 +12,7 @@ Use the **"Applying settings for …"** selector at the top of Settings (web/des
 - Click the **layers icon** beside a server setting to inspect its inheritance chain, jump to overriding projects, or **Reset all** back to the environment default.
 - Where environments disagree, the same menu groups them by value. **Apply to all** copies a group's value to every other connected environment.
 - **Per-project providers**: With a project selected in **Settings → Providers**, toggling a provider enables or disables it for that project only (in either direction). Running turns finish; no new turns start on a disabled provider.
+- **Favorites and the effort slider**: **Settings → Threads** also holds your favorite models and the [effort slider](composer.md#favorites-and-the-effort-slider), which a project can override with its own list.
 
 ## Pin and archive projects
 
