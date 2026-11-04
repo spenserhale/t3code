@@ -66,6 +66,7 @@ import {
 } from "./VcsProcess.ts";
 import { makeWorktreeCheckoutCache } from "./worktreeCheckoutCache.ts";
 import { removeLinkedWorktree, WORKTREE_REMOVE_TIMEOUT_MS } from "./worktreeRemoval.ts";
+import { reserveWorktreeFolder } from "./worktreeReservation.ts";
 import { resolveWorktreesDirectory } from "../worktreesDirectory.ts";
 import {
   parseRemoteNames,
@@ -9008,10 +9009,47 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     let createdBranch = false;
     let claimed = false;
     const onWorktreeClaimed = progress?.onWorktreeClaimed;
-    const onWorktreeLeftBehind = progress?.onWorktreeLeftBehind;
     const worktreePath = yield* withWorktreeCreationLock(
       `${yield* resolveCommonDir}\0${targetBranch}`,
       Effect.gen(function* () {
+        // Later steps run git inside the worktree, so resolve a relative path the way
+        // worktree add does.
+        let worktreePath = path.resolve(input.cwd, rawWorktreePath);
+        if (input.path == null) {
+          // The name is stable per branch, so a folder left by an earlier worktree must not block it.
+          const basePath = worktreePath;
+          for (
+            let suffix = 2;
+            yield* fileSystem.exists(worktreePath).pipe(Effect.orElseSucceed(() => false));
+            suffix++
+          ) {
+            worktreePath = `${basePath}-${suffix}`;
+          }
+        }
+        if (progress?.onWorktreeReserved) {
+          // Not interruptible between making the folder and handing it over, or it would be lost.
+          yield* reserveWorktreeFolder(
+            worktreePath,
+            path.dirname(worktreePath),
+            removeWorktree({ cwd: input.cwd, path: worktreePath }),
+          ).pipe(
+            Effect.mapError(
+              (error) =>
+                new GitCommandError({
+                  operation: "GitVcsDriver.createWorktree",
+                  command: "git worktree add",
+                  cwd: input.cwd,
+                  ...(error.taken ? { reason: "path_already_exists" as const } : {}),
+                  detail: error.taken
+                    ? "git worktree add failed"
+                    : "The folder for the worktree could not be made.",
+                  cause: error.cause,
+                }),
+            ),
+            Effect.flatMap(progress.onWorktreeReserved),
+            Effect.uninterruptible,
+          );
+        }
         if (newRefName) {
           // Kept apart from the checkout so the shared-config lock only covers the tracking write.
           yield* createBranchAt(
@@ -9028,23 +9066,6 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
             Effect.uninterruptible,
           );
         }
-        // Later steps run git inside the worktree, so resolve a relative path the way
-        // worktree add does.
-        let worktreePath = path.resolve(input.cwd, rawWorktreePath);
-        if (input.path == null) {
-          // The name is stable per branch, so a folder left by an earlier worktree must not block it.
-          const basePath = worktreePath;
-          for (
-            let suffix = 2;
-            yield* fileSystem.exists(worktreePath).pipe(Effect.orElseSucceed(() => false));
-            suffix++
-          ) {
-            worktreePath = `${basePath}-${suffix}`;
-          }
-        }
-        const folderExisted =
-          onWorktreeLeftBehind === undefined ||
-          (yield* fileSystem.exists(worktreePath).pipe(Effect.orElseSucceed(() => true)));
         const stockCheckout = executeGitWithStableDiagnostics(
           "GitVcsDriver.createWorktree",
           input.cwd,
@@ -9116,23 +9137,6 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
                 .pipe(Effect.flatMap((cloned) => (cloned ? Effect.void : stockCheckout)))
             : stockCheckout
         ).pipe(
-          Effect.tapError((error) => {
-            // Git refuses with exit 128, before it adds anything. Another failure, in a folder that was
-            // not there before the command, came after git added it: a hook, such as post-checkout.
-            const addedFolder =
-              error.exitCode !== undefined &&
-              error.exitCode !== 128 &&
-              error.reason !== "path_already_exists" &&
-              error.reason !== "branch_checked_out_in_worktree";
-            return onWorktreeLeftBehind === undefined || folderExisted || !addedFolder
-              ? Effect.void
-              : fileSystem.exists(worktreePath).pipe(
-                  Effect.orElseSucceed(() => false),
-                  Effect.flatMap((there) =>
-                    there ? onWorktreeLeftBehind(worktreePath) : Effect.void,
-                  ),
-                );
-          }),
           Effect.andThen(sparseCheckout),
           Effect.andThen(
             fastCheckout ? checkoutCache.schedule(worktreePath, cacheGeneration) : Effect.void,
