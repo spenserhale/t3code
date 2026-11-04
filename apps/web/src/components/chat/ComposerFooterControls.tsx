@@ -2,6 +2,7 @@ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { createModelSelection, normalizeSelectionOptions } from "@t3tools/shared/model";
+import { resolveFavoritePickOptions } from "@t3tools/shared/modelShortcuts";
 import { T, useGT, useMessages } from "gt-react";
 import { type ComponentProps, memo, use, useId, useRef, useState } from "react";
 
@@ -12,10 +13,9 @@ import { ComposerControl, ComposerControlIcon } from "./ComposerControl";
 import { focusRequestedPermission, useComposerMenuProps } from "./composerEventScope";
 import { ComposerPrimaryActions, type ComposerStopHandle } from "./ComposerPrimaryActions";
 import { resolveModelPickerSelectedModel } from "./ModelPickerContent";
-import { ProviderModelPicker } from "./ProviderModelPicker";
-import { rememberedModelOptions } from "./useComposerSelection";
+import { type ModelPick, ProviderModelPicker } from "./ProviderModelPicker";
 import { resolveRuntimeModeOption } from "./runtimeModeConfig";
-import type { ProviderModelSelectOptions } from "./useComposerSelection";
+import { type ProviderModelSelectOptions, rememberedModelOptions } from "./useComposerSelection";
 import { useComposerMenuState } from "./useComposerMenuState";
 import {
   RuntimeModeLimitsTargetContext,
@@ -303,7 +303,7 @@ export function ComposerModelPicker({
   ) => void;
 }) {
   const { instanceEntries, modelOptionsByInstance } = pickerProps;
-  const toggleModel = (instanceId: ProviderInstanceId, model: string) => {
+  const toggleModel = (instanceId: ProviderInstanceId, model: string, pick?: ModelPick) => {
     const current = multipleModelSelections ?? [selectedModelSelection];
     const entry = instanceEntries.find((entry) => entry.instanceId === instanceId);
     const matchesModel = (selection: ModelSelection) => {
@@ -321,7 +321,12 @@ export function ComposerModelPicker({
       : [
           ...current,
           normalizeSelectionOptions(
-            createModelSelection(instanceId, model, rememberedModelOptions(instanceId, model)),
+            // A favorite's saved effort goes over the options last used for the model.
+            createModelSelection(
+              instanceId,
+              model,
+              resolveFavoritePickOptions(rememberedModelOptions(instanceId, model), pick),
+            ),
             entry?.driverKind,
             entry?.models.find((candidate) => candidate.slug === model)?.capabilities,
           ),
@@ -333,6 +338,10 @@ export function ComposerModelPicker({
       const remaining = next[0] ?? selectedModelSelection;
       onProviderModelSelect(remaining.instanceId, remaining.model, {
         focusComposer: false,
+        // A favorite added to several models keeps its effort when it ends up the only one.
+        ...(multipleModelSelections !== null && remaining.options?.length
+          ? { modelOptions: remaining.options }
+          : {}),
       });
     }
   };
