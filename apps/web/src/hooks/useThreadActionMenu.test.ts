@@ -44,6 +44,8 @@ vi.mock("../components/ThreadGroupDialog", () => ({
   ungrouped: vi.fn(),
   useSetThreadGroups: () => vi.fn(),
 }));
+vi.mock("../lib/threadWaitActions", () => ({ pickThreadAndWait: vi.fn(), stopWaiting: vi.fn() }));
+vi.mock("../state/threadWaits", () => ({ readThreadWaitMenuState: () => undefined }));
 vi.mock("react", () => ({
   useCallback: (callback: unknown) => callback,
   useMemo: (factory: () => unknown) => factory(),

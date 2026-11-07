@@ -20,6 +20,8 @@ export type ThreadActionMenuId =
   | "snooze"
   | `snooze:${string}`
   | "unsnooze"
+  | "snooze-until-thread"
+  | "stop-waiting"
   | GroupMenuId
   | "rename"
   | "regenerate-title"
@@ -142,6 +144,8 @@ export interface ThreadActionMenuState {
   readonly canTurnIntoProject?: boolean;
   /** Only for the open thread's menu: elsewhere these shortcuts would act on another thread. */
   readonly shortcutLabel?: (command: KeybindingCommand) => string | null;
+  /** Set only when the server can snooze a thread until another is done. */
+  readonly threadWait?: { readonly waiting: boolean } | undefined;
 }
 
 /**
@@ -269,6 +273,7 @@ function withShortcutDetails(
 
 function snoozeChildren(
   presets: ReadonlyArray<SnoozePreset>,
+  threadWait: ThreadActionMenuState["threadWait"],
   resolve: MessageResolver,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   return [
@@ -282,6 +287,7 @@ function snoozeChildren(
       label: resolve(msg("Custom…")),
       separatorBefore: presets.length > 0,
     },
+    ...(threadWait ? [{ id: "snooze-until-thread" as const, label: "Until thread…" }] : []),
   ];
 }
 
@@ -386,15 +392,17 @@ export function buildSidebarThreadMenuItems(
     ...(state.supports.snooze
       ? [
           state.isSnoozed
-            ? {
-                id: "unsnooze" as const,
-                label: resolve(msg({ context: "verb, wake a snoozed thread" })`Wake`),
-              }
+            ? state.threadWait?.waiting
+              ? { id: "stop-waiting" as const, label: "Stop waiting" }
+              : {
+                  id: "unsnooze" as const,
+                  label: resolve(msg({ context: "verb, wake a snoozed thread" })`Wake`),
+                }
             : {
                 id: "snooze" as const,
                 label: resolve(msg({ context: "verb, snooze the thread" })`Snooze`),
                 disabled: !state.canSnoozeNow,
-                children: snoozeChildren(state.snoozePresets, resolve),
+                children: snoozeChildren(state.snoozePresets, state.threadWait, resolve),
               },
         ]
       : []),
@@ -588,13 +596,15 @@ export function buildThreadActionMenuItems(
     ...(state.supports.snooze
       ? [
           state.isSnoozed
-            ? { id: "unsnooze" as const, label: resolve(msg("Wake thread")), icon: "clock" }
+            ? state.threadWait?.waiting
+              ? { id: "stop-waiting" as const, label: "Stop waiting", icon: "clock" }
+              : { id: "unsnooze" as const, label: resolve(msg("Wake thread")), icon: "clock" }
             : {
                 id: "snooze" as const,
                 label: resolve(msg({ context: "verb, snooze the thread" })`Snooze`),
                 icon: "clock",
                 disabled: !state.canSnoozeNow,
-                children: snoozeChildren(state.snoozePresets, resolve),
+                children: snoozeChildren(state.snoozePresets, state.threadWait, resolve),
               },
         ]
       : []),
