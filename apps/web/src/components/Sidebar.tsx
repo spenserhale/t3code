@@ -237,6 +237,10 @@ import {
   restrictCarriedRowsToScrollContent,
 } from "./Sidebar.drag";
 import { SidebarPointerSensor } from "./Sidebar.pointer";
+import { createThreadWaitDrag } from "./Sidebar.waitDrag";
+import { ThreadWaitDragBadge } from "./sidebar/SidebarThreadWait";
+import { pickThreadAndWait, stopWaiting, waitOnThread } from "../lib/threadWaitActions";
+import { readThreadWaitMenuState, readThreadWaits } from "../state/threadWaits";
 import { createSidebarListMotion } from "./Sidebar.motion";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "./Sidebar.snooze";
@@ -403,6 +407,10 @@ function SidebarSortableContext({
   );
 }
 
+const threadWaitDrag = createThreadWaitDrag({
+  waits: readThreadWaits,
+  onLink: (threadRef, blockerThreadId) => void waitOnThread(threadRef, blockerThreadId),
+});
 const EMPTY_PROVIDER_ENTRIES: ReadonlyMap<string, SidebarProviderEntry> = new Map();
 const EMPTY_THREADS: readonly EnvironmentThreadShell[] = [];
 const EMPTY_DRAFT_IDS: readonly DraftId[] = [];
@@ -2052,6 +2060,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     dragState?.contextDrag === true ||
     dragState?.activeSection === "working";
   const dragTargetSection = isContextDrag ? null : (dragState?.targetSection ?? null);
+  const threadWaitDragContext = () => ({
+    list: threadListRef.current,
+    sourceKey: contextDragKeyRef.current,
+    threads: threadByKeyRef.current,
+  });
   const finishThreadDrag = (started: boolean) => {
     dragSensorRef.current = null;
     contextDragKeyRef.current = null;
@@ -2059,6 +2072,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     dragScrollRef.current = null;
     endThreadContextDrag();
     showFolderMoveTarget(null);
+    threadWaitDrag.end();
     if (started) {
       listMotionRef.current?.release(scroll && !scroll.outside ? scroll.labelHeight : 0);
       setDragState(null);
@@ -2141,8 +2155,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (scroll.viewport.scrollTop !== scroll.top) scroll.viewport.scrollTop = scroll.top;
   };
   const moveThreadContextDrag = (point: { x: number; y: number }) => {
+    // Linking holds rows still like a context drag, but drops onto a row in the list.
+    const linking = threadWaitDrag.move(point, threadWaitDragContext());
     // Search results cannot reorder, so their context preview starts inside the list.
-    const contextDrag = searchResultsListRef.current !== null || pointerOutsideThreadList(point);
+    const contextDrag =
+      linking || searchResultsListRef.current !== null || pointerOutsideThreadList(point);
     const scroll = dragScrollRef.current;
     const updateDragState = () =>
       setDragState((current) =>
@@ -2155,14 +2172,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     else updateDragState();
     const folderMove = contextDrag ? null : resolveFolderMove(point);
     showFolderMoveTarget(folderMove?.row ?? null);
-    if (!contextDrag) {
+    if (!contextDrag || linking) {
       if (scroll?.outside) {
         scroll.outside = false;
         scroll.viewport.scrollTop = scroll.top + scroll.labelHeight;
       }
       if (folderMove === null) {
         endThreadContextDrag();
-        return false;
+        return linking;
       }
       moveThreadContextDragGhost(point, {
         title: folderMove.thread.title.trim() || gt`Thread`,
@@ -2182,6 +2199,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     return true;
   };
   const dropThreadContextDrag = (point: { x: number; y: number }) => {
+    if (threadWaitDrag.drop(point, threadWaitDragContext())) return true;
     const folderMove = resolveFolderMove(point);
     if (folderMove) {
       const { thread, projectId } = folderMove;
@@ -3407,6 +3425,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 ...(threadKey === routeThreadKey
                   ? { shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command) }
                   : {}),
+                threadWait: readThreadWaitMenuState(threadRef),
                 supports: {
                   settlement: configLoaded,
                   snooze: configLoaded,
@@ -3462,6 +3481,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "unsnooze":
             attemptUnsnooze(threadRef);
+            return;
+          case "snooze-until-thread":
+            void pickThreadAndWait(threadRef);
+            return;
+          case "stop-waiting":
+            void stopWaiting(threadRef);
             return;
           case "pin":
             attemptPin(threadRef);
@@ -3731,6 +3756,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
   return (
     <SidebarFolderDrop>
+      <ThreadWaitDragBadge />
       <SidebarChromeHeader isElectron={isElectron} />
       <SidebarContent
         ref={sidebarContentRef}
