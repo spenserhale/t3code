@@ -9,6 +9,7 @@ import {
 } from "@t3tools/contracts/desktopBrowser";
 import type { PreviewAutomationLoadError } from "@t3tools/contracts/previewAutomation";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -35,6 +36,13 @@ export interface DesktopTabKey {
 }
 
 const keyOf = ({ threadId, tabId }: DesktopTabKey) => `${threadId}\u0000${tabId}`;
+
+export type DesktopLoginPrompt = Omit<
+  Extract<DesktopBrowserCommandType, { readonly type: "loginApproval" }>,
+  "type" | "threadId" | "tabId" | "requestId"
+>;
+
+const LOGIN_APPROVAL_TIMEOUT = Duration.minutes(2);
 
 export class DesktopBrowserChannel extends Context.Service<
   DesktopBrowserChannel,
@@ -64,6 +72,11 @@ export class DesktopBrowserChannel extends Context.Service<
     ) => Effect.Effect<void>;
     /** Never fails. A failed write means a broken channel; the next backend starts with no turns. */
     readonly turn: (threadId: string, active: boolean) => Effect.Effect<void>;
+    /** Asks the user in a native dialog; a missing app, a closed dialog, or two minutes is a no. */
+    readonly approveLogin: (
+      key: DesktopTabKey,
+      prompt: DesktopLoginPrompt,
+    ) => Effect.Effect<boolean>;
   }
 >()("t3/preview/DesktopBrowserChannel") {}
 
@@ -80,6 +93,7 @@ export const makeFromInput = Effect.fn("DesktopBrowserChannel.makeFromInput")(fu
   const loadFailures = new Map<string, PreviewAutomationLoadError>();
   const inbound = new Map<string, Queue.Queue<string>>();
   const writeLock = yield* Semaphore.make(1);
+  const loginApprovals = new Map<string, Deferred.Deferred<boolean>>();
 
   const command = (message: DesktopBrowserCommandType) =>
     writeLock.withPermits(1)(
@@ -100,6 +114,12 @@ export const makeFromInput = Effect.fn("DesktopBrowserChannel.makeFromInput")(fu
       const key = { threadId: event.threadId, tabId: event.tabId };
       const id = keyOf(key);
       switch (event.type) {
+        case "loginApproval": {
+          const pending = loginApprovals.get(event.requestId);
+          return pending
+            ? Deferred.succeed(pending, event.approved).pipe(Effect.asVoid)
+            : Effect.void;
+        }
         case "cdp": {
           const queue = inbound.get(id);
           return queue ? Queue.offer(queue, event.message).pipe(Effect.asVoid) : Effect.void;
@@ -264,6 +284,17 @@ export const makeFromInput = Effect.fn("DesktopBrowserChannel.makeFromInput")(fu
     viewerSize: Effect.fn("DesktopBrowserChannel.viewerSize")(function (key, size) {
       return command({ type: "viewerSize", ...key, size });
     }),
+    approveLogin: Effect.fn("DesktopBrowserChannel.approveLogin")(function* (key, prompt) {
+      const requestId = NodeCrypto.randomUUID();
+      const answer = yield* Deferred.make<boolean>();
+      loginApprovals.set(requestId, answer);
+      return yield* command({ type: "loginApproval", ...key, requestId, ...prompt }).pipe(
+        Effect.andThen(Deferred.await(answer)),
+        Effect.timeoutOption(LOGIN_APPROVAL_TIMEOUT),
+        Effect.map((approved) => Option.getOrElse(approved, () => false)),
+        Effect.ensuring(Effect.sync(() => loginApprovals.delete(requestId))),
+      );
+    }),
   });
 });
 
@@ -301,6 +332,9 @@ const make = Effect.gen(function* () {
         return Effect.succeed(false);
       }),
       loadFailure: () => undefined,
+      approveLogin: Effect.fn("DesktopBrowserChannel.approveLogin")(function () {
+        return Effect.succeed(false);
+      }),
     });
   }
 
