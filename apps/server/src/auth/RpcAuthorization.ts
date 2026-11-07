@@ -38,6 +38,7 @@ import {
   requiredScopesForProjectMutation,
 } from "@t3tools/contracts/settings";
 import { containsSecretReference } from "@t3tools/contracts/settingsSecretValue";
+import { THREAD_WAIT_WS_METHODS } from "@t3tools/contracts/threadWait";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Layer from "effect/Layer";
@@ -156,6 +157,9 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.workflowsGet]: AuthOrchestrationReadScope,
   [WS_METHODS.workflowsAbout]: AuthOrchestrationReadScope,
   [WS_METHODS.workflowsGetDefinition]: AuthFilesystemReadScope,
+  [THREAD_WAIT_WS_METHODS.subscribe]: AuthOrchestrationReadScope,
+  [THREAD_WAIT_WS_METHODS.set]: AuthOrchestrationOperateScope,
+  [THREAD_WAIT_WS_METHODS.clear]: AuthOrchestrationOperateScope,
   [WS_METHODS.secretsAnswerRequest]: AuthOrchestrationOperateScope,
   [WS_METHODS.secretsStorePasted]: AuthOrchestrationOperateScope,
   [WS_METHODS.agentFeedbackAnswerRequest]: AuthOrchestrationOperateScope,
