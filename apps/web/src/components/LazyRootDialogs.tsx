@@ -2,8 +2,10 @@ import { useAtomValue } from "@effect/atom-react";
 import { lazy, Suspense, useEffect } from "react";
 
 import { finishCustomSnooze, useCustomSnoozeRequest } from "./customSnoozeDialogStore";
+import { finishThreadWaitPicker, useThreadWaitPickerRequest } from "./threadWaitPicker.state";
 import { mcpAppDialogRequestAtom } from "./mcp/useInAnotherAppDialogStore";
 
+const LazyThreadWaitPickerDialog = lazy(() => import("./ThreadWaitPickerDialog").then((module) => ({ default: module.ThreadWaitPickerDialog })));
 const LazyCustomSnoozeDialog = lazy(() =>
   import("./CustomSnoozeDialog").then((module) => ({ default: module.CustomSnoozeDialog })),
 );
@@ -17,10 +19,14 @@ export function CustomSnoozeDialogHost() {
   const request = useCustomSnoozeRequest((state) => state.request);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- resolves any pending snooze request promise with null when the dialog host unmounts
   useEffect(() => () => finishCustomSnooze(null), []);
-  if (!request) return null;
+  const wait = useThreadWaitPickerRequest((state) => state.request);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- resolve a pending picker request on unmount
+  useEffect(() => () => finishThreadWaitPicker(null), []);
+  if (!request && !wait) return null;
   return (
     <Suspense fallback={null}>
-      <LazyCustomSnoozeDialog />
+      {request ? <LazyCustomSnoozeDialog /> : null}
+      {wait ? <LazyThreadWaitPickerDialog threadRef={wait.threadRef} /> : null}
     </Suspense>
   );
 }
