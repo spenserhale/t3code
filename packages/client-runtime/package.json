@@ -167,6 +167,7 @@
     "./state/peerLinks": "./src/state/peerLinks.ts",
     "./state/environmentHttpAuth": "./src/state/environmentHttpAuth.ts",
     "./state/connectMcpApproval": "./src/state/connectMcpApproval.ts",
+    "./state/threadWaits": "./src/state/threadWaits.ts",
     "./state/peerPairingCode": "./src/state/peerPairingCode.ts",
     "./state/preview": "./src/state/preview.ts",
     "./state/projects": "./src/state/projects.ts",
