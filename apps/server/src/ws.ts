@@ -2428,6 +2428,7 @@ export const layerServerConfigWsRpc = (options: {
           featureFlags: {
             secretProviders: featureFlags.secretProviders,
           },
+          secretProviderCredentials: true,
           ...Option.match(scratchWorkspaceRoot, {
             onNone: () => ({}),
             onSome: (root) => ({ scratchWorkspaceRoot: root }),
