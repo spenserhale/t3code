@@ -16,6 +16,7 @@ import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import type { DesktopUpdateChannel } from "@t3tools/contracts/ipc";
+import { browserLoginProviderIds } from "@t3tools/contracts/previewLogin";
 import { ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
   AgentFeedbackMode,
@@ -669,7 +670,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.enableAgentBrowserAccess !== DEFAULT_UNIFIED_SETTINGS.enableAgentBrowserAccess
       ? [gt`Agent browser access`]
       : []),
-    ...(settings.browserLogins.secretProviderId !== undefined ||
+    ...(browserLoginProviderIds(settings.browserLogins).length > 0 ||
     settings.browserLogins.approval !== DEFAULT_UNIFIED_SETTINGS.browserLogins.approval
       ? ["Browser logins"]
       : []),
