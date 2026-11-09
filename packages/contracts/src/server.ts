@@ -1257,6 +1257,11 @@ export const ServerConfig = Schema.Struct({
   pastedSecretFiles: Schema.optionalKey(Schema.Boolean),
   /** `secrets.storePasted` may read the key through a secret provider reference. */
   pastedSecretReferences: Schema.optionalKey(Schema.Boolean),
+  /**
+   * Secret provider configs may hold credentials, such as a 1Password service account token, kept
+   * in the secret store. Older servers would save one in settings and send it to every client.
+   */
+  secretProviderCredentials: Schema.optionalKey(Schema.Boolean),
   scratchWorkspaceRoot: Schema.optionalKey(TrimmedNonEmptyString),
   newProjectsRoot: Schema.optionalKey(TrimmedNonEmptyString),
   /**
