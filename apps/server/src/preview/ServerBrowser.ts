@@ -63,6 +63,7 @@ import type {
 } from "@t3tools/contracts/previewLogin";
 import { AgentScope, agentScopeLauncherScript } from "@t3tools/shared/AgentScope";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
+import { mayShowFill } from "@t3tools/shared/browserLoginExposure";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { appLinkUrl } from "@t3tools/shared/appLinks";
 import { normalizePreviewUrl } from "@t3tools/shared/preview";
@@ -441,6 +442,12 @@ interface PendingDialog {
   readonly dismiss: () => Promise<void>;
 }
 
+/** A recording takes frames while its page is known not to show a filled login, and never after. */
+interface RecordingGate {
+  state: "open" | "checking" | "shut";
+  check: number;
+}
+
 interface ServerTab {
   readonly threadId: ThreadId;
   readonly tabId: string;
@@ -525,6 +532,10 @@ interface ServerTab {
   } | null;
 
   recordingStart: Promise<Recording> | null;
+  /** Kept only while browser logins are on. */
+  recordingGate: RecordingGate | null;
+  /** Main documents loaded, counted only while browser logins are on. */
+  documentLoads: number;
   captureLock: Promise<void>;
   capturing: number;
 
@@ -643,6 +654,16 @@ const make = Effect.gen(function* () {
   const desktopChannel = yield* DesktopBrowserChannel.DesktopBrowserChannel;
   const browserLogins = yield* Effect.serviceOption(BrowserLogins.BrowserLogins);
   const filledSecrets = ServerBrowserLogin.makeFilledSecrets();
+  const documentMarks = ServerBrowserLogin.makeDocumentMarks();
+  /** Whether the tab's main document may show a filled password or code. */
+  const exposed = async (tab: ServerTab) => {
+    const filled = documentMarks.filled(tabKey(tab.threadId, tab.tabId));
+    if (filled === undefined) return false;
+    return mayShowFill(
+      (method, params) => tab.cdp.send(method as "Page.getFrameTree", params as never),
+      filled,
+    );
+  };
   // Scrubbed before the cut, so a filled secret crossing it cannot leave its start showing.
   const pageText = (text: string, limit: number) => graphemePrefix(filledSecrets.scrub(text), limit);
   const agentTurns = yield* (yield* PreviewAgentActivity.PreviewAgentActivity).changes;
@@ -1203,6 +1224,7 @@ const make = Effect.gen(function* () {
     // A desktop page outlives the connection unless its session closed with it.
     const end =
       (tab.desktop || reopening) && !closeSession && sessionOpen(tab) ? "reconnect" : "gone";
+    if (end === "gone") documentMarks.forget(key);
     for (const viewer of tab.viewers) viewer.push({ _tag: end });
     void tab.control.close().catch(Function.constVoid);
     if (tab.desktop) void tab.desktop.close().catch(Function.constVoid);
@@ -1286,6 +1308,38 @@ const make = Effect.gen(function* () {
       for (const close of opened.reverse()) await close().catch(Function.constVoid);
       throw cause;
     }
+  };
+
+  /** Checks the page a recording now shows; one that may show a filled login shuts it for good. */
+  const checkGate = async (tab: ServerTab, gate: RecordingGate) => {
+    if (gate.state === "shut") return;
+    const check = ++gate.check;
+    gate.state = "checking";
+    const shows = await exposed(tab).catch(() => true);
+    if (gate.check === check && gate.state === "checking") gate.state = shows ? "shut" : "open";
+  };
+
+  /**
+   * Follows the main document over CDP, whose events come in order: a filled document's later
+   * addresses are kept for Back, and a recording stops taking frames as each new document loads.
+   */
+  const watchDocuments = async (tab: ServerTab) => {
+    const key = tabKey(tab.threadId, tab.tabId);
+    let main: { readonly frameId: string; readonly id: string } | undefined;
+    tab.cdp.on("Page.frameNavigated", ({ frame }) => {
+      if (frame.parentId !== undefined) return;
+      main = { frameId: frame.id, id: frame.loaderId };
+      tab.documentLoads += 1;
+      if (tab.recordingGate && documentMarks.filled(key)) void checkGate(tab, tab.recordingGate);
+    });
+    tab.cdp.on("Page.navigatedWithinDocument", ({ frameId, url }) => {
+      if (main?.frameId === frameId) documentMarks.noteAddress(key, main.id, url);
+    });
+    await tab.cdp.send("Page.enable");
+    const loads = tab.documentLoads;
+    const { frameTree } = await tab.cdp.send("Page.getFrameTree");
+    if (tab.documentLoads === loads)
+      main = { frameId: frameTree.frame.id, id: frameTree.frame.loaderId };
   };
 
   const setUpTab = async (
@@ -1398,6 +1452,8 @@ const make = Effect.gen(function* () {
       closing: false,
       recording: null,
       recordingStart: null,
+      recordingGate: null,
+      documentLoads: 0,
       initialNavigation: null,
       pendingInitialRequestUrl: null,
       navigationGeneration: 0,
@@ -1457,6 +1513,7 @@ const make = Effect.gen(function* () {
       });
       await cdp.send("Page.enable");
     }
+    if (Option.isSome(browserLogins)) await watchDocuments(tab);
     // Playwright's `request.frame()` throws for a request issued before its frame exists, and a
     // throw from a page listener is uncaught, so such a request is not a main-frame navigation.
     const isMainFrameNavigation = (request: {
@@ -2584,7 +2641,8 @@ const make = Effect.gen(function* () {
     if (data !== undefined && changes === tab.desktopViewportChanges) return [data, width] as const;
   };
 
-  const startRecording = (tab: ServerTab): Promise<Recording> => {
+  /** `loadsBefore` is `documentLoads` from before the caller checked the page. */
+  const startRecording = (tab: ServerTab, loadsBefore: number): Promise<Recording> => {
     const started = withCaptureLock(tab, async () => {
       if (tab.recording?.crashed) {
         await retireRecording(tab, tab.recording);
@@ -2601,6 +2659,11 @@ const make = Effect.gen(function* () {
         recording.crashed = true;
         void recording.session.send("Page.stopScreencast").catch(Function.constVoid);
       });
+      const gate: RecordingGate | null = Option.isSome(browserLogins)
+        ? { state: "open", check: 0 }
+        : null;
+      tab.recordingGate = gate;
+      if (gate && tab.documentLoads !== loadsBefore) void checkGate(tab, gate);
       try {
         await encoder.evaluate(ServerBrowserPage.recordingEncoderScript(recordingFrameRate));
         // Seed idle pages before returning so an immediate stop has a frame to encode.
@@ -2610,6 +2673,13 @@ const make = Effect.gen(function* () {
             quality: RECORDING_SCREENCAST.quality,
           }),
         );
+        // A new document loaded since the page was checked, and the seed may show it.
+        if (gate && gate.state !== "open") {
+          throw new ServerBrowserPage.ServerBrowserOperationError(
+            "PreviewAutomationExecutionError",
+            "The page loaded another document as the recording started. Start it again.",
+          );
+        }
         if (firstFrame) {
           await encoder.evaluate(
             ([data, width]) =>
@@ -2656,6 +2726,7 @@ const make = Effect.gen(function* () {
             .send("Page.screencastFrameAck", { sessionId: frame.sessionId })
             .catch(Function.constVoid);
           if (recording?.stopping) return;
+          if (gate && gate.state !== "open") return;
           const delivering = framesInFlight.size > 0;
           pendingFrame = {
             data: frame.data,
@@ -2683,6 +2754,7 @@ const make = Effect.gen(function* () {
         tab.recording = recording;
         return recording;
       } catch (cause) {
+        if (tab.recordingGate === gate) tab.recordingGate = null;
         await encoder.close().catch(Function.constVoid);
         await session?.detach().catch(Function.constVoid);
         throw encoderCrashed ? recorderCrashed("while the recording started") : cause;
@@ -2886,6 +2958,7 @@ const make = Effect.gen(function* () {
   // recording. Cleanup acknowledgements must not keep the capture lock.
   const retireRecording = async (tab: ServerTab, recording: Recording) => {
     tab.recording = null;
+    tab.recordingGate = null;
     await settleScreencasts([
       recording.session.detach().catch(Function.constVoid),
       recording.encoder.close().catch(Function.constVoid),
@@ -3349,7 +3422,7 @@ const make = Effect.gen(function* () {
       );
     }
     const document = await ServerBrowserLogin.documentId(tab.cdp);
-    if (ServerBrowserLogin.wasScripted(tab.page, document)) {
+    if (documentMarks.wasScripted(tabKey(tab.threadId, tab.tabId), document)) {
       throw ServerBrowserLogin.loginError(
         "preview_evaluate ran in this page, so a login cannot be filled here. Reload the page with preview_navigate, then call preview_fill_login again.",
       );
@@ -3405,7 +3478,7 @@ const make = Effect.gen(function* () {
     }
     await loginStep(logins.check(revision));
     // Marked before the first write, so even a fill that fails partway blocks script here.
-    ServerBrowserLogin.markFilled(tab.page, document);
+    documentMarks.markFilled(tabKey(tab.threadId, tab.tabId), document, tab.page.url());
     filledSecrets.remember(
       fields.flatMap((field) => (field === "username" ? [] : [values[field] ?? ""])),
     );
@@ -3554,18 +3627,13 @@ const make = Effect.gen(function* () {
           );
         }
         // Text is scrubbed, but pixels of a filled page can show a revealed password or code.
-        const document = () =>
-          Option.isNone(browserLogins)
-            ? Promise.resolve(undefined)
-            : ServerBrowserLogin.documentId(tab.cdp).catch(() => null);
-        const holdsFill = (id: string | null | undefined) =>
-          id !== undefined && (id === null || ServerBrowserLogin.holdsFill(tab.page, id));
-        const before = await document();
+        const shows = () => exposed(tab).catch(() => true);
+        const before = await shows();
         const snapshot = await withScreencastsPaused(tab, () =>
-          ServerBrowserPage.snapshot({ ...rendering, images: !holdsFill(before) }),
+          ServerBrowserPage.snapshot({ ...rendering, images: !before }),
         );
-        // Another agent's fill can begin while an observer's snapshot runs.
-        if (!holdsFill(before) && !holdsFill(await document())) return withLoadError(snapshot);
+        // Another agent's fill, or Back, can come while an observer's snapshot runs.
+        if (!before && !(await shows())) return withLoadError(snapshot);
         const { screenshot: _withheld, fullScreenshot: _withheldFull, ...text } = snapshot;
         return withLoadError({ ...text, imagesOff: IMAGES_OFF });
       }
@@ -3607,15 +3675,16 @@ const make = Effect.gen(function* () {
         if (Option.isNone(browserLogins)) {
           return ServerBrowserPage.evaluate(tab.page, tab.cdp, evaluateInput, timeoutMs);
         }
+        const key = tabKey(tab.threadId, tab.tabId);
         const before = await ServerBrowserLogin.documentId(tab.cdp);
-        if (ServerBrowserLogin.holdsFill(tab.page, before)) throw filledPageError();
-        ServerBrowserLogin.markScripted(tab.page, [before]);
+        if (await exposed(tab).catch(() => true)) throw filledPageError();
+        documentMarks.markScripted(key, [before]);
         try {
           return await ServerBrowserPage.evaluate(tab.page, tab.cdp, evaluateInput, timeoutMs);
         } finally {
           // The script may have started a navigation; its next document counts as scripted too.
           const after = await ServerBrowserLogin.documentId(tab.cdp).catch(() => before);
-          ServerBrowserLogin.markScripted(tab.page, [after]);
+          documentMarks.markScripted(key, [after]);
         }
       }
       case "fillLogin":
@@ -3625,13 +3694,9 @@ const make = Effect.gen(function* () {
       case "waitFor":
         return ServerBrowserPage.waitFor(tab.page, input as PreviewAutomationWaitForInput);
       case "recordingStart": {
-        if (
-          Option.isSome(browserLogins) &&
-          ServerBrowserLogin.holdsFill(tab.page, await ServerBrowserLogin.documentId(tab.cdp))
-        ) {
-          throw filledPageError();
-        }
-        const recording = await startRecording(tab);
+        const loads = tab.documentLoads;
+        if (await exposed(tab).catch(() => true)) throw filledPageError();
+        const recording = await startRecording(tab, loads);
         return { tabId: tab.tabId, recording: true, startedAt: recording.startedAt };
       }
     }
