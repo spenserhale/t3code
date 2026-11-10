@@ -18,7 +18,7 @@ import { useRef, useState } from "react";
 import type { DesktopUpdateChannel } from "@t3tools/contracts/ipc";
 import {
   browserLoginProviderIds,
-  DEFAULT_BROWSER_IDENTITY_READ_APPROVAL,
+  DEFAULT_BROWSER_SECRET_ESCALATION,
 } from "@t3tools/contracts/previewLogin";
 import { ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
@@ -675,9 +675,8 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(browserLoginProviderIds(settings.browserLogins).length > 0 ||
     settings.browserLogins.newLogins !== undefined ||
-    settings.browserLogins.approval !== DEFAULT_UNIFIED_SETTINGS.browserLogins.approval ||
-    (settings.browserLogins.identityReadApproval ?? DEFAULT_BROWSER_IDENTITY_READ_APPROVAL) !==
-      DEFAULT_BROWSER_IDENTITY_READ_APPROVAL
+    (settings.browserLogins.escalation ?? DEFAULT_BROWSER_SECRET_ESCALATION) !==
+      DEFAULT_BROWSER_SECRET_ESCALATION
       ? [gt`Browser logins`]
       : []),
   ];
