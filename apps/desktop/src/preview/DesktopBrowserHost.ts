@@ -6,6 +6,7 @@ import {
   type DesktopBrowserEvent as DesktopBrowserEventType,
   type PreviewAutomationLoadError,
 } from "@t3tools/contracts";
+import { mayShowFill, withoutFragment } from "@t3tools/shared/browserLoginExposure";
 import * as Context from "effect/Context";
 import * as NodePath from "node:path";
 import * as Effect from "effect/Effect";
@@ -212,6 +213,14 @@ export class DesktopBrowserHost extends Context.Service<
       readonly key: DesktopBrowserTabKey;
       readonly size: { readonly width: number; readonly height: number } | null;
     }>;
+    /**
+     * Whether the guest's page may show a login the server filled into the tab, so its pixels
+     * must reach no thread. A page that cannot be asked counts as showing one.
+     */
+    readonly mayShowFill: (
+      key: DesktopBrowserTabKey,
+      webContents: Electron.WebContents,
+    ) => Effect.Effect<boolean>;
   }
 >()("@t3tools/desktop/preview/DesktopBrowserHost") {}
 
@@ -241,6 +250,8 @@ export const make = Effect.gen(function* () {
   const isShown = (key: DesktopBrowserTabKey) => shownTabs.get(keyOf(key)) === true;
   const drawnTabs = new Set<string>();
   const drawWaiters = new Map<string, Set<() => void>>();
+  /** Documents a login was filled into, and the addresses they showed, by tab; kept past detaching. */
+  const fills = new Map<string, { readonly documents: Set<string>; readonly urls: Set<string> }>();
   const emit = (event: DesktopBrowserEventType) => runFork(PubSub.publish(outbox, event));
   const loginApproval = yield* Effect.serviceOption(LoginApprovalDialog.LoginApprovalDialog);
 
@@ -914,6 +925,14 @@ export const make = Effect.gen(function* () {
         else endAgentTurn(command.value.threadId);
         return;
       }
+      if (command.value.type === "loginFilled") {
+        const id = keyOf(command.value);
+        const filled = fills.get(id) ?? { documents: new Set<string>(), urls: new Set<string>() };
+        filled.documents.add(command.value.document);
+        filled.urls.add(withoutFragment(command.value.url));
+        fills.set(id, filled);
+        return;
+      }
       const tab = tabs.get(keyOf(command.value));
       if (command.value.type === "loginApproval") {
         const { threadId, tabId, requestId } = command.value;
@@ -986,10 +1005,22 @@ export const make = Effect.gen(function* () {
     );
   });
 
+  const exposed = (key: DesktopBrowserTabKey, webContents: Electron.WebContents) => {
+    const filled = fills.get(keyOf(key));
+    if (filled === undefined) return Effect.succeed(false);
+    return Effect.promise(() =>
+      mayShowFill(
+        (method, params) => webContents.debugger.sendCommand(method, params),
+        filled,
+      ).catch(() => true),
+    );
+  };
+
   return DesktopBrowserHost.of({
     pointers: Stream.fromPubSub(pointers),
     painting: Stream.fromPubSub(painting),
     viewerSizes: Stream.fromPubSub(viewerSizes),
+    mayShowFill: exposed,
     // Subscribes before announcing, so no attach falls between the two.
     events: Stream.unwrap(
       Effect.gen(function* () {
