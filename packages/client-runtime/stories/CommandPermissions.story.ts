@@ -61,6 +61,7 @@ describe("Spec: Command Permissions and Scope Enforcement", () => {
         { method: WS_METHODS.providerMcpSignInStart, scope: AuthProvidersManageScope },
         { method: WS_METHODS.workflowsSaveDefinition, scope: AuthTerminalOperateScope },
         { method: WS_METHODS.peerLinksAnswerRequest, scope: AuthAccessWriteScope },
+        { method: WS_METHODS.secretRelayResolve, scope: AuthAccessWriteScope },
       ] as const;
       const secretScopes = [AuthSettingsWriteScope, AuthProvidersManageScope] as const;
 
