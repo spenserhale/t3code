@@ -765,6 +765,8 @@ const make = Effect.gen(function* () {
   const desktopChannel = yield* DesktopBrowserChannel.DesktopBrowserChannel;
   const browserLogins = yield* Effect.serviceOption(BrowserLogins.BrowserLogins);
   const filledSecrets = ServerBrowserLogin.makeFilledSecrets();
+  // Scrubbed before the cut, so a filled secret crossing it cannot leave its start showing.
+  const pageText = (text: string, limit: number) => cutText(filledSecrets.scrub(text), limit);
   const agentTurns = yield* (yield* PreviewAgentActivity.PreviewAgentActivity).changes;
   const runFork = Effect.runForkWith(yield* Effect.context<never>());
   const runPromise = Effect.runPromiseWith(yield* Effect.context<never>());
@@ -876,8 +878,8 @@ const make = Effect.gen(function* () {
     tab.dialog
       ? {
           type: tab.dialog.type,
-          message: cutText(tab.dialog.message, 4_000),
-          defaultValue: cutText(tab.dialog.defaultValue, 4_000),
+          message: pageText(tab.dialog.message, 4_000),
+          defaultValue: pageText(tab.dialog.defaultValue, 4_000),
           ...(tab.dialog.authChallengeId ? { authChallengeId: tab.dialog.authChallengeId } : {}),
         }
       : null;
@@ -1025,7 +1027,8 @@ const make = Effect.gen(function* () {
     // A navigation that starts and fails during the title read leaves the URL unchanged.
     const generation = tab.navigationGeneration;
     const loadError = tab.loadError;
-    const title = truncatePreviewTitle(await tab.page.title().catch(() => ""));
+    const pageTitle = await tab.page.title().catch(() => "");
+    const title = truncatePreviewTitle(pageTitle);
     if (
       tab.navigationGeneration !== generation ||
       tab.loadError !== loadError ||
@@ -1035,8 +1038,9 @@ const make = Effect.gen(function* () {
       return;
     report(tab, {
       _tag: "Success",
-      url: ServerBrowserPage.withoutDataPayload(url).slice(0, 2048),
-      title,
+      url: pageText(ServerBrowserPage.withoutDataPayload(url), 2048),
+      // The watch compares the page's own title; only the report is scrubbed.
+      title: truncatePreviewTitle(filledSecrets.scrub(pageTitle)),
     });
     void watchTitle(tab, title);
   };
@@ -1593,7 +1597,7 @@ const make = Effect.gen(function* () {
       }
       report(tab, {
         _tag: "Loading",
-        url: ServerBrowserPage.withoutDataPayload(request.url()).slice(0, 2048),
+        url: pageText(ServerBrowserPage.withoutDataPayload(request.url()), 2048),
         title: "",
       });
     });
@@ -1622,7 +1626,7 @@ const make = Effect.gen(function* () {
     page.on("requestfailed", (request) => {
       const errorText = request.failure()?.errorText ?? "";
       pushBounded(tab.networkEntries, {
-        url: ServerBrowserPage.withoutDataPayload(request.url()),
+        url: filledSecrets.scrub(ServerBrowserPage.withoutDataPayload(request.url())),
         method: request.method(),
         status: null,
         failed: true,
@@ -1655,13 +1659,13 @@ const make = Effect.gen(function* () {
       }
       tab.loading = false;
       const { code, description } = ServerBrowserPage.parseNetError(errorText);
-      const url = ServerBrowserPage.withoutDataPayload(request.url()).slice(0, 2048);
+      const url = pageText(ServerBrowserPage.withoutDataPayload(request.url()), 2048);
       tab.loadError = { url, code, description };
       report(tab, { _tag: "LoadFailed", url, title: "", code, description });
     });
     page.on("response", (response) => {
       pushBounded(tab.networkEntries, {
-        url: ServerBrowserPage.withoutDataPayload(response.url()),
+        url: filledSecrets.scrub(ServerBrowserPage.withoutDataPayload(response.url())),
         method: response.request().method(),
         status: response.status(),
         failed: false,
@@ -1671,7 +1675,7 @@ const make = Effect.gen(function* () {
     page.on("console", (message) => {
       pushBounded(tab.consoleEntries, {
         level: message.type(),
-        text: ServerBrowserPage.consoleText(message).slice(0, 2_000),
+        text: pageText(ServerBrowserPage.consoleText(message), 2_000),
         timestamp: new Date().toISOString(),
       });
     });
@@ -1782,7 +1786,7 @@ const make = Effect.gen(function* () {
     }
     report(tab, {
       _tag: "LoadFailed",
-      url: ServerBrowserPage.withoutDataPayload(url).slice(0, 2048),
+      url: pageText(ServerBrowserPage.withoutDataPayload(url), 2048),
       title: "",
       code: -3,
       description: "ERR_ABORTED",
@@ -1812,10 +1816,10 @@ const make = Effect.gen(function* () {
       }
       const saved: ServerDownload = {
         id,
-        fileName: download.suggestedFilename().slice(0, 255) || "download",
+        fileName: pageText(download.suggestedFilename(), 255) || "download",
         path,
         sizeBytes: size,
-        url: ServerBrowserPage.withoutDataPayload(download.url()).slice(0, 2048),
+        url: pageText(ServerBrowserPage.withoutDataPayload(download.url()), 2048),
         completedAt: new Date().toISOString(),
       };
       tab.downloads.push(saved);
@@ -1878,7 +1882,7 @@ const make = Effect.gen(function* () {
     tab.fileChooser = {
       id: NodeCrypto.randomUUID(),
       chooser,
-      accept: accept.slice(0, 1024),
+      accept: pageText(accept, 1024),
       offeredTo: null,
     };
     pushFileChooser(tab);
@@ -3476,6 +3480,7 @@ const make = Effect.gen(function* () {
           ...tab,
           renderScale: tab.desktop ? "display" : RENDER_SCALE,
           fullScreenshot: snapshotInput?.fullScreenshot,
+          scrub: filledSecrets.scrub,
         } as const;
         const snapshot = await withScreencastsPaused(tab, () =>
           snapshotInput?.pixelsRequired === false
