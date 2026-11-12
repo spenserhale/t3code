@@ -1603,12 +1603,35 @@ export const stopUnresponsiveScript = async (cdp: CDPSession, budgetMs = Infinit
   if (!responsive) void cdp.send("Runtime.terminateExecution").catch(Function.constVoid);
 };
 
+/** What CDP answers for a script it ran, by `Runtime.evaluate` or any other way. */
+export interface ScriptReply {
+  readonly result: {
+    readonly value?: unknown;
+    readonly description?: string;
+    readonly objectId?: string;
+  };
+  readonly exceptionDetails?: {
+    readonly text: string;
+    readonly exception?: {
+      readonly value?: unknown;
+      readonly description?: string;
+      readonly objectId?: string;
+    };
+  };
+}
+
 /** Terminate expired page scripts so a hung expression cannot block the tab's control queue. */
 export const evaluate = async (
   page: Page,
   cdp: CDPSession,
   input: PreviewAutomationEvaluateInput,
   timeoutMs: number,
+  /** Sends the script some other way, within the same time limit. */
+  send?: (script: {
+    readonly expression: string;
+    readonly awaitPromise: boolean;
+    readonly returnByValue: boolean;
+  }) => Promise<ScriptReply>,
 ) => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let abandoned = false;
@@ -1630,10 +1653,9 @@ export const evaluate = async (
     awaitPromise: input.awaitPromise ?? true,
     returnByValue: true,
   };
-  const runEvaluation = async (options: typeof params & { replMode?: true }) => {
-    const response = await cdp.send("Runtime.evaluate", options);
-    // Chromium can return handles for thrown objects even with returnByValue.
-    // Release them on arrival, including replies that arrive after the deadline.
+  // Chromium can return handles for thrown objects even with returnByValue.
+  // Release them on arrival, including replies that arrive after the deadline.
+  const released = <Reply extends ScriptReply>(response: Reply): Reply => {
     const handles = new Set([
       response.result.objectId,
       response.exceptionDetails?.exception?.objectId,
@@ -1644,19 +1666,24 @@ export const evaluate = async (
     }
     return response;
   };
+  const runEvaluation = async (options: typeof params & { replMode?: true }) =>
+    released(await cdp.send("Runtime.evaluate", options));
+  // A caller's own send runs every script itself, so the retry below never goes around it.
   // The devtools console's replMode allows top-level await but returns a trailing promise unawaited,
   // so it only retries what the page's parser rejected. A parse error has a scriptId but no stack and
   // ran nothing; a browser-internal rejection has neither.
-  const evaluation = runEvaluation(params).then((classic) => {
-    const failure = classic.exceptionDetails;
-    const unparsed =
-      failure?.exception?.className === "SyntaxError" &&
-      failure.scriptId !== undefined &&
-      failure.stackTrace === undefined;
-    return unparsed && !abandoned && input.expression.includes("await")
-      ? runEvaluation({ ...params, replMode: true })
-      : classic;
-  });
+  const evaluation: Promise<ScriptReply> = send
+    ? send(params).then(released)
+    : runEvaluation(params).then((classic) => {
+        const failure = classic.exceptionDetails;
+        const unparsed =
+          failure?.exception?.className === "SyntaxError" &&
+          failure.scriptId !== undefined &&
+          failure.stackTrace === undefined;
+        return unparsed && !abandoned && input.expression.includes("await")
+          ? runEvaluation({ ...params, replMode: true })
+          : classic;
+      });
   void evaluation.catch(Function.constVoid);
   // A dialog also ends the deadline: stopping the script would discard what it does with the answer.
   const result = await orDialog(page, Promise.race([evaluation, expired]), () => {
