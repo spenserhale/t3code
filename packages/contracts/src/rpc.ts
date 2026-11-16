@@ -514,6 +514,11 @@ import {
 } from "./secretRequest.ts";
 import { AgentFeedbackAnswerInput, AgentFeedbackRequestError } from "./agentFeedback.ts";
 import {
+  ListSecretProviderVaultsInput,
+  ListSecretProviderVaultsResult,
+  SecretProviderVaultsError,
+} from "./secretProviderVaults.ts";
+import {
   SecretRelayAnswer,
   SecretRelayAnswerInput,
   SecretRelayResolveInput,
@@ -711,6 +716,7 @@ export const WS_METHODS = {
   serverSetTelemetryTier: "server.setTelemetryTier",
   serverReportClientError: "server.reportClientError",
   serverListTextGeneratorModels: "server.listTextGeneratorModels",
+  serverListSecretProviderVaults: "server.listSecretProviderVaults",
   serverPrepareTriage: "server.prepareTriage",
   serverSignalProcess: "server.signalProcess",
   serverReportClientActivity: "server.reportClientActivity",
@@ -1366,6 +1372,12 @@ const WsServerListTextGeneratorModelsRpc = Rpc.make(WS_METHODS.serverListTextGen
   payload: ListTextGeneratorModelsInput,
   success: ListTextGeneratorModelsResult,
   error: Schema.Union([TextGeneratorError, EnvironmentAuthorizationError]),
+});
+
+const WsServerListSecretProviderVaultsRpc = Rpc.make(WS_METHODS.serverListSecretProviderVaults, {
+  payload: ListSecretProviderVaultsInput,
+  success: ListSecretProviderVaultsResult,
+  error: Schema.Union([SecretProviderVaultsError, EnvironmentAuthorizationError]),
 });
 
 const WsServerPrepareTriageRpc = Rpc.make(WS_METHODS.serverPrepareTriage, {
@@ -2921,6 +2933,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerSetTelemetryTierRpc,
   WsServerReportClientErrorRpc,
   WsServerListTextGeneratorModelsRpc,
+  WsServerListSecretProviderVaultsRpc,
   WsServerPrepareTriageRpc,
   WsServerGetUsageSummaryRpc,
   WsServerRefreshUsageRatesRpc,
