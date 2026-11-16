@@ -5,6 +5,7 @@ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
   UsageLimitsReport,
   ProviderConsumeResetCreditInput,
+  ServerProviderUsageBalance,
   ServerProviderUsageCredit,
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
@@ -27,6 +28,7 @@ import * as DateTime from "effect/DateTime";
 import { isLocalLoopbackHost, isWildcardHost } from "./hostClassification.ts";
 import {
   accountsOnPlansOf,
+  hasDrawableLimits,
   mergeSubscriptions,
   readableSubscriptions,
   subscriptionFailures,
@@ -401,6 +403,8 @@ export interface LimitAccount {
   readonly subscription?: string | undefined;
   /** The credit pool of that subscription, when its plan has one. */
   readonly credit?: ServerProviderUsageCredit | undefined;
+  /** The prepaid pay-as-you-go balance of that subscription, when its plan reports one. */
+  readonly balance?: ServerProviderUsageBalance | undefined;
   readonly accentColor: string | undefined;
   readonly environments: ReadonlyArray<{
     readonly environmentId: EnvironmentId;
@@ -514,6 +518,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
       namedBy,
       plan: planSources.get(key)?.plan ?? previous.plan ?? next.plan,
       subscription: previous.subscription ?? next.subscription,
+      balance: previous.balance ?? next.balance,
       credit: poolSources.get(key)?.credit,
       accentColor: previous.accentColor ?? next.accentColor,
       environments,
@@ -557,7 +562,9 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
         ? `${presentation.entry.target.label} · ${source.label}`
         : source.label;
       for (const account of source.accounts) {
-        if (limitsNotice(account.usageLimits) !== null) continue;
+        // A hub account draws windows and credits only, so a balance alone cannot show here.
+        if (!hasDrawableLimits(account.usageLimits) || limitsNotice(account.usageLimits) !== null)
+          continue;
         const resolved = resolveKey(account);
         // A resolved account already has an identity; its public key must stay distinct from others'.
         const hub = resolved ? `${environmentId}:${source.id}` : hubIdentity(environmentId, source);
@@ -981,7 +988,7 @@ export function limitsNotice(
   if (limits.unavailable?.reason === "probeFailed") {
     return limits.unavailable.message ?? copy.probeFailed();
   }
-  return limits.windows.length === 0 ? copy.noLimitsReported() : null;
+  return hasDrawableLimits(limits) ? null : copy.noLimitsReported();
 }
 
 export function collectLimitNotices(
