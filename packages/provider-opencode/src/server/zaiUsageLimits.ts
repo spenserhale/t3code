@@ -1,6 +1,7 @@
 import type {
   ProviderConsumeResetCreditOutcome,
   ServerProviderResetCredits,
+  ServerProviderUsageBalance,
   ServerProviderUsageCredit,
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
@@ -306,12 +307,14 @@ export const consumeZaiResetCredit = Effect.fn("consumeZaiResetCredit")(function
 }, Effect.timeout("20 seconds"));
 
 /**
- * What a subscription probe reads: its limits, and its credit pool when the plan has one.
- * The credit travels with the limits so a failed read keeps both, and leaves them
- * together in `combineUsageLimits`, which lists it under the subscription only.
+ * What a subscription probe reads: its limits, its credit pool when the plan has
+ * one, and its prepaid balance when it is pay-as-you-go. Both travel with the
+ * limits so a failed read keeps them, and `combineUsageLimits` lists them under
+ * the subscription only.
  */
 export type SubscriptionLimits = ServerProviderUsageLimits & {
   readonly credit?: ServerProviderUsageCredit | undefined;
+  readonly balance?: ServerProviderUsageBalance | undefined;
 };
 
 /** What one subscription probe returned, with the plan it reads. */
@@ -335,7 +338,10 @@ export const combineUsageLimits = Effect.fn("combineUsageLimits")(function* (
   // Listed one by one too, so a client can match each across environments by its own fingerprint,
   // and say why one reads nothing. A subscription the account lacks has no message or no fingerprint.
   const subscriptions = probes.flatMap(({ id, label, limits: entry }) =>
-    entry.credentialFingerprint && (entry.unavailable === undefined || entry.unavailable.message)
+    entry.credentialFingerprint &&
+    (entry.unavailable
+      ? entry.unavailable.message
+      : entry.windows.length > 0 || entry.balance !== undefined)
       ? [
           {
             id,
@@ -346,6 +352,7 @@ export const combineUsageLimits = Effect.fn("combineUsageLimits")(function* (
             ...(entry.unavailable ? { unavailableMessage: entry.unavailable.message } : {}),
             ...(entry.resetCredits ? { resetCredits: entry.resetCredits } : {}),
             ...(entry.credit ? { credit: entry.credit } : {}),
+            ...(entry.balance ? { balance: entry.balance } : {}),
           },
         ]
       : [],
