@@ -125,7 +125,7 @@ export function SidebarUsageItem({ onClick }: { readonly onClick: () => void }) 
         </Tooltip>
         {showGlance ? (
           <PopoverPopup
-            className="w-[min(40rem,calc(100vw-1.5rem))]"
+            className="w-[min(37.5rem,calc(100vw-1.5rem))]"
             align="start"
             aria-label={gt`Limits`}
             initialFocus={false}
