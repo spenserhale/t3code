@@ -1,5 +1,7 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import {
   ClientSettingsSchema,
   globalIdleCompaction,
@@ -276,6 +278,34 @@ interface ScopedServerWrite {
   readonly serverVersion: string | undefined;
   readonly patch: ServerSettingsPatch;
   readonly previous: ServerSettings;
+}
+
+export function planScopedProviderEffortSliderWrite(
+  targets: readonly ScopedSettingsTarget[],
+  driver: ProviderDriverKind,
+  steps: readonly ModelSelection[] | null,
+) {
+  const writes = new Map<EnvironmentId, ScopedServerWrite>();
+  for (const { environmentId, label, projectId, settings } of targets) {
+    const existing = writes.get(environmentId);
+    writes.set(environmentId, {
+      environmentId,
+      label,
+      previous: settings,
+      patch: {
+        setProviderEffortSliders: [
+          ...(existing?.patch.setProviderEffortSliders ?? []),
+          { driver, ...(projectId === null ? {} : { projectId }), steps },
+        ],
+      },
+    });
+  }
+  return {
+    clientPatch: {},
+    hasClientWrite: false,
+    serverWrites: [...writes.values()],
+    unavailableReason: writes.size > 0 ? null : "Connect an environment to save this slider.",
+  };
 }
 
 function projectOverrideWrites(

@@ -1,6 +1,6 @@
 import { EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
   DEFAULT_SERVER_SETTINGS,
   type ServerSettings,
@@ -21,6 +21,7 @@ import {
   listProjectOverrides,
   pendingScopedWritesAtom,
   persistScopedSettingsPatch,
+  planScopedProviderEffortSliderWrite,
   planScopedSettingsClear,
   planScopedSettingsPatch,
   resolveScopedSettingsTargets,
@@ -188,6 +189,30 @@ describe("scoped settings targets", () => {
 });
 
 describe("scoped settings writes", () => {
+  it("targets each connected checkout with an edit for only the chosen provider", () => {
+    const driver = ProviderDriverKind.make("opencode");
+    const projectTargets = resolveScopedSettingsTargets(project, [laptop, server]);
+    const plan = planScopedProviderEffortSliderWrite(projectTargets, driver, null);
+    expect(plan.serverWrites.map(({ environmentId, patch }) => ({ environmentId, patch }))).toEqual(
+      [
+        {
+          environmentId: server.environmentId,
+          patch: { setProviderEffortSliders: [{ driver, projectId, steps: null }] },
+        },
+        {
+          environmentId: laptop.environmentId,
+          patch: {
+            setProviderEffortSliders: [{ driver, projectId: laptopProjectId, steps: null }],
+          },
+        },
+      ],
+    );
+    const environmentTargets = resolveScopedSettingsTargets(named, [server]);
+    expect(
+      planScopedProviderEffortSliderWrite(environmentTargets, driver, null).serverWrites[0]?.patch,
+    ).toEqual({ setProviderEffortSliders: [{ driver, steps: null }] });
+  });
+
   it("edits the effective machine policy without changing other machines' rules", () => {
     const custom = environment("Laptop", {
       settings: {

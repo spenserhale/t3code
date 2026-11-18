@@ -1,5 +1,7 @@
 import { AuthSettingsWriteScope, EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import {
   requiredScopesForServerSettingsPatch,
   DEFAULT_SERVER_SETTINGS,
@@ -28,6 +30,7 @@ import {
   planProjectOverridesClear,
   planScopedSettingsClear,
   planScopedSettingsPatch,
+  planScopedProviderEffortSliderWrite,
   scopedSettingsAreMixed,
   scopedSettingsSource,
   settlePendingScopedWrites,
@@ -187,6 +190,13 @@ export function useUpdateScopedSettings() {
       options?.onFailed,
     );
   };
+}
+
+export function useUpdateScopedProviderEffortSlider() {
+  const { targets } = useSettingsScope();
+  const run = useRunScopedPlan();
+  return (driver: ProviderDriverKind, steps: readonly ModelSelection[] | null) =>
+    run(planScopedProviderEffortSliderWrite(targets, driver, steps));
 }
 
 export function useClearScopedSettings() {
