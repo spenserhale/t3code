@@ -8,6 +8,7 @@ import { isProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { resolveReportedProviderEnabled, type ServerSettings } from "@t3tools/contracts/settings";
 import { normalizeSelectionOptions } from "@t3tools/shared/model";
+import { resolveModelFamilyDefault } from "@t3tools/shared/modelFamilyDefault";
 import {
   resolveProjectSettings,
   type LegacyProjectSettingsFields,
@@ -52,7 +53,8 @@ export function scheduledTaskDefaultModel(
   const configured = resolveProjectSettings(settings, projectId, project).settings
     .defaultModelSelection;
   let hiddenDefaultInstanceId: ModelSelection["instanceId"] | null = null;
-  for (const selection of [configured, settings.defaultModelSelection]) {
+  for (const stored of [configured, settings.defaultModelSelection]) {
+    const selection = resolveModelFamilyDefault(stored, providers, settings);
     if (!selection) continue;
     const provider = providers.find((candidate) => candidate.instanceId === selection.instanceId);
     if (!provider || !runnable(provider)) continue;
