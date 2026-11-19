@@ -1,3 +1,4 @@
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -21,6 +22,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
   instanceId: ProviderInstanceId;
   driverKind: ProviderDriverKind;
   providerDisplayName: string;
+  hideHarnessBranding?: boolean;
   providerAccentColor?: string | undefined;
   acpRegistryAgentId?: string | undefined;
   acpRegistryIconUrl?: string | undefined;
@@ -47,6 +49,10 @@ export const ModelListRow = memo(function ModelListRow(props: {
     subProvider: props.subProvider,
   };
 
+  const displayName = getDisplayModelName(model, {
+    harnessName: props.hideHarnessBranding ? PROVIDER_DISPLAY_NAMES[props.driverKind] : undefined,
+  });
+
   const row = (
     <ComboboxItem
       hideIndicator
@@ -61,19 +67,21 @@ export const ModelListRow = memo(function ModelListRow(props: {
       )}
     >
       {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}
-      <ProviderInstanceIcon
-        driverKind={props.driverKind}
-        displayName={props.providerDisplayName}
-        accentColor={props.providerAccentColor}
-        acpRegistryAgentId={props.acpRegistryAgentId}
-        acpRegistryIconUrl={props.acpRegistryIconUrl}
-        showBadge={props.showInstanceBadge}
-        badgeText={props.providerBadgeText}
-        className="h-4"
-        size="compact"
-        iconClassName="size-4"
-        indicatorBackground="var(--popover)"
-      />
+      {!props.hideHarnessBranding && (
+        <ProviderInstanceIcon
+          driverKind={props.driverKind}
+          displayName={props.providerDisplayName}
+          accentColor={props.providerAccentColor}
+          acpRegistryAgentId={props.acpRegistryAgentId}
+          acpRegistryIconUrl={props.acpRegistryIconUrl}
+          showBadge={props.showInstanceBadge}
+          badgeText={props.providerBadgeText}
+          className="h-4"
+          size="compact"
+          iconClassName="size-4"
+          indicatorBackground="var(--popover)"
+        />
+      )}
       <div className="min-w-0 flex-1 text-left">
         <div className="flex min-w-0 items-center gap-2">
           <div
@@ -81,12 +89,14 @@ export const ModelListRow = memo(function ModelListRow(props: {
             // Names the row in full on hover only when it is cut off.
             onPointerEnter={(event) => {
               const name = event.currentTarget;
-              name.title = name.scrollWidth > name.clientWidth ? getDisplayModelName(model) : "";
+              name.title = name.scrollWidth > name.clientWidth ? displayName : "";
             }}
           >
-            {getDisplayModelName(model)}
+            {displayName}
             {/* The logo is decorative, so name the provider for screen readers. */}
-            <span className="sr-only">, {props.providerDisplayName}</span>
+            {!props.hideHarnessBranding && (
+              <span className="sr-only">, {props.providerDisplayName}</span>
+            )}
           </div>
           {props.isSelected ? <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
           {props.subProvider ? (
