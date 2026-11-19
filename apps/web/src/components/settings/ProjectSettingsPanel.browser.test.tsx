@@ -225,7 +225,7 @@ function projectKey() {
   })[0]!.projectKey;
 }
 
-async function mountPanel(search: Omit<SettingsScopeSearch, "project"> = {}) {
+async function mountPanel(search: Omit<SettingsScopeSearch, "project" | "machines"> = {}) {
   const key = projectKey();
   const rootRoute = createRootRoute();
   const settingsRoute = createRoute({
@@ -271,7 +271,9 @@ async function mountPanel(search: Omit<SettingsScopeSearch, "project"> = {}) {
 
 async function mountSettings(search: SettingsScopeSearch) {
   const searchParams = new URLSearchParams(
-    Object.entries(search).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
+    Object.entries(search).flatMap(([key, value]) =>
+      value === undefined ? [] : [[key, typeof value === "string" ? value : JSON.stringify(value)]],
+    ),
   );
   const route = createRootRoute({
     validateSearch: validateSettingsScopeSearch,
@@ -567,4 +569,15 @@ describe("project settings scope", () => {
       expect(screen.router.state.location.search).toEqual({ project: key, machine: primaryId }),
     );
   });
+
+  it("limits checkout actions to the chosen environments", async () => {
+    setup();
+    const key = projectKey();
+    // One selected machine has since been removed. Its surviving peer still owns this scope.
+    await using screen = await mountSettings({ project: key, machines: [primaryId, "removed"] });
+    await expect.element(screen.getByRole("textbox", { name: "Project name" })).toBeVisible();
+    expect(screen.container.textContent).toContain("/work/primary");
+    expect(screen.container.textContent).not.toContain("/work/remote");
+  });
+
 });
