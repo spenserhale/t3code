@@ -13754,5 +13754,29 @@
   "ee904ce2d9eb12e8": "Det gick inte att läsa in den här bilden.",
   "3b4425712658dc07": "Tillåt T3 Code att lägga till bilder i Inställningar.",
   "9cbfb8fc9be6b579": ["Bevakar pull requests ", ["references"]],
-  "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön."
+  "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön.",
+  "d6f15d862f5b1b07": "{amount} reserverat",
+  "bffdce4f6a31b056": "{amount} denna månad",
+  "6f833713d98f448b": [
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    " ",
+    "kvar"
+  ],
+  "90f32dc256bc471c": [
+    "Per",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ]
 }
