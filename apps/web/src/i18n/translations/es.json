@@ -23421,5 +23421,12 @@
   "020d18c320e5dd3f": "Bajar",
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " en caché"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Salida: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Salida: ", ["tokens"]],
+  "aa27ab32040920d0": "Use an absolute path, or one starting with \"~/\".",
+  "45e653f876181ac3": "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder.",
+  "d173ea3a87fa8961": "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder. Now: {folder}",
+  "a63b7e50dd02007c": "Reset new projects folder to default",
+  "32cd6209d2dfb91b": "New projects folder",
+  "94ef2673bd21cfa6": "New projects go in",
+  "61847eeb3c134b5f": "new project folder directory path location clone projects home"
 }
