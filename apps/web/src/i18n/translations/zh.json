@@ -9136,7 +9136,7 @@
   "bfea440b9c1f4c9d": "保存更改",
   "8fce5b783b71ed3f": [{ "i": 1, "v": "v" }, " 上的提供方变量可以按名称从中读取值。提供方启动时，会在该服务器上使用 op CLI 读取值。"],
   "daf8daec701f0863": "账户",
-  "c3d6c8494c7d4b8f": "填写 op account list 显示的账户简称、登录地址（不含 https://）或 ID。",
+  "3ebc2f4ed9937d77": "粘贴登录地址，或填写 op account list 显示的账户简称或 ID。",
   "455cb08bf8dff9c6": "值",
   "d80eb0fbe8db13df": [["label"], " 来源"],
   "b03271ecfb2fd66c": "在此处输入。点击可改为从凭据提供方读取。",
