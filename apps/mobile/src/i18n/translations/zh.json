@@ -6796,6 +6796,30 @@
   "1957ad8996a70911": ["排队中 (#", ["position"], ", ", ["state", "select", { "locked": "已锁定", "mergeable": "可合并", "other": "等待检查", "queued": "等待中", "unmergeable": "无法合并" }], ")"],
   "c868b348e6b2f4b0": "移出队列",
   "a8edc9a3b31cf829": "移出队列？",
+  "d6f15d862f5b1b07": "预留 {amount}",
+  "bffdce4f6a31b056": "本月 {amount}",
+  "6f833713d98f448b": [
+    "剩余",
+    " ",
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    }
+  ],
+  "90f32dc256bc471c": [
+    "截至",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
   "eaf3beb8101eccd9": "未选择任何选项",
   "a6a0b3a2fd82fcfe": "滑到底",
   "53e02d9eaab60f5a": "第二个按钮",
