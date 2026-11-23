@@ -853,7 +853,9 @@ export function UsageLimitAccountScreen({ route }: AccountScreenProps) {
             </View>
             {account.credit ? (
               <View className="gap-1 rounded-[24px] border-continuous bg-grouped-card p-4">
-                <Text className="text-sm font-t3-medium text-foreground">Credit</Text>
+                <Text className="text-sm font-t3-medium text-foreground">
+                  <T context="a plan's prepaid usage credit, section heading">Credit</T>
+                </Text>
                 {creditSummary(account.credit).map((part) => (
                   <Text key={part} className="text-sm text-foreground-muted">
                     {part}
