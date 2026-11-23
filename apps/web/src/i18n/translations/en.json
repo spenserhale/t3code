@@ -22943,6 +22943,36 @@
   "e7099a2abf7a2773": "tts text to speech speak read aloud Grok OpenRouter ElevenLabs voice playback",
   "9cbfb8fc9be6b579": ["Watching pull requests ", ["references"]],
   "8aa9ad39cfb09049": "Relay is limiting agent activity updates from this environment.",
+  "f183da07961eb6d8": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [["environments"], " is offline. Changes here won't reach it."],
+        "other": [["environments"], " are offline. Changes here won't reach them."]
+      }
+    ]
+  ],
+  "152eb1afbdca9647": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [["environments"], " is offline and was not changed."],
+        "other": [["environments"], " are offline and were not changed."]
+      }
+    ]
+  ],
+  "bd205da6bdcb35e1": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": ["Not saved on ", ["environments"]],
+        "other": ["Not saved on ", ["count"], " environments"]
+      }
+    ]
+  ],
   "a00650204a67f954": "Only an address T3 Connect found can be paired directly.",
   "3706b4712aa54731": "Connect to this environment before pairing directly.",
   "19ec7f443ee94399": "Update T3 Code on this environment to pair directly.",
