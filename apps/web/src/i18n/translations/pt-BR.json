@@ -23429,5 +23429,8 @@
   "020d18c320e5dd3f": "Mover para baixo",
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " em cache"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Saída: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Saída: ", ["tokens"]],
+  "081dc1461c04211b": "{amount} restantes",
+  "d6f15d862f5b1b07": "{amount} retido",
+  "bffdce4f6a31b056": "{amount} este mês"
 }

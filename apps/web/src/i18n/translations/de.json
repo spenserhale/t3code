@@ -23491,5 +23491,8 @@
   "020d18c320e5dd3f": "Nach unten",
   "f706aecb14cff5d5": ["Eingabe: ", ["tokens"], ", ", ["cached"], " im Cache"],
   "4dfea773d58f15a8": ["Eingabe: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Ausgabe: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Ausgabe: ", ["tokens"]],
+  "081dc1461c04211b": "noch {amount}",
+  "d6f15d862f5b1b07": "{amount} reserviert",
+  "bffdce4f6a31b056": "{amount} diesen Monat"
 }
