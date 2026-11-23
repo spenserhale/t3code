@@ -23046,5 +23046,38 @@
   "b04d07a7e53f477b": "O modelo do OpenRouter que transcreve seu ditado.",
   "e7099a2abf7a2773": "tts texto para fala ler em voz alta voz reprodução Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Monitorando os pull requests ", ["references"]],
-  "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente."
+  "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente.",
+  "f183da07961eb6d8": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [["environments"], " está offline. As alterações feitas aqui não chegarão a ele."],
+        "other": [
+          ["environments"],
+          " estão offline. As alterações feitas aqui não chegarão a eles."
+        ]
+      }
+    ]
+  ],
+  "152eb1afbdca9647": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [["environments"], " está offline e não foi alterado."],
+        "other": [["environments"], " estão offline e não foram alterados."]
+      }
+    ]
+  ],
+  "bd205da6bdcb35e1": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": ["Não salvo em ", ["environments"]],
+        "other": ["Não salvo em ", ["count"], " ambientes"]
+      }
+    ]
+  ]
 }

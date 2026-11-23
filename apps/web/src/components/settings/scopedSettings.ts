@@ -27,7 +27,7 @@ import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
 import * as Equal from "effect/Equal";
 import * as Cause from "effect/Cause";
 import { Atom } from "effect/reactivity";
-import { msg } from "gt-react";
+import { msg, part, plural } from "gt-react";
 
 import { getActiveLocale, m, type MessageResolver } from "../../i18n/messages";
 
@@ -756,10 +756,7 @@ export function describeOfflineScope(
 ): string | null {
   if (labels.length === 0) return null;
   return resolve(
-    msg(
-      "{count, plural, =1 {{environments} is offline. Changes here won't reach it.} other {{environments} are offline. Changes here won't reach them.}}",
-      { count: labels.length, environments: listLabels(labels, locale) },
-    ),
+    msg`${plural({ count: labels.length }, { "=1": part`${{ environments: listLabels(labels, locale) }} is offline. Changes here won't reach it.`, other: part`${{ environments: listLabels(labels, locale) }} are offline. Changes here won't reach them.` })}`,
   );
 }
 
@@ -782,30 +779,18 @@ export function describeScopedSave({
       ? []
       : [
           m(
-            msg(
-              "{count, plural, =1 {{environments} is offline and was not changed.} other {{environments} are offline and were not changed.}}",
-              { count: skipped.length, environments: skippedNames },
-            ),
+            msg`${plural({ count: skipped.length }, { "=1": part`${{ environments: skippedNames }} is offline and was not changed.`, other: part`${{ environments: skippedNames }} are offline and were not changed.` })}`,
           ),
         ];
   const savedLines =
     saved.length === 0
       ? []
-      : [
-          m(
-            msg("Saved on {environments}.", {
-              environments: saved.map(({ label }) => label).join(", "),
-            }),
-          ),
-        ];
+      : [m(msg`Saved on ${{ environments: saved.map(({ label }) => label).join(", ") }}.`)];
   if (failed.length === 0) {
     return {
       type: "warning",
       title: m(
-        msg(
-          "{count, plural, =1 {Not saved on {environments}} other {Not saved on {count} environments}}",
-          { count: skipped.length, environments: skippedNames },
-        ),
+        msg`${plural({ count: skipped.length }, { "=1": part`Not saved on ${{ environments: skippedNames }}`, other: part`Not saved on ${{ count: skipped.length }} environments` })}`,
       ),
       description: [...skippedLines, ...savedLines].join("\n"),
     };
@@ -813,13 +798,9 @@ export function describeScopedSave({
   return {
     type: "error",
     title:
-      saved.length > 0
-        ? m(msg("Setting saved on some environments"))
-        : m(msg("Setting not saved")),
+      saved.length > 0 ? m(msg("Setting saved on some environments")) : m(msg("Setting not saved")),
     description: [
-      ...failed.map(({ label, message }) =>
-        m(msg("Could not save on {label}: {message}", { label, message })),
-      ),
+      ...failed.map(({ label, message }) => m(msg`Could not save on ${{ label }}: ${{ message }}`)),
       ...skippedLines,
       ...savedLines,
     ].join("\n"),
