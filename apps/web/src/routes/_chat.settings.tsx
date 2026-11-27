@@ -147,7 +147,7 @@ function SettingsContentLayout() {
     pathname === "/settings/providers" ||
     pathname === "/settings/tools"
       ? environment?.environmentId
-      : location.pathname === "/settings/threads"
+      : pathname === "/settings/threads"
         ? JSON.stringify([search.project, search.checkout])
         : JSON.stringify(search);
   const [restoreSignal, setRestoreSignal] = useState(0);
