@@ -2265,6 +2265,10 @@ export const layerServerConfigWsRpc = (options: {
       const serverSettings = yield* ServerSettings.ServerSettingsService;
       const hostEnvironment = yield* HostProcess.Environment;
       const secretResolver = yield* SecretResolver.SecretResolver;
+      // Optional, so the capability is reported only when this socket can list vaults.
+      const secretProviderVaults = yield* Effect.serviceOption(
+        SecretProviderVaults.SecretProviderVaults,
+      );
       const projectService = yield* ProjectService.ProjectService;
       const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
       const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
@@ -5284,9 +5288,15 @@ export const layer = Layer.unwrap(
               Layer.provide(Layer.succeed(PeerThreadRelay.PeerThreadRelay, peerThreadRelay)),
               Layer.provide(Layer.succeed(PeerClientPairing.PeerClientPairing, peerClientPairing)),
               Layer.provide(Layer.succeed(ThreadHandoff.ThreadHandoff, threadHandoff)),
-              // Server-wide, so a device's answer reaches the call waiting on another socket.
+              // A socket sees only what is handed to it here, not what the routes were built with.
+              // The relay is server-wide, so a device's answer reaches a call on another socket.
               Layer.provide(
                 Layer.mergeAll(
+                  Option.match(secretProviderVaults, {
+                    onNone: () => Layer.empty,
+                    onSome: (vaults) =>
+                      Layer.succeed(SecretProviderVaults.SecretProviderVaults, vaults),
+                  }),
                   Option.match(secretRelay, {
                     onNone: () => Layer.empty,
                     onSome: (relay) => Layer.succeed(SecretRelay.SecretRelay, relay),
@@ -5296,14 +5306,6 @@ export const layer = Layer.unwrap(
                     onSome: (device) => Layer.succeed(SecretRelayDevice.SecretRelayDevice, device),
                   }),
                 ),
-              ),
-              // A socket sees only what is handed to it here, not what the routes were built with.
-              Layer.provide(
-                Option.match(secretProviderVaults, {
-                  onNone: () => Layer.empty,
-                  onSome: (vaults) =>
-                    Layer.succeed(SecretProviderVaults.SecretProviderVaults, vaults),
-                }),
               ),
               Layer.provide(
                 SourceControlDiscovery.layer.pipe(
