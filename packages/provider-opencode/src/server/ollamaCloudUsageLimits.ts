@@ -5,15 +5,11 @@ import {
   type ServerProviderUsageWindow,
 } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
-import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
-import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
-import * as Hex from "effect/encoding/Hex";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
@@ -23,14 +19,17 @@ import {
   makeUnavailableUsageLimits,
   makeUsageLimits,
 } from "@t3tools/provider-core/server/usageLimits";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-
 import {
   OllamaCloudValuation,
   type OllamaCloudModelUsage,
   type OllamaCloudValueInput,
 } from "./ollamaCloudMarket.ts";
 import { makeSingleFlight, ReadFailed, retryDelayMs } from "./ollamaCloudThrottle.ts";
+import {
+  readLimitsWithKeys,
+  readSubscriptionKeys,
+  SubscriptionKeyRejected,
+} from "./subscriptionKeys.ts";
 import type { SubscriptionLimits } from "./zaiUsageLimits.ts";
 
 const API_ORIGIN = "https://ollama.com";
@@ -38,13 +37,10 @@ const API_ORIGIN = "https://ollama.com";
 /** Ollama allows 10 requests a minute across every device, and usage lags anyway. */
 const USAGE_CACHE_MS = 10 * 60_000;
 
-const AuthFile = Schema.Struct({ "ollama-cloud": Schema.optionalKey(Schema.Unknown) });
-const ApiAuth = Schema.Struct({ type: Schema.Literal("api"), key: Schema.String });
-const decodeAuthFile = Schema.decodeEffect(Schema.fromJsonString(AuthFile));
-const decodeApiAuth = Schema.decodeUnknownOption(ApiAuth);
+const INTEGRATION_ID = "ollama-cloud";
 
-// Neither endpoint has been called with a real key, so each field decodes on its own:
-// one that is missing or odd leaves its part out instead of failing the whole read.
+// Each field decodes on its own: one that is missing or odd leaves its part out instead of
+// failing the whole read.
 const number = ForwardCompatibleOptional(Schema.Finite);
 
 const LegacyLimit = Schema.Struct({
@@ -233,26 +229,6 @@ function periodUsage(
   return { models: [...models.values()], remainderUsageUsd };
 }
 
-/** The key OpenCode stored for this account, else `OLLAMA_API_KEY`. */
-const readApiKey = Effect.fn("readOllamaCloudApiKey")(function* (env: NodeJS.ProcessEnv) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const dataHome =
-    env.XDG_DATA_HOME ||
-    path.join(env.HOME || env.USERPROFILE || (yield* HostProcess.HomeDirectory), ".local", "share");
-  const contents =
-    env.OPENCODE_AUTH_CONTENT ||
-    (yield* fs.readFileString(path.join(dataHome, "opencode", "auth.json")).pipe(
-      Effect.catchTags({
-        PlatformError: (error) =>
-          error.reason._tag === "NotFound" ? Effect.succeed("{}") : Effect.fail(error),
-      }),
-    ));
-  const apiAuth = decodeApiAuth((yield* decodeAuthFile(contents))["ollama-cloud"]);
-  // OpenCode overlays stored API credentials after environment credentials.
-  return (Option.isSome(apiAuth) ? apiAuth.value.key : env.OLLAMA_API_KEY)?.trim();
-});
-
 interface OllamaCloudAccountInput {
   readonly enabled: boolean;
   readonly serverUrl: string;
@@ -275,7 +251,7 @@ export const makeOllamaCloudUsageLimits = Effect.fn("makeOllamaCloudUsageLimits"
   // Until when Ollama is left alone for a credential, after it asked for time or a read failed.
   const balanceHold = yield* Ref.make<Hold | undefined>(undefined);
   const usageHold = yield* Ref.make<Hold | undefined>(undefined);
-  const balanceFlight = makeSingleFlight<BalanceReading | undefined>();
+  const balanceFlight = makeSingleFlight<BalanceReading | "rejected" | undefined>();
   const usageFlight = makeSingleFlight<UsageBuckets>();
 
   const holdOff = (hold: Ref.Ref<Hold | undefined>, fingerprint: string, untilMs: number) =>
@@ -361,6 +337,7 @@ export const makeOllamaCloudUsageLimits = Effect.fn("makeOllamaCloudUsageLimits"
       ),
     );
     yield* noteThrottle(balanceHold, fingerprint, response, nowMs);
+    if (response.status === 401) return "rejected" as const;
     if (response.status === 403) return undefined;
     const balance = yield* HttpClientResponse.filterStatusOk(response).pipe(
       Effect.flatMap(HttpClientResponse.schemaBodyJson(BalanceResponse)),
@@ -371,7 +348,10 @@ export const makeOllamaCloudUsageLimits = Effect.fn("makeOllamaCloudUsageLimits"
     return { windows, pool, purchasedUsd: Math.max(0, balance.purchased?.balance_usd ?? 0) };
   });
 
-  /** The limits a balance describes, or undefined when it names none or the account is suspended. */
+  /**
+   * The limits a balance describes, or undefined when it names none or the account is suspended.
+   * A rejected key is a result, because everyone waiting on a read shares it.
+   */
   const readBalance = (apiKey: string, fingerprint: string) =>
     balanceFlight(fingerprint, fetchBalance(apiKey, fingerprint));
 
@@ -415,45 +395,46 @@ export const makeOllamaCloudUsageLimits = Effect.fn("makeOllamaCloudUsageLimits"
     });
     if (!input.enabled || input.serverUrl.trim()) return unsupported;
 
-    const probeFailed = (credentialFingerprint?: string): SubscriptionLimits => ({
-      ...makeUnavailableUsageLimits({
-        checkedAt,
-        reason: "probeFailed",
-        message: "Ollama Cloud could not read usage.",
-      }),
-      ...(credentialFingerprint ? { credentialFingerprint } : {}),
-    });
+    const failed = "Ollama Cloud could not read usage.";
 
     return yield* Effect.gen(function* () {
-      const apiKey = yield* readApiKey(input.environment).pipe(Effect.timeout("5 seconds"));
-      if (!apiKey) return unsupported;
+      const keys = yield* readSubscriptionKeys(
+        input.environment,
+        INTEGRATION_ID,
+        input.environment.OLLAMA_API_KEY,
+      ).pipe(Effect.timeout("5 seconds"));
+      if (Option.isNone(keys)) return unsupported;
 
-      // Ollama's responses have no account ID. An unkeyed hash matches across
-      // environments without a shared secret. It permits offline guesses, but
-      // Ollama keys are randomly generated. Published even when the probe fails,
-      // so the account keeps its place on the Limits page.
-      const digest = yield* Digest.Digest;
-      const credentialFingerprint = yield* digest
-        .digest(Digest.sha256, new TextEncoder().encode(`ollama-cloud\0${apiKey}`))
-        .pipe(Effect.map(Hex.encode), Effect.orDie);
-
-      const balance = yield* readBalance(apiKey, credentialFingerprint).pipe(
-        Effect.timeout("5 seconds"),
-        Effect.option,
-      );
-      if (Option.isNone(balance)) return probeFailed(credentialFingerprint);
-      if (balance.value === undefined) return unsupported;
-      const { windows, pool, purchasedUsd } = balance.value;
-      const credit = pool
-        ? yield* readCredit(pool, purchasedUsd, apiKey, credentialFingerprint)
-        : undefined;
-      const limits: SubscriptionLimits = {
-        ...makeUsageLimits({ checkedAt, windows }),
-        credentialFingerprint,
-        ...(credit ? { credit } : {}),
-      };
+      const limits: SubscriptionLimits = yield* readLimitsWithKeys({
+        integrationId: INTEGRATION_ID,
+        keys: keys.value,
+        checkedAt,
+        failed,
+        rejected: "Ollama rejected the API key OpenCode uses.",
+        read: Effect.fn("readOllamaCloudLimits")(function* (apiKey, credentialFingerprint) {
+          const balance = yield* readBalance(apiKey, credentialFingerprint).pipe(
+            Effect.timeout("5 seconds"),
+          );
+          if (balance === "rejected") return yield* new SubscriptionKeyRejected();
+          if (balance === undefined) return unsupported;
+          const { windows, pool, purchasedUsd } = balance;
+          const credit = pool
+            ? yield* readCredit(pool, purchasedUsd, apiKey, credentialFingerprint)
+            : undefined;
+          const limits: SubscriptionLimits = {
+            ...makeUsageLimits({ checkedAt, windows }),
+            credentialFingerprint,
+            ...(credit ? { credit } : {}),
+          };
+          return limits;
+        }),
+      });
       return limits;
-    }).pipe(Effect.orElseSucceed(() => probeFailed()));
+    }).pipe(
+      Effect.orElseSucceed((): SubscriptionLimits =>
+        makeUnavailableUsageLimits({ checkedAt, reason: "probeFailed", message: failed }),
+      ),
+    );
   });
   return readLimits();
 });
