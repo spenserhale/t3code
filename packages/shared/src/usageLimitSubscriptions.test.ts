@@ -7,6 +7,7 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import { type LimitAccount, collectLimitAccounts, collectLimitPools } from "./usageLimits.ts";
+import { collectLimitNotices } from "./usageLimitsCopy.ts";
 
 const now = Date.parse("2026-09-03T12:00:00.000Z");
 
@@ -372,5 +373,61 @@ describe("subscriptions of one provider account", () => {
       go_rolling: ["both", null],
       go_weekly: ["both", "weekly"],
     });
+  });
+
+  const rejectedOllama = {
+    ...ollama,
+    windowIds: [],
+    unavailableMessage: "Ollama rejected the key.",
+  };
+  const ollamaRejected = opencode({ windows: [zaiWindow], subscriptions: [zai, rejectedOllama] });
+
+  it("says why a subscription reads nothing, beside the ones that answered", () => {
+    expect(collectLimitNotices(environments({ A: ollamaRejected }))).toEqual([
+      "Ollama Cloud: Ollama rejected the key.",
+    ]);
+    expect(
+      collectLimitAccounts(environments({ A: ollamaRejected })).map(
+        (account) => account.subscription,
+      ),
+    ).toEqual(["zai-coding-plan"]);
+    const named = { ...ollamaRejected, displayName: "Work" };
+    expect(collectLimitNotices(environments({ A: named, B: zaiOnly }))).toEqual([
+      "A · Work · Ollama Cloud: Ollama rejected the key.",
+    ]);
+    expect(collectLimitNotices(environments({ A: opencode({}) }))).toEqual([]);
+  });
+
+  it("says nothing of a subscription another environment reads with the same key", () => {
+    expect(collectLimitNotices(environments({ A: ollamaRejected, B: opencode({}) }))).toEqual([]);
+    const otherKey = opencode({
+      subscriptions: [zai, { ...ollama, credentialFingerprint: "new-ollama-key" }],
+    });
+    expect(collectLimitNotices(environments({ A: ollamaRejected, B: otherKey }))).toEqual([
+      "A · Ollama Cloud: Ollama rejected the key.",
+    ]);
+  });
+
+  it("lists each subscription once when none could be read", () => {
+    const downZai = { ...zai, windowIds: [], unavailableMessage: "Z.ai is down." };
+    const nothing = opencode({
+      windows: [],
+      subscriptions: [downZai, rejectedOllama],
+      unavailable: { reason: "probeFailed", message: "Z.ai is down." },
+    });
+    expect(collectLimitNotices(environments({ A: nothing }))).toEqual([
+      "Z.ai: Z.ai is down.",
+      "Ollama Cloud: Ollama rejected the key.",
+    ]);
+    // A failure no subscription reports stays the account's own.
+    const unlistedFailure = opencode({
+      windows: [],
+      subscriptions: [rejectedOllama],
+      unavailable: { reason: "probeFailed", message: "OpenCode could not read workspace usage." },
+    });
+    expect(collectLimitNotices(environments({ A: unlistedFailure }))).toEqual([
+      "Ollama Cloud: Ollama rejected the key.",
+      "opencode: OpenCode could not read workspace usage.",
+    ]);
   });
 });
