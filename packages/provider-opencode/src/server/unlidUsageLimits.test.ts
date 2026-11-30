@@ -1,8 +1,11 @@
+import * as NodeSqlite from "node:sqlite";
+
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
@@ -192,5 +195,32 @@ describe("readUnlidUsageLimits", () => {
         ["Bearer env-key", "Bearer stored-key"],
       );
     }).pipe(Effect.provide(api.layer));
+  });
+
+  it.effect("reads a key only OpenCode 2 stored", () => {
+    const api = unlidApi({ [ME]: ME_FULL });
+    return Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const home = yield* fs.makeTempDirectoryScoped();
+      yield* fs.makeDirectory(`${home}/opencode`);
+      const database = new NodeSqlite.DatabaseSync(`${home}/opencode/opencode.db`);
+      database.exec(
+        "CREATE TABLE credential (id text PRIMARY KEY, integration_id text, value text, active integer, time_created integer, time_updated integer)",
+      );
+      database
+        .prepare("INSERT INTO credential VALUES ('cred', 'unlid', ?, 1, 1, 1)")
+        .run(encodeJson({ type: "key", key: "unlid-key" }));
+      database.close();
+      const limits = yield* readUnlidUsageLimits({
+        enabled: true,
+        serverUrl: "",
+        environment: { XDG_DATA_HOME: home },
+      });
+      assert.strictEqual(limits.balance?.balanceUsd, 4.99);
+      assert.deepStrictEqual(
+        api.requests.map((request) => request.headers["authorization"]),
+        ["Bearer unlid-key"],
+      );
+    }).pipe(Effect.scoped, Effect.provide(api.layer));
   });
 });
