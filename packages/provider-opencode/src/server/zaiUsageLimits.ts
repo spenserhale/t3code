@@ -4,15 +4,11 @@ import type {
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
 } from "@t3tools/contracts";
-import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
-import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
-import * as Hex from "effect/encoding/Hex";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
@@ -24,22 +20,18 @@ import {
   resolveUsageLimitsAfterProbe,
 } from "@t3tools/provider-core/server/usageLimits";
 import { randomUuidV4 } from "@t3tools/provider-core/server/randomUuid";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+
+import {
+  readLimitsWithKeys,
+  readSubscriptionKeys,
+  sha256Hex,
+  SubscriptionKeyRejected,
+  withAcceptedKey,
+} from "./subscriptionKeys.ts";
 
 const API_ORIGIN = "https://api.z.ai";
 
-/** Lowercase hex SHA-256 of the UTF-8 text, the same bytes `node:crypto` produced. */
-const sha256Hex = (text: string) =>
-  Digest.Digest.pipe(
-    Effect.flatMap((digest) => digest.digest(Digest.sha256, new TextEncoder().encode(text))),
-    Effect.map(Hex.encode),
-    Effect.orDie,
-  );
-
-const AuthFile = Schema.Struct({ "zai-coding-plan": Schema.optionalKey(Schema.Unknown) });
-const ApiAuth = Schema.Struct({ type: Schema.Literal("api"), key: Schema.String });
-const decodeAuthFile = Schema.decodeEffect(Schema.fromJsonString(AuthFile));
-const decodeApiAuth = Schema.decodeUnknownOption(ApiAuth);
+const INTEGRATION_ID = "zai-coding-plan";
 
 /** Z.ai reports failures as HTTP 200 with `success: false`, so the envelope is checked too. */
 const envelope = <S extends Schema.Top>(data: S) =>
@@ -83,6 +75,13 @@ export class ZaiResetRejected extends Schema.TaggedError<ZaiResetRejected>()("Za
   }
 }
 
+// Z.ai's authentication errors, which come as HTTP 200 too.
+const RejectedKeyResponse = Schema.Struct({
+  success: Schema.Literal(false),
+  code: Schema.Literals([401, 1000, 1001, 1002, 1003, 1004]),
+});
+const isRejectedKeyResponse = Schema.is(RejectedKeyResponse);
+
 type ResetType = "FIVE_HOUR" | "WEEK";
 interface ResetCredit {
   readonly resetType: ResetType;
@@ -109,25 +108,6 @@ const WINDOWS: Readonly<
   "TIME_LIMIT:5": { id: "zai_tools_monthly", kind: "monthly", label: "Z.ai · Tools" },
 };
 
-/** The Coding Plan key OpenCode stored for this account, if it has one. */
-const readApiKey = Effect.fn("readZaiCodingPlanApiKey")(function* (env: NodeJS.ProcessEnv) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const dataHome =
-    env.XDG_DATA_HOME ||
-    path.join(env.HOME || env.USERPROFILE || (yield* HostProcess.HomeDirectory), ".local", "share");
-  const contents =
-    env.OPENCODE_AUTH_CONTENT ||
-    (yield* fs.readFileString(path.join(dataHome, "opencode", "auth.json")).pipe(
-      Effect.catchTags({
-        PlatformError: (error) =>
-          error.reason._tag === "NotFound" ? Effect.succeed("{}") : Effect.fail(error),
-      }),
-    ));
-  const auth = decodeApiAuth((yield* decodeAuthFile(contents))["zai-coding-plan"]);
-  return Option.isSome(auth) ? auth.value.key.trim() || undefined : undefined;
-});
-
 /** Z.ai takes the raw key, without a `Bearer` prefix. */
 const authorize = (request: HttpClientRequest.HttpClientRequest, apiKey: string) =>
   request.pipe(
@@ -144,9 +124,10 @@ const getJson = Effect.fn("getZaiJson")(function* <S extends Schema.Top>(
   const response = yield* client.execute(
     authorize(HttpClientRequest.get(`${API_ORIGIN}${pathname}`), apiKey),
   );
-  return yield* HttpClientResponse.filterStatusOk(response).pipe(
-    Effect.flatMap(HttpClientResponse.schemaBodyJson(schema)),
-  );
+  if (response.status === 401) return yield* new SubscriptionKeyRejected();
+  const answered = yield* HttpClientResponse.filterStatusOk(response);
+  if (isRejectedKeyResponse(yield* answered.json)) return yield* new SubscriptionKeyRejected();
+  return yield* HttpClientResponse.schemaBodyJson(schema)(answered);
 });
 
 /**
@@ -235,44 +216,41 @@ export const readZaiCodingPlanUsageLimits = Effect.fn("readZaiCodingPlanUsageLim
   const unsupported = makeUnavailableUsageLimits({ checkedAt, reason: "unsupported" });
   if (!input.enabled || input.serverUrl.trim()) return unsupported;
 
-  const probeFailed = (credentialFingerprint?: string) => ({
-    ...makeUnavailableUsageLimits({
-      checkedAt,
-      reason: "probeFailed",
-      message: "Z.ai could not read Coding Plan usage.",
-    }),
-    ...(credentialFingerprint ? { credentialFingerprint } : {}),
-  });
+  const failed = "Z.ai could not read Coding Plan usage.";
 
   return yield* Effect.gen(function* () {
-    const apiKey = yield* readApiKey(input.environment).pipe(Effect.timeout("5 seconds"));
-    if (!apiKey) return unsupported;
-
-    // Z.ai's quota response has no account ID. An unkeyed hash matches across
-    // environments without a shared secret. It permits offline guesses, but
-    // Z.ai keys are randomly generated. Published even when the probe fails,
-    // so the account keeps its place on the Limits page.
-    const credentialFingerprint = yield* sha256Hex(`zai-coding-plan\0${apiKey}`);
-
-    return yield* Effect.gen(function* () {
-      const windows = yield* readWindows(apiKey);
-      // A reset-list outage must not hide the quota bars.
-      const credits = yield* readResetCredits(apiKey).pipe(Effect.option);
-      const limits = { ...makeUsageLimits({ checkedAt, windows }), credentialFingerprint };
-      if (Option.isNone(credits)) return limits;
-
-      const next = nextResetCredit(credits.value, limits.windows);
-      const resetCredits: ServerProviderResetCredits = {
-        availableCount: credits.value.fiveHour.length + credits.value.week.length,
-        ...(next ? { nextCreditId: `${next.resetType}:${next.recordId}` } : {}),
-        ...(next?.expiresAt ? { nextExpiresAt: next.expiresAt } : {}),
-      };
-      return { ...limits, resetCredits };
-    }).pipe(
+    const keys = yield* readSubscriptionKeys(input.environment, INTEGRATION_ID).pipe(
       Effect.timeout("5 seconds"),
-      Effect.orElseSucceed(() => probeFailed(credentialFingerprint)),
     );
-  }).pipe(Effect.orElseSucceed(() => probeFailed()));
+    if (Option.isNone(keys)) return unsupported;
+
+    return yield* readLimitsWithKeys({
+      integrationId: INTEGRATION_ID,
+      keys: keys.value,
+      checkedAt,
+      failed,
+      rejected: "Z.ai rejected the API key OpenCode uses.",
+      read: Effect.fn("readZaiCodingPlanLimits")(function* (apiKey, credentialFingerprint) {
+        const windows = yield* readWindows(apiKey);
+        // A reset-list outage must not hide the quota bars.
+        const credits = yield* readResetCredits(apiKey).pipe(Effect.option);
+        const limits = { ...makeUsageLimits({ checkedAt, windows }), credentialFingerprint };
+        if (Option.isNone(credits)) return limits;
+
+        const next = nextResetCredit(credits.value, limits.windows);
+        const resetCredits: ServerProviderResetCredits = {
+          availableCount: credits.value.fiveHour.length + credits.value.week.length,
+          ...(next ? { nextCreditId: `${next.resetType}:${next.recordId}` } : {}),
+          ...(next?.expiresAt ? { nextExpiresAt: next.expiresAt } : {}),
+        };
+        return { ...limits, resetCredits };
+      }, Effect.timeout("5 seconds")),
+    });
+  }).pipe(
+    Effect.orElseSucceed(() =>
+      makeUnavailableUsageLimits({ checkedAt, reason: "probeFailed", message: failed }),
+    ),
+  );
 });
 
 /**
@@ -283,12 +261,19 @@ export const consumeZaiResetCredit = Effect.fn("consumeZaiResetCredit")(function
   input: ZaiAccountInput,
 ) {
   if (!input.enabled || input.serverUrl.trim()) return "noCredit" as const;
-  const apiKey = yield* readApiKey(input.environment);
-  if (!apiKey) return "noCredit" as const;
+  const keys = yield* readSubscriptionKeys(input.environment, INTEGRATION_ID);
+  if (Option.isNone(keys)) return "noCredit" as const;
 
-  const [windows, credits] = yield* Effect.all([readWindows(apiKey), readResetCredits(apiKey)], {
-    concurrency: 2,
-  });
+  const { apiKey, windows, credits } = yield* withAcceptedKey(keys.value, (apiKey) =>
+    Effect.all(
+      {
+        apiKey: Effect.succeed(apiKey),
+        windows: readWindows(apiKey),
+        credits: readResetCredits(apiKey),
+      },
+      { concurrency: "unbounded" },
+    ),
+  );
   const credit = nextResetCredit(credits, windows);
   if (credit === undefined) return "noCredit" as const;
   if (windows.every((window) => window.kind === "monthly" || window.usedPercent === 0)) {
@@ -330,7 +315,12 @@ export const combineUsageLimits = Effect.fn("combineUsageLimits")(function* (
 ) {
   const available = limits.filter((entry) => entry.unavailable === undefined);
   if (available.length === 0) {
-    return limits.find((entry) => entry.unavailable?.reason === "probeFailed") ?? limits[0];
+    return (
+      limits.find((entry) => entry.unavailable?.reason === "probeFailed") ??
+      // A rejected key is named and says so; a subscription the account lacks is neither.
+      limits.find((entry) => entry.credentialFingerprint && entry.unavailable?.message) ??
+      limits[0]
+    );
   }
   const resetCredits = available.find((entry) => entry.resetCredits !== undefined)?.resetCredits;
   const externalUsage = available.find((entry) => entry.externalUsage !== undefined)?.externalUsage;

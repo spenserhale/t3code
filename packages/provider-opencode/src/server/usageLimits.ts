@@ -54,7 +54,7 @@ class OpenCodeCredentialReadError extends Schema.TaggedError<OpenCodeCredentialR
 }
 
 // Returns "" for a row without a usable key, so callers can tell it from no row.
-const readStoredApiKey = (databasePath: string, integrationId: "opencode" | "opencode-go") =>
+export const readStoredApiKey = (databasePath: string, integrationId: string) =>
   Effect.try({
     try: () => {
       const database = new NodeSqlite.DatabaseSync(databasePath, { readOnly: true });
