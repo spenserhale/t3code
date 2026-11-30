@@ -44,14 +44,9 @@ export const ServerProviderResetCredits = Schema.Struct({
 export type ServerProviderResetCredits = typeof ServerProviderResetCredits.Type;
 
 /**
- * One of the subscriptions a provider account holds, e.g. a Z.ai plan beside
- * OpenCode Go on one OpenCode account.
- *
- * `id` names the plan and is the same for every account on it. `windowIds`
- * says which of the account's `windows` are this subscription's; the windows
- * themselves stay in that one list; an id is unique within it, and a window
- * belongs to at most one subscription. `checkedAt` is its own, because a read
- * that failed keeps the last good result while its siblings move on.
+ * One of the subscriptions a provider account holds, e.g. a Z.ai plan beside OpenCode Go.
+ * `windowIds` names which of the account's `windows` are this subscription's; a window belongs
+ * to at most one. `checkedAt` is its own, because a failed read keeps the last good result.
  */
 export const ServerProviderUsageSubscription = Schema.Struct({
   id: TrimmedNonEmptyString,
@@ -60,6 +55,8 @@ export const ServerProviderUsageSubscription = Schema.Struct({
   credentialFingerprint: TrimmedNonEmptyString,
   checkedAt: IsoDateTime,
   windowIds: Schema.Array(TrimmedNonEmptyString),
+  /** Why it reads nothing. It then has no windows, which a client that predates this skips. */
+  unavailableMessage: Schema.optional(TrimmedNonEmptyString),
   resetCredits: Schema.optional(ServerProviderResetCredits),
 });
 export type ServerProviderUsageSubscription = typeof ServerProviderUsageSubscription.Type;

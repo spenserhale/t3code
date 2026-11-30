@@ -405,7 +405,15 @@ describe("combineUsageLimits", () => {
         ...makeUnavailableUsageLimits({ checkedAt, reason: "unsupported", message: "rejected" }),
         credentialFingerprint: "zai-fingerprint",
       };
-      assert.strictEqual(yield* combineUsageLimits([asGo(unsupported), asZai(rejected)]), rejected);
+      const { subscriptions, ...reported } = yield* combineUsageLimits([
+        asGo(unsupported),
+        asZai(rejected),
+      ]);
+      assert.deepStrictEqual(reported, rejected);
+      assert.deepStrictEqual(
+        subscriptions?.map(({ id, unavailableMessage }) => [id, unavailableMessage]),
+        [["zai-coding-plan", "rejected"]],
+      );
     }).pipe(Effect.provide(nodeServices)),
   );
 
@@ -604,15 +612,36 @@ describe("combineUsageLimits", () => {
       }).pipe(Effect.provide(nodeServices)),
     );
 
-    it.effect("lists only subscriptions that answered and name their credential", () =>
+    it.effect("says why a subscription reads nothing, without windows of its own", () =>
       Effect.gen(function* () {
         const zaiFailed = { ...failed, credentialFingerprint: "zai-fingerprint" };
-        assert.deepStrictEqual(
-          (yield* combineUsageLimits([asGo(go), asZai(zaiFailed)])).subscriptions?.map(
-            (subscription) => subscription.id,
-          ),
-          ["opencode-go"],
-        );
+        const combined = yield* combineUsageLimits([asGo(go), asZai(zaiFailed)]);
+        assert.deepStrictEqual(combined.subscriptions?.[1], {
+          id: "zai-coding-plan",
+          label: "Z.ai",
+          credentialFingerprint: "zai-fingerprint",
+          checkedAt,
+          windowIds: [],
+          unavailableMessage: "down",
+        });
+        // The account as a whole still answered.
+        assert.strictEqual(combined.unavailable, undefined);
+        assert.deepStrictEqual(combined.windows, go.windows);
+      }).pipe(Effect.provide(nodeServices)),
+    );
+
+    it.effect("lists only subscriptions that name their credential and have something to say", () =>
+      Effect.gen(function* () {
+        // Without a message it is a subscription the account does not have.
+        const lacking = { ...unsupported, credentialFingerprint: "zai-fingerprint" };
+        for (const silent of [failed, lacking]) {
+          assert.deepStrictEqual(
+            (yield* combineUsageLimits([asGo(go), asZai(silent)])).subscriptions?.map(
+              (subscription) => subscription.id,
+            ),
+            ["opencode-go"],
+          );
+        }
 
         // `zai` names no credential: its windows still show, under no subscription.
         const combined = yield* combineUsageLimits([asGo(go), asZai(zai)]);
