@@ -1,3 +1,5 @@
+import * as NodeSqlite from "node:sqlite";
+
 import type { ServerProviderUsageLimits } from "@t3tools/contracts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -84,7 +86,8 @@ function zaiApi(routes: Readonly<Record<string, unknown>>) {
       HttpClient.HttpClient,
       HttpClient.make((request) => {
         requests.push(request);
-        const body = routes[new URL(request.url).pathname];
+        const route = routes[new URL(request.url).pathname];
+        const body = typeof route === "function" ? route(request) : route;
         return Effect.succeed(
           HttpClientResponse.fromWeb(
             request,
@@ -134,8 +137,24 @@ describe("readZaiCodingPlanUsageLimits", () => {
     }).pipe(Effect.provide(api.layer));
   });
 
-  it.effect("treats a 200 response with success false as a failed probe", () => {
-    const api = zaiApi({ [QUOTA]: { success: false, code: 401, msg: "token expired" } });
+  it.effect("calls a key Z.ai refuses rejected, though Z.ai answers 200", () =>
+    Effect.gen(function* () {
+      for (const code of [401, 1000, 1003]) {
+        const api = zaiApi({ [QUOTA]: { success: false, code, msg: "身份验证失败。" } });
+        const limits = yield* readZaiCodingPlanUsageLimits(account()).pipe(
+          Effect.provide(api.layer),
+        );
+        assert.deepStrictEqual(limits.unavailable, {
+          reason: "unsupported",
+          message: "Z.ai rejected the API key OpenCode uses.",
+        });
+        assert.isDefined(limits.credentialFingerprint);
+      }
+    }),
+  );
+
+  it.effect("treats any other 200 response with success false as a failed probe", () => {
+    const api = zaiApi({ [QUOTA]: { success: false, code: 500, msg: "busy" } });
     return Effect.gen(function* () {
       const limits = yield* readZaiCodingPlanUsageLimits(account());
       assert.strictEqual(limits.unavailable?.reason, "probeFailed");
@@ -257,6 +276,45 @@ describe("consumeZaiResetCredit", () => {
     });
   });
 
+  it.effect("spends the reset of the account it shows, when an older key is refused", () => {
+    const refusing = (body: unknown) => (request: HttpClientRequest.HttpClientRequest) =>
+      request.headers["authorization"] === "zai-key"
+        ? body
+        : { success: false, code: 1000, msg: "身份验证失败。" };
+    const api = zaiApi({
+      [QUOTA]: refusing(quota(90, 20)),
+      [RESET_LIST]: refusing(resets([11], [])),
+      [RESET_USE]: refusing({ success: true }),
+    });
+    return Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const home = yield* fs.makeTempDirectoryScoped();
+      yield* fs.makeDirectory(`${home}/opencode`);
+      yield* fs.writeFileString(
+        `${home}/opencode/auth.json`,
+        encodeJson({ "zai-coding-plan": { type: "api", key: "zai-key" } }),
+      );
+      const database = new NodeSqlite.DatabaseSync(`${home}/opencode/opencode.db`);
+      database.exec(
+        "CREATE TABLE credential (id text PRIMARY KEY, integration_id text, value text, active integer, time_created integer, time_updated integer)",
+      );
+      database
+        .prepare("INSERT INTO credential VALUES ('cred', 'zai-coding-plan', ?, NULL, 1, 1)")
+        .run(encodeJson({ type: "key", key: "revoked-key" }));
+      database.close();
+
+      const input = { enabled: true, serverUrl: "", environment: { XDG_DATA_HOME: home } };
+      const limits = yield* readZaiCodingPlanUsageLimits(input);
+      assert.strictEqual(limits.resetCredits?.nextCreditId, "FIVE_HOUR:11");
+      assert.strictEqual(yield* consumeZaiResetCredit(input), "reset");
+      const spent = api.requests.filter((request) => request.url.endsWith(RESET_USE));
+      assert.deepStrictEqual(
+        spent.map((request) => request.headers["authorization"]),
+        ["zai-key"],
+      );
+    }).pipe(Effect.scoped, Effect.provide(api.layer));
+  });
+
   it.effect("fails with Z.ai's own reason when the reset is rejected", () => {
     const api = zaiApi({
       [QUOTA]: quota(10, 80),
@@ -317,6 +375,11 @@ describe("combineUsageLimits", () => {
     Effect.gen(function* () {
       assert.strictEqual(yield* combineUsageLimits([unsupported, failed]), failed);
       assert.strictEqual(yield* combineUsageLimits([unsupported, unsupported]), unsupported);
+      const rejected = {
+        ...makeUnavailableUsageLimits({ checkedAt, reason: "unsupported", message: "rejected" }),
+        credentialFingerprint: "zai-fingerprint",
+      };
+      assert.strictEqual(yield* combineUsageLimits([unsupported, rejected]), rejected);
     }).pipe(Effect.provide(nodeServices)),
   );
 
