@@ -5,14 +5,10 @@ import type { LimitAccount, LimitPoolMember } from "./usageLimits.ts";
 type AccountKey = (driver: ServerProvider["driver"], email: string | undefined) => string | null;
 
 /**
- * A provider account that holds several subscriptions, as one account per
- * subscription with its merge key. Each is matched by its own credential, so
- * it counts once across environments whatever else each of them is signed in
- * to. Windows no subscription claims stay on an account for the instance.
- *
- * A window id is unique within a provider's windows, so it names one window.
- * The first entry to claim an id owns the window, and the first entry for a
- * credential stands for it.
+ * A provider account that holds several subscriptions, as one account per subscription, merged
+ * by its own credential so it counts once across environments. Windows no subscription claims
+ * stay on an account for the instance. The first entry to claim a window id owns it, and the
+ * first entry for a credential stands for it.
  */
 function subscriptionAccounts(
   environment: LimitAccount["environments"][number],
@@ -84,11 +80,9 @@ function subscriptionAccounts(
 }
 
 /**
- * Merges a provider that lists its subscriptions as one account per
- * subscription, and says whether it did. A provider that lists none is left
- * for the caller to merge as a single account. `accountKey` keys the account
- * that keeps the windows no subscription claims, so it matches an unlisted
- * account of the same login.
+ * Merges a provider that lists its subscriptions as one account per subscription, and says
+ * whether it did; one that lists none is left for the caller. `accountKey` keys the account that
+ * keeps the windows no subscription claims, so it matches an unlisted account of the same login.
  */
 export function mergeSubscriptions(
   merge: (key: string, account: LimitAccount) => void,
@@ -115,4 +109,38 @@ export function accountsOnPlansOf(
 ): readonly LimitAccount[] {
   const plans = new Set(members.map((member) => member.account.subscription));
   return accounts.filter((account) => plans.has(account.subscription));
+}
+
+/** The credentials whose subscription some environment could read. */
+export function readableSubscriptions(
+  providers: Iterable<readonly ServerProvider[]>,
+): ReadonlySet<string> {
+  return new Set(
+    [...providers].flatMap((listed) =>
+      listed.flatMap((provider) =>
+        (provider.usageLimits?.subscriptions ?? []).flatMap((subscription) =>
+          subscription.unavailableMessage ? [] : [subscription.credentialFingerprint],
+        ),
+      ),
+    ),
+  );
+}
+
+/** Why each subscription of an account reads nothing, unless another environment could read it. */
+export function subscriptionFailures(
+  provider: ServerProvider,
+  readable: ReadonlySet<string>,
+): ReadonlyArray<{ readonly name: string; readonly message: string }> {
+  const instanceName = provider.displayName?.trim();
+  return (provider.usageLimits?.subscriptions ?? []).flatMap(
+    ({ label, credentialFingerprint, unavailableMessage }) =>
+      unavailableMessage && !readable.has(credentialFingerprint)
+        ? [
+            {
+              name: instanceName ? `${instanceName} · ${label}` : label,
+              message: unavailableMessage,
+            },
+          ]
+        : [],
+  );
 }

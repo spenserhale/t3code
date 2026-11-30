@@ -322,13 +322,29 @@ export const combineUsageLimits = Effect.fn("combineUsageLimits")(function* (
 ) {
   const limits = probes.map((probe) => probe.limits);
   const available = limits.filter((entry) => entry.unavailable === undefined);
+  // Listed one by one too, so a client can match each across environments by its own fingerprint,
+  // and say why one reads nothing. A subscription the account lacks has no message or no fingerprint.
+  const subscriptions = probes.flatMap(({ id, label, limits: entry }) =>
+    entry.credentialFingerprint && (entry.unavailable === undefined || entry.unavailable.message)
+      ? [
+          {
+            id,
+            label,
+            credentialFingerprint: entry.credentialFingerprint,
+            checkedAt: entry.checkedAt,
+            windowIds: entry.windows.map((window) => window.id),
+            ...(entry.unavailable ? { unavailableMessage: entry.unavailable.message } : {}),
+            ...(entry.resetCredits ? { resetCredits: entry.resetCredits } : {}),
+          },
+        ]
+      : [],
+  );
   if (available.length === 0) {
-    return (
+    const reported =
       limits.find((entry) => entry.unavailable?.reason === "probeFailed") ??
-      // A rejected key is named and says so; a subscription the account lacks is neither.
       limits.find((entry) => entry.credentialFingerprint && entry.unavailable?.message) ??
-      probes[0].limits
-    );
+      probes[0].limits;
+    return subscriptions.length > 0 ? { ...reported, subscriptions } : reported;
   }
   const resetCredits = available.find((entry) => entry.resetCredits !== undefined)?.resetCredits;
   const externalUsage = available.find((entry) => entry.externalUsage !== undefined)?.externalUsage;
@@ -342,21 +358,6 @@ export const combineUsageLimits = Effect.fn("combineUsageLimits")(function* (
   const checkedAt = available.reduce((oldest, entry) =>
     entry.checkedAt < oldest.checkedAt ? entry : oldest,
   ).checkedAt;
-  // Listed one by one too, so a client can match each across environments by its own fingerprint.
-  const subscriptions = probes.flatMap(({ id, label, limits: entry }) =>
-    entry.unavailable === undefined && entry.credentialFingerprint
-      ? [
-          {
-            id,
-            label,
-            credentialFingerprint: entry.credentialFingerprint,
-            checkedAt: entry.checkedAt,
-            windowIds: entry.windows.map((window) => window.id),
-            ...(entry.resetCredits ? { resetCredits: entry.resetCredits } : {}),
-          },
-        ]
-      : [],
-  );
   return {
     ...makeUsageLimits({
       checkedAt,
