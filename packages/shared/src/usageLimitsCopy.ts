@@ -7,6 +7,7 @@ import type {
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 
+import { readableSubscriptions, subscriptionFailures } from "./usageLimitSubscriptions.ts";
 import {
   collectExternalUsageLinks as collectExternalUsageLinksWith,
   cursorUsageWindowDetails as cursorUsageWindowDetailsBase,
@@ -89,10 +90,24 @@ export function collectLimitNotices(
   const notices = new Set<string>();
   // A failed hub read needs no notice when another report already shows the account's row.
   const failedAccounts = unshownFailedHubAccounts(presentations);
+  const readable = readableSubscriptions(
+    [...presentations.values()].map(({ serverConfig }) =>
+      providersWithLimits(serverConfig?.providers ?? []),
+    ),
+  );
   for (const presentation of presentations.values()) {
     const environmentLabel = presentation.entry.target.label;
     for (const provider of providersWithLimits(presentation.serverConfig?.providers ?? [])) {
       const limits = provider.usageLimits;
+      for (const { name, message } of subscriptionFailures(provider, readable)) {
+        notices.add(`${label(environmentLabel, name)}: ${message}`);
+      }
+      // When nothing could be read, the account repeats one of its subscriptions' messages.
+      const repeated = limits?.subscriptions?.some(
+        ({ unavailableMessage }) =>
+          unavailableMessage !== undefined && unavailableMessage === limits.unavailable?.message,
+      );
+      if (repeated) continue;
       // A bare unsupported means the account has no limits; an external usage link shows its message.
       if (
         limits?.unavailable?.reason === "unsupported" &&
