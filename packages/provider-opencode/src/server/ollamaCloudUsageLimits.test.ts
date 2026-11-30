@@ -1,3 +1,5 @@
+import * as NodeSqlite from "node:sqlite";
+
 import type { ServerProviderUsageLimits } from "@t3tools/contracts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -137,7 +139,7 @@ function ollamaApi(routes: Routes) {
             response === undefined
               ? new Response(null, { status: 404 })
               : typeof response === "function"
-                ? (response as () => Response)()
+                ? (response as (request: HttpClientRequest.HttpClientRequest) => Response)(request)
                 : typeof response === "number"
                   ? new Response(null, { status: response })
                   : Response.json(response),
@@ -160,7 +162,7 @@ function valuation(value: number | undefined) {
 }
 
 /** One probe of a freshly built reader, as the driver builds it once and runs it on every refresh. */
-const readOnce = (input: ReturnType<typeof account>) =>
+const readOnce = (input: Parameters<typeof makeOllamaCloudUsageLimits>[0]) =>
   makeOllamaCloudUsageLimits(input).pipe(Effect.flatten);
 
 const summary = (limits: ServerProviderUsageLimits) =>
@@ -641,9 +643,9 @@ describe("makeOllamaCloudUsageLimits identity", () => {
     });
   });
 
-  it.effect("fails the probe when Ollama refuses the key or throttles the call", () =>
+  it.effect("fails the probe when Ollama throttles the call", () =>
     Effect.gen(function* () {
-      for (const status of [401, 429, 503]) {
+      for (const status of [429, 503]) {
         const limits = yield* readOnce(account()).pipe(
           Effect.provide(ollamaApi({ "/api/balance": status }).layer),
         );
@@ -651,6 +653,60 @@ describe("makeOllamaCloudUsageLimits identity", () => {
       }
     }),
   );
+
+  it.effect("says when Ollama refuses the key, under the account's fingerprint", () =>
+    Effect.gen(function* () {
+      const healthy = yield* readOnce(account()).pipe(
+        Effect.provide(ollamaApi({ "/api/balance": BALANCE }).layer),
+      );
+      const refused = yield* readOnce(account()).pipe(
+        Effect.provide(ollamaApi({ "/api/balance": 401 }).layer),
+      );
+      assert.deepStrictEqual(refused.unavailable, {
+        reason: "unsupported",
+        message: "Ollama rejected the API key OpenCode uses.",
+      });
+      assert.strictEqual(refused.credentialFingerprint, healthy.credentialFingerprint);
+      assert.notInclude(encodeJson(refused), "ollama-key");
+    }),
+  );
+
+  it.effect("reads a key only OpenCode 2 stored, and moves on from one Ollama refuses", () => {
+    const api = ollamaApi({
+      "/api/balance": (request: HttpClientRequest.HttpClientRequest) =>
+        request.headers["authorization"] === "Bearer ollama-key"
+          ? Response.json(BALANCE)
+          : new Response(null, { status: 401 }),
+    });
+    return Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const home = yield* fs.makeTempDirectoryScoped();
+      yield* fs.makeDirectory(`${home}/opencode`);
+      const database = new NodeSqlite.DatabaseSync(`${home}/opencode/opencode.db`);
+      database.exec(
+        "CREATE TABLE credential (id text PRIMARY KEY, integration_id text, value text, active integer, time_created integer, time_updated integer)",
+      );
+      const store = (key: string) =>
+        database
+          .prepare("INSERT OR REPLACE INTO credential VALUES ('cred', 'ollama-cloud', ?, 1, 1, 1)")
+          .run(encodeJson({ type: "key", key }));
+      const input = { enabled: true, serverUrl: "", environment: { XDG_DATA_HOME: home } };
+
+      store("ollama-key");
+      const stored = yield* readOnce(input);
+      assert.deepStrictEqual(summary(stored), [["ollama_monthly", "monthly", 27.5]]);
+
+      store("revoked-key");
+      yield* fs.writeFileString(
+        `${home}/opencode/auth.json`,
+        encodeJson({ "ollama-cloud": { type: "api", key: "ollama-key" } }),
+      );
+      const replaced = yield* readOnce(input);
+      assert.deepStrictEqual(summary(replaced), summary(stored));
+      assert.strictEqual(replaced.credentialFingerprint, stored.credentialFingerprint);
+      database.close();
+    }).pipe(Effect.scoped, Effect.provide(api.layer));
+  });
 
   it.effect("gives up on a stalled key read, without a fingerprint", () =>
     Effect.gen(function* () {
