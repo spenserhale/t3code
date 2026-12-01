@@ -63,7 +63,6 @@ export const changedSince = (
     Object.entries(documents).filter(([name, document]) => revisions[name] !== document.revision),
   );
 
-/** @public Used by the settings service from the next task on. */
 export class CentralStore extends Context.Service<
   CentralStore,
   {

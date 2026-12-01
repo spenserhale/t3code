@@ -1,4 +1,5 @@
 import {
+  type CentralDefaults,
   DEFAULT_SERVER_SETTINGS,
   type McpServerName,
   type McpServerProjectOverride,
@@ -60,6 +61,8 @@ import {
   isModelSelectionProviderEnabled,
 } from "@t3tools/shared/serverSettings";
 import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
+import * as CentralStore from "./central/CentralStore.ts";
+import { overlayCentralDefaults, withoutCentralDefaults } from "./central/centralDefaults.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
 import { secretProviderDefinitions } from "./secrets/secretProviderDefinitions.ts";
 import { watchDirectoryReplacements } from "./watchDirectoryReplacements.ts";
@@ -935,6 +938,12 @@ const make = Effect.gen(function* () {
     providers: managedProviders,
     summary: managedPolicy,
   } = yield* ManagedPolicy.ManagedPolicy;
+  // Optional, so a runtime without a central server reads only its own settings.
+  const central = yield* Effect.serviceOption(CentralStore.CentralStore);
+  const centralDefaults: Effect.Effect<CentralDefaults> = Option.match(central, {
+    onNone: () => Effect.succeed({}),
+    onSome: (store) => store.defaults,
+  });
   // Locks are laid over every settings value that leaves this service, never persisted.
   const toEffective = (settings: ServerSettings) =>
     resolveTextGenerationProvider(
@@ -982,12 +991,15 @@ const make = Effect.gen(function* () {
   });
 
   const writeSettingsAtomically = Effect.fnUntraced(
-    function* (settings: ServerSettings) {
-      const stripped = stripDefaultServerSettings(settings, managed.defaults) ?? {};
+    function* (settings: ServerSettings, defaults: CentralDefaults = {}) {
+      const own = withoutCentralDefaults(settings, defaults);
+      // Both sides, or a list that a policy defaults to the same value would be stored as null.
+      const baseline = withoutCentralDefaults(managed.defaults, defaults);
+      const stripped = stripDefaultServerSettings(own, baseline) ?? {};
       const sparseSettingsJson = yield* encodeServerSettingsJson(
         managed.keepStored === undefined
           ? stripped
-          : managed.keepStored(stripped, settings, yield* readStoredSettings, (key) =>
+          : managed.keepStored(stripped, own, yield* readStoredSettings, (key) =>
               ATOMIC_SETTINGS_KEYS.has(key),
             ),
       );
@@ -1185,7 +1197,8 @@ const make = Effect.gen(function* () {
         yield* secretStore.remove(move.from).pipe(Effect.ignore);
       }
     }
-    return { settings: migrated, parseFailure };
+    const defaults = yield* centralDefaults;
+    return { settings: overlayCentralDefaults(migrated, defaults), parseFailure, defaults };
   });
 
   const settingsCache = yield* Cache.makeWith((_key: typeof cacheKey) => loadSettingsFromDisk, {
@@ -1494,7 +1507,7 @@ const make = Effect.gen(function* () {
   ): Effect.Effect<ServerSettings, ServerSettingsError> =>
     writeSemaphore.withPermits(1)(
       Effect.gen(function* () {
-        const { settings: current, parseFailure } = yield* reloadSettings;
+        const { settings: current, parseFailure, defaults } = yield* reloadSettings;
         if (Option.isSome(parseFailure)) {
           return yield* new ServerSettingsError({
             settingsPath,
@@ -1544,7 +1557,11 @@ const make = Effect.gen(function* () {
           current,
           withoutRemovedSecretProviderReferences(current, vettedProviders.settings),
         );
-        const next = yield* normalizeServerSettings(persisted.settings);
+        // Again, so an entry whose override this save removed shows central's value at once.
+        const next = overlayCentralDefaults(
+          yield* normalizeServerSettings(persisted.settings),
+          defaults,
+        );
         const resolved = yield* Effect.uninterruptibleMask(() =>
           Effect.gen(function* () {
             yield* bumpSecretWriteGeneration;
@@ -1554,7 +1571,7 @@ const make = Effect.gen(function* () {
               yield* rollbackSecretChanges;
               return yield* Effect.failCause(materializedExit.cause);
             }
-            const writeExit = yield* Effect.exit(writeSettingsAtomically(next));
+            const writeExit = yield* Effect.exit(writeSettingsAtomically(next, defaults));
             if (Exit.isFailure(writeExit)) {
               yield* rollbackSecretChanges;
               return yield* Effect.failCause(writeExit.cause);
@@ -1562,6 +1579,7 @@ const make = Effect.gen(function* () {
             yield* Cache.set(settingsCache, cacheKey, {
               settings: next,
               parseFailure: Option.none(),
+              defaults,
             });
             materialized = { source: next, value: toEffective(materializedExit.value) };
             return materialized.value;
@@ -1713,6 +1731,16 @@ const make = Effect.gen(function* () {
     const startup = Effect.gen(function* () {
       yield* startWatcher;
       yield* reloadSettings;
+      yield* Option.match(central, {
+        onNone: () => Effect.void,
+        onSome: (store) =>
+          store.changes.pipe(
+            Stream.mapEffect(() => store.defaults),
+            Stream.changes,
+            Stream.runForEach(() => revalidateAndEmit.pipe(Effect.ignoreCause({ log: true }))),
+            Effect.forkIn(watcherScope),
+          ),
+      });
     });
 
     const startupExit = yield* Effect.exit(startup);
