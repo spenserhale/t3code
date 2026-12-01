@@ -22,19 +22,11 @@ export const CENTRAL_WS_METHODS = {
   configure: "central.configure",
 } as const;
 
-/**
- * Where a central server answers a linked machine's pull, admitted by the link's own session.
- * @public
- */
+/** Where a central server answers a linked machine's pull, admitted by the link's own session. */
 export const CENTRAL_LINK_ROUTE = "/api/links/central";
-/** @public */
 export const CENTRAL_MAX_NAMESPACES = 32;
-/** @public */
 export const CENTRAL_MAX_VALUE_BYTES = 256 * 1024;
-/**
- * The only namespace the server reads itself: the setting defaults of every machine.
- * @public
- */
+/** The only namespace the server reads itself: the setting defaults of every machine. */
 export const CENTRAL_DEFAULTS_NAMESPACE = "defaults";
 
 /** Also a file name on the central server, so it must not reach outside its folder. */
@@ -90,7 +82,6 @@ export const CentralState = Schema.Struct({
 });
 export type CentralState = typeof CentralState.Type;
 
-/** @public */
 export const EMPTY_CENTRAL_STATE: CentralState = {
   role: "none",
   central: null,
