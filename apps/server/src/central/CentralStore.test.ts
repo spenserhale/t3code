@@ -15,6 +15,7 @@ const layer = ServerConfig.layerTest(process.cwd(), { prefix: "t3-central-store-
   Layer.provideMerge(NodeServices.layer),
 );
 const mini = { environmentId: EnvironmentId.make("environment-mini"), label: "Mini" };
+const rw = { environmentId: EnvironmentId.make("environment-rw"), label: "RW" };
 const doc = (revision: number, value: Record<string, unknown> = {}) => ({
   revision,
   updatedAt: "2026-12-01T00:00:00.000Z",
@@ -67,10 +68,13 @@ it.effect("keeps a pulled copy, its defaults, and the last error", () =>
   Effect.gen(function* () {
     const store = yield* CentralStore.make;
     yield* store.follow(mini);
-    yield* store.recordPull({ defaults: doc(4, { usageModelAliases: { x: "y" } }), plans: doc(1) });
+    yield* store.recordPull(mini.environmentId, {
+      defaults: doc(4, { usageModelAliases: { x: "y" } }),
+      plans: doc(1),
+    });
     assert.deepStrictEqual(yield* store.defaults, { usageModelAliases: { x: "y" } });
 
-    yield* store.recordPullFailure("Mini did not answer.");
+    yield* store.recordPullFailure(mini.environmentId, "Mini did not answer.");
     const restarted = yield* CentralStore.make;
     const state = yield* restarted.state;
     assert.strictEqual(state.role, "follower");
@@ -78,7 +82,7 @@ it.effect("keeps a pulled copy, its defaults, and the last error", () =>
     assert.strictEqual(state.lastError, "Mini did not answer.");
     assert.strictEqual(state.documents.plans?.revision, 1);
     // A pull brings only what changed, so it adds to what is held.
-    yield* restarted.recordPull({ plans: doc(2) });
+    yield* restarted.recordPull(mini.environmentId, { plans: doc(2) });
     const after = yield* restarted.state;
     assert.strictEqual(after.lastError, null);
     assert.strictEqual(after.documents.plans?.revision, 2);
@@ -90,9 +94,18 @@ it.effect("forgets the old central's copy when it follows another machine", () =
   Effect.gen(function* () {
     const store = yield* CentralStore.make;
     yield* store.follow(mini);
-    yield* store.recordPull({ plans: doc(3) });
-    yield* store.follow({ environmentId: EnvironmentId.make("environment-rw"), label: "RW" });
+    yield* store.recordPull(mini.environmentId, { plans: doc(3) });
+    yield* store.follow(rw);
     assert.deepStrictEqual((yield* store.state).documents, {});
+
+    // A pull from the old central can end after the new one was chosen.
+    yield* store.recordPull(mini.environmentId, { plans: doc(4) });
+    yield* store.recordPullFailure(mini.environmentId, "Mini did not answer.");
+    const state = yield* store.state;
+    assert.deepStrictEqual(state.documents, {});
+    assert.isNull(state.lastPulledAt);
+    assert.isNull(state.lastError);
+    assert.deepStrictEqual(yield* (yield* CentralStore.make).state, state);
   }).pipe(Effect.provide(layer)),
 );
 
@@ -115,7 +128,7 @@ it.effect("starts with the copy it held when a follower becomes central", () =>
   Effect.gen(function* () {
     const store = yield* CentralStore.make;
     yield* store.follow(mini);
-    yield* store.recordPull({ plans: doc(3, { kept: true }) });
+    yield* store.recordPull(mini.environmentId, { plans: doc(3, { kept: true }) });
     yield* store.becomeCentral;
     const restarted = yield* CentralStore.make;
     const state = yield* restarted.state;
