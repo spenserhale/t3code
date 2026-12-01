@@ -1,7 +1,9 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import { CENTRAL_MAX_VALUE_BYTES, EnvironmentId } from "@t3tools/contracts";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -122,6 +124,36 @@ it.effect("starts with the copy it held when a follower becomes central", () =>
     assert.deepStrictEqual(state.documents.plans?.value, { kept: true });
     yield* restarted.stop;
     assert.strictEqual((yield* restarted.state).role, "none");
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("holds what its files hold when a caller is interrupted between the two", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const saved = yield* Deferred.make<void>();
+    const resume = yield* Deferred.make<void>();
+    let pause = Effect.void;
+    const pausing = FileSystem.FileSystem.of({
+      ...fs,
+      rename: (from, to) => fs.rename(from, to).pipe(Effect.andThen(Effect.suspend(() => pause))),
+    });
+    const store = yield* CentralStore.make.pipe(
+      Effect.provideService(FileSystem.FileSystem, pausing),
+    );
+    yield* store.becomeCentral;
+    pause = Deferred.succeed(saved, undefined).pipe(Effect.andThen(Deferred.await(resume)));
+    const write = yield* store.write("plans", { a: 1 }).pipe(Effect.forkChild);
+    yield* Deferred.await(saved);
+    // As when the client that asked disconnects: the file is written, the state is not yet.
+    const interrupt = yield* Fiber.interrupt(write).pipe(
+      Effect.forkChild({ startImmediately: true }),
+    );
+    yield* Deferred.succeed(resume, undefined);
+    yield* Fiber.join(interrupt);
+
+    const restarted = yield* CentralStore.make;
+    assert.deepStrictEqual((yield* restarted.state).documents.plans?.value, { a: 1 });
+    assert.deepStrictEqual(yield* store.state, yield* restarted.state);
   }).pipe(Effect.provide(layer)),
 );
 
