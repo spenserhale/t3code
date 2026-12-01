@@ -792,9 +792,7 @@ const make = Effect.gen(function* () {
   const writeSettingsAtomically = Effect.fnUntraced(
     function* (settings: ServerSettings, defaults: CentralDefaults = {}) {
       const own = withoutCentralDefaults(settings, defaults);
-      // Both sides, or a list that a policy defaults to the same value would be stored as null.
-      const baseline = withoutCentralDefaults(managed.defaults, defaults);
-      const stripped = stripDefaultServerSettings(own, baseline) ?? {};
+      const stripped = stripDefaultServerSettings(own, managed.defaults) ?? {};
       const sparseSettingsJson = yield* encodeServerSettingsJson(
         managed.keepStored === undefined
           ? stripped

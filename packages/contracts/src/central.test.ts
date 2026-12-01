@@ -17,9 +17,14 @@ it("accepts short camelCase namespaces and refuses names that could leave the fo
   }
 });
 
-it("drops an unreadable default and keeps the rest", () => {
+it("drops an unreadable default, and settings it does not cover, and keeps the rest", () => {
   const defaults = Option.getOrThrow(
-    decodeDefaults({ usageModelAliases: { a: "b" }, favorites: "not a list", unknown: 1 }),
+    decodeDefaults({
+      usageModelAliases: { a: "b" },
+      usagePriceOverrides: "not a record",
+      // Clients upload a device's own favorites to a server that has none, so none is inherited.
+      favorites: [{ provider: "codex", model: "gpt-5" }],
+    }),
   );
   assert.deepStrictEqual(defaults, { usageModelAliases: { a: "b" } });
 });
