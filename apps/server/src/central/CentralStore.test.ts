@@ -7,6 +7,7 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import { TestClock } from "effect/testing";
 
 import * as ServerConfig from "../config.ts";
 import * as CentralStore from "./CentralStore.ts";
@@ -44,6 +45,25 @@ it.effect("writes on central only, counts revisions, and keeps them across resta
     assert.strictEqual(state.role, "central");
     assert.deepStrictEqual(state.documents.plans?.value, { a: 2 });
     assert.strictEqual(state.documents.plans?.revision, 2);
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("never gives out a revision twice, even after a document it could not read", () =>
+  Effect.gen(function* () {
+    const { stateDir } = yield* ServerConfig.ServerConfig;
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    yield* TestClock.adjust("1 second");
+    const store = yield* CentralStore.make;
+    yield* store.becomeCentral;
+    assert.strictEqual((yield* store.write("plans", { a: 1 })).revision, 1000);
+    assert.strictEqual((yield* store.write("plans", { a: 2 })).revision, 1001);
+
+    // A count that starts over would reach a revision that a follower holds with another value.
+    yield* fs.writeFileString(path.join(stateDir, "central", "plans.json"), "not json");
+    yield* TestClock.adjust("1 second");
+    const restarted = yield* CentralStore.make;
+    assert.strictEqual((yield* restarted.write("plans", { a: 3 })).revision, 2000);
   }).pipe(Effect.provide(layer)),
 );
 

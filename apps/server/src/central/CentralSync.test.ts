@@ -112,10 +112,10 @@ const makePair = Effect.fnUntraced(function* (
   };
 });
 
-/** Waits until a store holds `plans` at `revision`. */
-const pulled = (store: CentralStore.CentralStore["Service"], revision: number) =>
+/** Waits until a store holds the `plans` written as `{ a }`. */
+const pulled = (store: CentralStore.CentralStore["Service"], a: number) =>
   store.changes.pipe(
-    Stream.filter((state) => state.documents.plans?.revision === revision),
+    Stream.filter((state) => state.documents.plans?.value.a === a),
     Stream.runHead,
   );
 
@@ -135,7 +135,7 @@ it.effect("pulls what the central server changed, and renews the link", () =>
       });
 
       yield* TestClock.adjust("20 days");
-      yield* pair.central.write("plans", { a: 2 });
+      const changed = yield* pair.central.write("plans", { a: 2 });
       yield* Effect.all([pair.sync.syncNow, pair.sync.syncNow], { concurrency: "unbounded" });
       const after = yield* pair.store.state;
       expect(after.documents).toEqual((yield* pair.central.state).documents);
@@ -145,7 +145,7 @@ it.effect("pulls what the central server changed, and renews the link", () =>
       expect(yield* Ref.get(pair.asked)).toEqual([
         "{}",
         '{"plans":1,"usagePage":1}',
-        '{"plans":2,"usagePage":1}',
+        `{"plans":${changed.revision},"usagePage":1}`,
       ]);
 
       const link = Option.getOrThrow(yield* pair.links.get(mini.environmentId));
