@@ -1,7 +1,12 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import type { CentralDefaults, ManagedPolicyDocument, ServerSettings } from "@t3tools/contracts";
+import {
+  type CentralDefaults,
+  EnvironmentId,
+  type ManagedPolicyDocument,
+  type ServerSettings,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
@@ -10,6 +15,7 @@ import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
+import { TestClock } from "effect/testing";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
@@ -23,35 +29,50 @@ const price = (inputCostPerMillionTokens: number) => ({
   outputCostPerMillionTokens: 1,
 });
 
+interface Machine {
+  readonly policy?: ManagedPolicyDocument;
+  /** Stands for what the operating system tells of the settings file. */
+  readonly watch?: FileSystem.FileSystem["watch"];
+}
+
+const layerMachine = <E, R>(
+  store: Layer.Layer<CentralStore.CentralStore, E, R>,
+  { policy, watch }: Machine = {},
+) =>
+  ServerSettingsModule.layer.pipe(
+    Layer.provide(
+      Layer.effect(
+        FileSystem.FileSystem,
+        Effect.map(FileSystem.FileSystem, (fs) =>
+          FileSystem.FileSystem.of({ ...fs, watch: watch ?? fs.watch }),
+        ),
+      ),
+    ),
+    Layer.provideMerge(store),
+    Layer.provide(ServerSecretStore.layer),
+    Layer.provide(ManagedPolicy.layerTest(policy)),
+    Layer.provideMerge(Layer.fresh(SqlitePersistence.layerMemory)),
+    Layer.provideMerge(
+      Layer.fresh(ServerConfig.layerTest(process.cwd(), { prefix: "t3-central-settings-" })),
+    ),
+    Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  );
+
 /** A central server whose defaults the test sets. With `onceRead`, they change as they are read. */
 const central = (
   initial: CentralDefaults,
-  options: {
-    readonly policy?: ManagedPolicyDocument;
-    readonly onceRead?: CentralDefaults;
-  } = {},
+  options: Machine & { readonly onceRead?: CentralDefaults } = {},
 ) =>
   Effect.gen(function* () {
     const defaults = yield* SubscriptionRef.make<CentralDefaults>(initial);
-    const layer = ServerSettingsModule.layer.pipe(
-      Layer.provide(
-        Layer.mock(CentralStore.CentralStore)({
-          defaults:
-            options.onceRead === undefined
-              ? SubscriptionRef.get(defaults)
-              : SubscriptionRef.getAndSet(defaults, options.onceRead),
-          changes: SubscriptionRef.changes(defaults).pipe(Stream.map(() => undefined as never)),
-        }),
-      ),
-      Layer.provide(ServerSecretStore.layer),
-      Layer.provide(ManagedPolicy.layerTest(options.policy)),
-      Layer.provideMerge(Layer.fresh(SqlitePersistence.layerMemory)),
-      Layer.provideMerge(
-        Layer.fresh(ServerConfig.layerTest(process.cwd(), { prefix: "t3-central-settings-" })),
-      ),
-      Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
-    );
-    return { defaults, layer };
+    const store = Layer.mock(CentralStore.CentralStore)({
+      defaults:
+        options.onceRead === undefined
+          ? SubscriptionRef.get(defaults)
+          : SubscriptionRef.getAndSet(defaults, options.onceRead),
+      changes: SubscriptionRef.changes(defaults).pipe(Stream.map(() => undefined as never)),
+    });
+    return { defaults, layer: layerMachine(store, options) };
   });
 
 const onDisk = Effect.gen(function* () {
@@ -156,6 +177,77 @@ it.effect("pushes nothing for the defaults it started with", () =>
       assert.deepStrictEqual(yield* Fiber.join(pushed), [true, false]);
     }).pipe(Effect.provide(layer));
   }),
+);
+
+it.effect("pushes nothing for a pull that changes no default, or that fails", () =>
+  Effect.gen(function* () {
+    const mini = { environmentId: EnvironmentId.make("environment-mini"), label: "Mini" };
+    const store = yield* CentralStore.CentralStore;
+    const settings = yield* ServerSettingsModule.ServerSettingsService;
+    const pull = (namespace: string, value: Record<string, unknown>) =>
+      store.recordPull(mini.environmentId, {
+        [namespace]: { revision: 1, updatedAt: "2026-12-01T00:00:00.000Z", value },
+      });
+    yield* store.follow(mini);
+    yield* settings.start;
+    const pushed = yield* pushes;
+    yield* pull("defaults", { usageModelAliases: { x: "y" } });
+    assert.deepStrictEqual((yield* Queue.take(pushed)).usageModelAliases, { x: "y" });
+
+    yield* pull("plans", { a: 1 });
+    yield* store.recordPullFailure(mini.environmentId, "Mini did not answer.");
+    // A push for either would come while this pull is still being saved.
+    yield* pull("defaults", { usageModelAliases: { x: "z" } });
+    assert.deepStrictEqual((yield* Queue.take(pushed)).usageModelAliases, { x: "z" });
+  }).pipe(Effect.provide(layerMachine(CentralStore.layer))),
+);
+
+it.effect.each([{ first: "the edit" as const }, { first: "central" as const }])(
+  "settles on the same after an edit by hand and a change of central's, $first first",
+  ({ first }) =>
+    Effect.gen(function* () {
+      const events = yield* Queue.unbounded<FileSystem.WatchEvent>();
+      const { defaults, layer } = yield* central(
+        {},
+        {
+          watch: (_directory, options) =>
+            Stream.suspend(() => {
+              options?.onReady?.();
+              return Stream.fromQueue(events);
+            }),
+        },
+      );
+      yield* Effect.gen(function* () {
+        const settings = yield* ServerSettingsModule.ServerSettingsService;
+        yield* editFile({ usageModelAliases: { x: "y" } });
+        yield* settings.start;
+        const pushed = yield* pushes;
+        const changeCentral = SubscriptionRef.set(defaults, {
+          usageModelAliases: { x: "z", theirs: "t" },
+        }).pipe(Effect.andThen(Queue.take(pushed)));
+        if (first === "central") yield* changeCentral;
+        yield* editFile({ usageModelAliases: { x: "z", mine: "m" } });
+        if (first === "the edit") yield* changeCentral;
+        // On the test clock, so that it passes the watcher's debounce.
+        yield* Queue.offer(events, { _tag: "Update", path: "settings.json" }).pipe(
+          Effect.delay(1),
+          Effect.forkScoped({ startImmediately: true }),
+        );
+        yield* TestClock.adjust("1 second");
+        assert.deepStrictEqual((yield* Queue.take(pushed)).usageModelAliases, {
+          x: "z",
+          theirs: "t",
+          mine: "m",
+        });
+        assert.deepStrictEqual<unknown>(yield* onDisk, { usageModelAliases: { mine: "m" } });
+
+        yield* SubscriptionRef.set(defaults, { usageModelAliases: { x: "w" } });
+        assert.deepStrictEqual((yield* Queue.take(pushed)).usageModelAliases, {
+          x: "w",
+          mine: "m",
+        });
+      }).pipe(Effect.provide(layer));
+    }),
 );
 
 it.effect("inherits a value of its own once central holds the same", () =>
