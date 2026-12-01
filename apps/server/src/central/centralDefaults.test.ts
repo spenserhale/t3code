@@ -23,19 +23,23 @@ it("inherits what the machine has not set, and merges records per entry", () => 
 });
 
 it("drops inherited values and keeps overrides when storing", () => {
-  const stored = withoutCentralDefaults(
-    settings({
-      usagePriceOverrides: { a: price(1), b: price(9) },
-      usageModelAliases: { x: "y", z: "w" },
-    }),
-    defaults,
-  );
-  assert.deepStrictEqual(stored.usagePriceOverrides, { b: price(9) });
-  assert.deepStrictEqual(stored.usageModelAliases, { z: "w" });
+  const stored = {
+    defaultAutoPull: true,
+    usagePriceOverrides: { a: price(1), b: price(9) },
+    usageModelAliases: { x: "y" },
+  };
+  assert.deepStrictEqual(withoutCentralDefaults(stored, defaults), {
+    defaultAutoPull: true,
+    usagePriceOverrides: { b: price(9) },
+  });
 });
 
-it("leaves settings alone without a central", () => {
-  const own = settings({ usageModelAliases: { x: "y" } });
+it("changes nothing that holds none of central's values", () => {
+  const own = settings({ usageModelAliases: { x: "z" } });
   assert.strictEqual(overlayCentralDefaults(own, {}), own);
   assert.strictEqual(withoutCentralDefaults(own, {}), own);
+  assert.strictEqual(withoutCentralDefaults(own, defaults), own);
+  // Not settings at all, as a file that a person is editing can be.
+  assert.strictEqual(withoutCentralDefaults(undefined, defaults), undefined);
+  assert.strictEqual(withoutCentralDefaults("x", defaults), "x");
 });
