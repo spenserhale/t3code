@@ -11,7 +11,7 @@ import {
 } from "./baseSchemas.ts";
 import { UsageModelPriceOverride } from "./settings.ts";
 
-/** Fork-only. Servers that serve these advertise the `central` capability. */
+/** Servers that serve these advertise the `central` capability; older ones do not know them. */
 export const CENTRAL_WS_METHODS = {
   subscribe: "central.subscribe",
   write: "central.write",
