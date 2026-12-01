@@ -1,4 +1,5 @@
 import { AssetCreateUrlInput } from "@t3tools/contracts/assets";
+import { CENTRAL_WS_METHODS } from "@t3tools/contracts/central";
 import {
   authScopeRequiredResponse,
   AuthAccessReadScope,
@@ -123,6 +124,10 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.threadHandoffCancel]: AuthOrchestrationOperateScope,
   [WS_METHODS.threadHandoffAdopt]: AuthOrchestrationOperateScope,
   [WS_METHODS.serverUpdateSettings]: AuthSettingsWriteScope,
+  [CENTRAL_WS_METHODS.subscribe]: AuthOrchestrationReadScope,
+  [CENTRAL_WS_METHODS.write]: AuthSettingsWriteScope,
+  [CENTRAL_WS_METHODS.syncNow]: AuthSettingsWriteScope,
+  [CENTRAL_WS_METHODS.configure]: AuthSettingsWriteScope,
   [WS_METHODS.serverSearchAcpRegistry]: AuthOrchestrationReadScope,
   [WS_METHODS.serverPrepareAcpRegistryAgent]: AuthProvidersManageScope,
   [WS_METHODS.serverUninstallAcpRegistryManagedBinary]: AuthProvidersManageScope,
