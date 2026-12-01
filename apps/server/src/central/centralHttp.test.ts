@@ -94,7 +94,7 @@ it.effect("gives a link what it does not hold, and renews the link", () =>
       expect(yield* pair.since({})).toEqual({ documents: { plans, defaults } });
       expect(yield* pair.since({ plans: 3 })).toEqual({ documents: { defaults } });
       expect(yield* pair.since({ plans: 2, defaults: 1 })).toEqual({ documents: { plans } });
-      // A central server that was set up again counts from 1, below what the caller holds.
+      // A central server restored from a backup can be behind what the caller holds.
       expect(yield* pair.since({ plans: 9, defaults: 1 })).toEqual({ documents: { plans } });
       expect(yield* pair.since({ plans: 3, defaults: 1 })).toEqual({ documents: {} });
     }),
