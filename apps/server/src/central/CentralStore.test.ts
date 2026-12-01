@@ -1,0 +1,141 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { assert, it } from "@effect/vitest";
+import { CENTRAL_MAX_VALUE_BYTES, EnvironmentId } from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+
+import * as ServerConfig from "../config.ts";
+import * as CentralStore from "./CentralStore.ts";
+
+const layer = ServerConfig.layerTest(process.cwd(), { prefix: "t3-central-store-" }).pipe(
+  Layer.provideMerge(NodeServices.layer),
+);
+const mini = { environmentId: EnvironmentId.make("environment-mini"), label: "Mini" };
+const doc = (revision: number, value: Record<string, unknown> = {}) => ({
+  revision,
+  updatedAt: "2026-12-01T00:00:00.000Z",
+  value,
+});
+
+it.effect("starts with no central and no defaults", () =>
+  Effect.gen(function* () {
+    const store = yield* CentralStore.make;
+    assert.strictEqual((yield* store.state).role, "none");
+    assert.deepStrictEqual(yield* store.defaults, {});
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("writes on central only, counts revisions, and keeps them across restarts", () =>
+  Effect.gen(function* () {
+    const store = yield* CentralStore.make;
+    const refused = yield* Effect.flip(store.write("plans", { a: 1 }));
+    assert.strictEqual(refused.reason, "not-central");
+    yield* store.becomeCentral;
+    assert.strictEqual((yield* store.write("plans", { a: 1 })).revision, 1);
+    assert.strictEqual((yield* store.write("plans", { a: 2 })).revision, 2);
+
+    const restarted = yield* CentralStore.make;
+    const state = yield* restarted.state;
+    assert.strictEqual(state.role, "central");
+    assert.deepStrictEqual(state.documents.plans?.value, { a: 2 });
+    assert.strictEqual(state.documents.plans?.revision, 2);
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("refuses a value over the size limit and a namespace over the count limit", () =>
+  Effect.gen(function* () {
+    const store = yield* CentralStore.make;
+    yield* store.becomeCentral;
+    const big = yield* Effect.flip(
+      store.write("plans", { text: "x".repeat(CENTRAL_MAX_VALUE_BYTES) }),
+    );
+    assert.strictEqual(big.reason, "too-large");
+    yield* Effect.forEach(
+      Array.from({ length: 32 }, (_, index) => index),
+      (index) => store.write(`ns${index}`, {}),
+    );
+    const many = yield* Effect.flip(store.write("oneMore", {}));
+    assert.strictEqual(many.reason, "too-many");
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("keeps a pulled copy, its defaults, and the last error", () =>
+  Effect.gen(function* () {
+    const store = yield* CentralStore.make;
+    yield* store.follow(mini);
+    yield* store.recordPull({ defaults: doc(4, { usageModelAliases: { x: "y" } }), plans: doc(1) });
+    assert.deepStrictEqual(yield* store.defaults, { usageModelAliases: { x: "y" } });
+
+    yield* store.recordPullFailure("Mini did not answer.");
+    const restarted = yield* CentralStore.make;
+    const state = yield* restarted.state;
+    assert.strictEqual(state.role, "follower");
+    assert.deepStrictEqual(state.central, mini);
+    assert.strictEqual(state.lastError, "Mini did not answer.");
+    assert.strictEqual(state.documents.plans?.revision, 1);
+    // A pull brings only what changed, so it adds to what is held.
+    yield* restarted.recordPull({ plans: doc(2) });
+    const after = yield* restarted.state;
+    assert.strictEqual(after.lastError, null);
+    assert.strictEqual(after.documents.plans?.revision, 2);
+    assert.strictEqual(after.documents.defaults?.revision, 4);
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("forgets the old central's copy when it follows another machine", () =>
+  Effect.gen(function* () {
+    const store = yield* CentralStore.make;
+    yield* store.follow(mini);
+    yield* store.recordPull({ plans: doc(3) });
+    yield* store.follow({ environmentId: EnvironmentId.make("environment-rw"), label: "RW" });
+    assert.deepStrictEqual((yield* store.state).documents, {});
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("stays central across a restart when it cannot save the machine to follow", () =>
+  Effect.gen(function* () {
+    const { stateDir } = yield* ServerConfig.ServerConfig;
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const store = yield* CentralStore.make;
+    yield* store.becomeCentral;
+    // A folder where the cache file goes makes the save fail, as a full disk would.
+    yield* fs.makeDirectory(path.join(stateDir, "central-cache.json"));
+    assert.strictEqual((yield* Effect.flip(store.follow(mini))).reason, "storage");
+    const restarted = yield* CentralStore.make;
+    assert.strictEqual((yield* restarted.state).role, "central");
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("starts with the copy it held when a follower becomes central", () =>
+  Effect.gen(function* () {
+    const store = yield* CentralStore.make;
+    yield* store.follow(mini);
+    yield* store.recordPull({ plans: doc(3, { kept: true }) });
+    yield* store.becomeCentral;
+    const restarted = yield* CentralStore.make;
+    const state = yield* restarted.state;
+    assert.strictEqual(state.role, "central");
+    assert.isNull(state.central);
+    assert.deepStrictEqual(state.documents.plans?.value, { kept: true });
+    yield* restarted.stop;
+    assert.strictEqual((yield* restarted.state).role, "none");
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("ignores files it cannot read", () =>
+  Effect.gen(function* () {
+    const { stateDir } = yield* ServerConfig.ServerConfig;
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    yield* fs.makeDirectory(path.join(stateDir, "central"), { recursive: true });
+    yield* fs.writeFileString(path.join(stateDir, "central", "_role.json"), '{"role":"central"}');
+    yield* fs.writeFileString(path.join(stateDir, "central", "plans.json"), "not json");
+    const store = yield* CentralStore.make;
+    const state = yield* store.state;
+    assert.strictEqual(state.role, "central");
+    assert.deepStrictEqual(state.documents, {});
+  }).pipe(Effect.provide(layer)),
+);
