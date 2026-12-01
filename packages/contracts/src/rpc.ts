@@ -109,6 +109,12 @@ import {
 } from "./auth.ts";
 import { ClientActivityReportInput } from "./background.ts";
 import {
+  WsCentralConfigureRpc,
+  WsCentralSubscribeRpc,
+  WsCentralSyncNowRpc,
+  WsCentralWriteRpc,
+} from "./central.ts";
+import {
   FilesystemGetMetadataInput,
   FilesystemGetMetadataResult,
   FilesystemBrowseInput,
@@ -2820,6 +2826,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetSettingsRpc,
   WsServerReclaimDatabaseSpaceRpc,
   WsServerUpdateSettingsRpc,
+  WsCentralSubscribeRpc,
+  WsCentralWriteRpc,
+  WsCentralSyncNowRpc,
+  WsCentralConfigureRpc,
   WsPeerLinksListRpc,
   WsPeerLinksNamesRpc,
   WsThreadHandoffOptionsRpc,
