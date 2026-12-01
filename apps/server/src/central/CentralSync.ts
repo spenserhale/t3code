@@ -207,5 +207,4 @@ export const make = Effect.fn("CentralSync.make")(function* (
   return CentralSync.of({ syncNow, follow });
 });
 
-/** @public Provided by the server runtime from the next task on. */
 export const layer = Layer.effect(CentralSync, make());

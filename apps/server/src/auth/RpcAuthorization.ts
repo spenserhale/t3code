@@ -1,4 +1,5 @@
 import {
+  CENTRAL_WS_METHODS,
   CLIENT_GUARDED_RPC_SCOPES,
   type DeviceListInput,
   clientRpcRequiredScopes,
@@ -106,6 +107,10 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.peerLinksThreadHistoryPage]: AuthOrchestrationReadScope,
   [WS_METHODS.peerLinksThreadItem]: AuthOrchestrationReadScope,
   [WS_METHODS.serverUpdateSettings]: AuthSettingsWriteScope,
+  [CENTRAL_WS_METHODS.subscribe]: AuthOrchestrationReadScope,
+  [CENTRAL_WS_METHODS.write]: AuthSettingsWriteScope,
+  [CENTRAL_WS_METHODS.syncNow]: AuthSettingsWriteScope,
+  [CENTRAL_WS_METHODS.configure]: AuthSettingsWriteScope,
   [WS_METHODS.serverSearchAcpRegistry]: AuthOrchestrationReadScope,
   [WS_METHODS.serverPrepareAcpRegistryAgent]: AuthProvidersManageScope,
   [WS_METHODS.serverUninstallAcpRegistryManagedBinary]: AuthProvidersManageScope,

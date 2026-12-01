@@ -11,10 +11,7 @@ import {
 } from "./baseSchemas.ts";
 import { ModelFavorites, UsageModelPriceOverride } from "./settings.ts";
 
-/**
- * Fork-only. Servers that serve these advertise the `central` capability.
- * @public Used by the server and client-runtime from the next tasks on.
- */
+/** Fork-only. Servers that serve these advertise the `central` capability. */
 export const CENTRAL_WS_METHODS = {
   subscribe: "central.subscribe",
   write: "central.write",
@@ -123,7 +120,6 @@ export type CentralConfigureInput = typeof CentralConfigureInput.Type;
 
 const error = Schema.Union([CentralError, EnvironmentAuthorizationError]);
 
-/** @public */
 export const WsCentralSubscribeRpc = Rpc.make(CENTRAL_WS_METHODS.subscribe, {
   payload: CentralSubscribeInput,
   success: CentralState,
@@ -131,27 +127,20 @@ export const WsCentralSubscribeRpc = Rpc.make(CENTRAL_WS_METHODS.subscribe, {
   stream: true,
 });
 
-/**
- * Central only. The last write to a namespace wins.
- * @public
- */
+/** Central only. The last write to a namespace wins. */
 export const WsCentralWriteRpc = Rpc.make(CENTRAL_WS_METHODS.write, {
   payload: CentralWriteInput,
   success: CentralDocument,
   error,
 });
 
-/**
- * Pulls from central at once, then answers with what this machine holds.
- * @public
- */
+/** Pulls from central at once, then answers with what this machine holds. */
 export const WsCentralSyncNowRpc = Rpc.make(CENTRAL_WS_METHODS.syncNow, {
   payload: CentralSyncNowInput,
   success: CentralState,
   error,
 });
 
-/** @public */
 export const WsCentralConfigureRpc = Rpc.make(CENTRAL_WS_METHODS.configure, {
   payload: CentralConfigureInput,
   success: CentralState,
