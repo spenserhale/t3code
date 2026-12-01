@@ -1,8 +1,9 @@
 import {
   CENTRAL_LINK_ROUTE,
+  CENTRAL_MAX_NAMESPACES,
+  CENTRAL_MAX_VALUE_BYTES,
   type CentralDocuments,
   CentralError,
-  CentralPullResult,
   type CentralRef,
   CentralRevisions,
   type EnvironmentId,
@@ -17,6 +18,7 @@ import * as Record from "effect/Record";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
+import * as Stream from "effect/Stream";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -29,6 +31,8 @@ import * as CentralStore from "./CentralStore.ts";
 const STARTUP_DELAY = Duration.seconds(10);
 /** Also keeps the link inside its 30-day idle expiry. */
 const PULL_INTERVAL = Duration.hours(24);
+/** Every kind of data at its limit, with room for what surrounds each value. */
+const MAX_PULL_BYTES = CENTRAL_MAX_NAMESPACES * (CENTRAL_MAX_VALUE_BYTES + 1024);
 
 /** Why a pull brought nothing, worded for this machine's status. */
 class CentralPullError extends Schema.TaggedError<CentralPullError>()("CentralPullError", {
@@ -51,7 +55,9 @@ export class CentralSync extends Context.Service<
 >()("t3/central/CentralSync") {}
 
 const encodeRevisions = Schema.encodeEffect(Schema.fromJsonString(CentralRevisions));
-const decodeResult = Schema.decodeEffect(Schema.fromJsonString(CentralPullResult));
+const decodeResult = Schema.decodeEffect(
+  Schema.fromJsonString(Schema.Struct({ documents: Schema.Record(Schema.String, Schema.Unknown) })),
+);
 const decodeRefusal = Schema.decodeUnknownOption(Schema.Struct({ error: Schema.String }));
 
 const unreachable = (label: string, cause: unknown) =>
@@ -142,23 +148,30 @@ export const make = Effect.fn("CentralSync.make")(function* (
       DateTime.make,
     );
     if (Option.isSome(renewed)) yield* links.recordExpiry(environmentId, renewed.value);
-    const { documents } = yield* response.text.pipe(
+    let bytes = 0;
+    const body = yield* response.stream.pipe(
+      Stream.takeUntil((chunk) => (bytes += chunk.byteLength) > MAX_PULL_BYTES),
+      Stream.decodeText,
+      Stream.mkString,
       // A peer that sends headers and then stalls must not hold up every later pull.
       Effect.timeout(timeout),
       Effect.mapError((cause) => unreachable(label, cause)),
-      Effect.flatMap((body) =>
-        decodeResult(body).pipe(
-          Effect.mapError(
-            (cause) =>
-              new CentralPullError({
-                message: `${label} answered in a shape this version cannot read. Update both machines.`,
-                cause,
-              }),
-          ),
-        ),
+    );
+    if (bytes > MAX_PULL_BYTES) {
+      return yield* new CentralPullError({
+        message: `${label} sent more than a central server keeps.`,
+      });
+    }
+    const { documents } = yield* decodeResult(body).pipe(
+      Effect.mapError(
+        (cause) =>
+          new CentralPullError({
+            message: `${label} answered in a shape this version cannot read. Update both machines.`,
+            cause,
+          }),
       ),
     );
-    yield* store.recordPull(environmentId, documents);
+    yield* store.recordPull(environmentId, CentralStore.readableDocuments(documents));
   }, Effect.scoped);
 
   const syncNow = store.state.pipe(
