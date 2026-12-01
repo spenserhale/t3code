@@ -213,24 +213,43 @@ it.effect("stays central across a restart when it cannot save the machine to fol
   }).pipe(Effect.provide(layer)),
 );
 
-it.effect("starts with its own data, not the copy it held, when it becomes central", () =>
+it.effect("holds what its files hold through every change of role", () =>
   Effect.gen(function* () {
     const store = yield* CentralStore.make;
+    /** The state, which a restart finds again. */
+    const held = Effect.gen(function* () {
+      const state = yield* store.state;
+      assert.deepStrictEqual(yield* (yield* CentralStore.make).state, state);
+      return state;
+    });
+    const follower = { ...EMPTY_CENTRAL_STATE, role: "follower" as const, central: mini };
+    const central = { ...EMPTY_CENTRAL_STATE, role: "central" as const };
+
     yield* store.becomeCentral;
     const own = yield* store.write("plans", { own: true });
-    yield* store.follow(mini);
-    yield* store.recordPull(mini.environmentId, { plans: doc(3), usagePage: doc(1) });
-    yield* store.becomeCentral;
-    const state = yield* store.state;
-    assert.deepStrictEqual(state, {
-      ...EMPTY_CENTRAL_STATE,
-      role: "central",
-      documents: { plans: own },
-    });
-    assert.deepStrictEqual(yield* (yield* CentralStore.make).state, state);
+    assert.deepStrictEqual(yield* held, { ...central, documents: { plans: own } });
     yield* store.stop;
-    assert.deepStrictEqual(yield* store.state, EMPTY_CENTRAL_STATE);
-    assert.deepStrictEqual(yield* (yield* CentralStore.make).state, EMPTY_CENTRAL_STATE);
+    assert.deepStrictEqual(yield* held, EMPTY_CENTRAL_STATE);
+
+    const copy = { plans: doc(3), usagePage: doc(1) };
+    yield* store.follow(mini);
+    yield* store.recordPull(mini.environmentId, copy);
+    assert.deepStrictEqual(yield* held, {
+      ...follower,
+      lastPulledAt: "1970-01-01T00:00:00.000Z",
+      documents: copy,
+    });
+
+    // Its own data, not the copy it held.
+    yield* store.becomeCentral;
+    assert.deepStrictEqual(yield* held, { ...central, documents: { plans: own } });
+    // A machine that followed it before knows the revision it gave out then.
+    assert.isAbove((yield* store.write("plans", { own: false })).revision, own.revision);
+
+    yield* store.follow(mini);
+    assert.deepStrictEqual(yield* held, follower);
+    yield* store.stop;
+    assert.deepStrictEqual(yield* held, EMPTY_CENTRAL_STATE);
   }).pipe(Effect.provide(layer)),
 );
 

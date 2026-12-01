@@ -4,7 +4,10 @@ import { assert, it } from "@effect/vitest";
 import { CENTRAL_DEFAULTS_NAMESPACE, CENTRAL_WS_METHODS, EnvironmentId } from "@t3tools/contracts";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Stream from "effect/Stream";
 import { HttpClient } from "effect/http";
 
 import * as ServerConfig from "../config.ts";
@@ -39,12 +42,17 @@ const layerServer = layerCentral.pipe(
 it.effect("the server hands one central store to its settings and to its clients' requests", () =>
   Effect.gen(function* () {
     const settings = yield* ServerSettings.ServerSettingsService;
+    yield* settings.start;
+    const pushed = yield* (yield* settings.subscribeChanges).pipe(Stream.runHead, Effect.forkChild);
     const handlers = yield* CentralHandlers.make;
     yield* handlers[CENTRAL_WS_METHODS.configure]({ action: "become-central" });
     yield* handlers[CENTRAL_WS_METHODS.write]({
       namespace: CENTRAL_DEFAULTS_NAMESPACE,
       value: { usageModelAliases: { a: "b" } },
     });
+    // Told of the change, not only reading the store when asked: what the start loaded is kept.
+    const sent = Option.getOrThrow(yield* Fiber.join(pushed));
+    assert.deepStrictEqual(sent.usageModelAliases, { a: "b" });
     assert.deepStrictEqual((yield* settings.getSettings).usageModelAliases, { a: "b" });
 
     // Refused by the sync, from the links it pulls over, and not for want of either.
