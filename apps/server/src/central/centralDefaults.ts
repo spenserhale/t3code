@@ -23,7 +23,9 @@ export function withoutCentralDefaults(stored: unknown, defaults: CentralDefault
   if (!Predicate.isObject(stored)) return stored;
   let own = stored;
   for (const [key, central] of Object.entries(defaults)) {
-    const entries = Object.entries(stored[key] ?? {});
+    const held = stored[key];
+    if (!Predicate.isObject(held)) continue;
+    const entries = Object.entries(held);
     const kept = entries.filter(([name, value]) => !Equal.equals(value, central?.[name]));
     if (kept.length === entries.length) continue;
     const { [key]: _inherited, ...others } = own;
