@@ -1,25 +1,13 @@
 import type { CentralDefaults, ServerSettings } from "@t3tools/contracts";
 import * as Equal from "effect/Equal";
-
-const hasDefaults = (defaults: CentralDefaults) => Object.keys(defaults).length > 0;
-
-const withoutEqual = <V>(
-  own: Readonly<Record<string, V>>,
-  central: Readonly<Record<string, V>> | undefined,
-): Record<string, V> =>
-  Object.fromEntries(
-    Object.entries(own).filter(
-      ([key, value]) =>
-        central === undefined || !Object.hasOwn(central, key) || !Equal.equals(value, central[key]),
-    ),
-  );
+import * as Predicate from "effect/Predicate";
 
 /** The settings every reader sees: this machine's own, with central's where it has none. */
 export function overlayCentralDefaults(
   settings: ServerSettings,
   defaults: CentralDefaults,
 ): ServerSettings {
-  if (!hasDefaults(defaults)) return settings;
+  if (Object.keys(defaults).length === 0) return settings;
   return {
     ...settings,
     usagePriceOverrides: { ...defaults.usagePriceOverrides, ...settings.usagePriceOverrides },
@@ -27,15 +15,19 @@ export function overlayCentralDefaults(
   };
 }
 
-/** What this machine stores: its settings without the values it only inherits from central. */
-export function withoutCentralDefaults(
-  settings: ServerSettings,
-  defaults: CentralDefaults,
-): ServerSettings {
-  if (!hasDefaults(defaults)) return settings;
-  return {
-    ...settings,
-    usagePriceOverrides: withoutEqual(settings.usagePriceOverrides, defaults.usagePriceOverrides),
-    usageModelAliases: withoutEqual(settings.usageModelAliases, defaults.usageModelAliases),
-  };
+/**
+ * What a settings file holds without the values it would inherit from central, or `stored` itself
+ * when it holds none of those.
+ */
+export function withoutCentralDefaults(stored: unknown, defaults: CentralDefaults): unknown {
+  if (!Predicate.isObject(stored)) return stored;
+  let own = stored;
+  for (const [key, central] of Object.entries(defaults)) {
+    const entries = Object.entries(stored[key] ?? {});
+    const kept = entries.filter(([name, value]) => !Equal.equals(value, central?.[name]));
+    if (kept.length === entries.length) continue;
+    const { [key]: _inherited, ...others } = own;
+    own = kept.length === 0 ? others : { ...own, [key]: Object.fromEntries(kept) };
+  }
+  return own;
 }
