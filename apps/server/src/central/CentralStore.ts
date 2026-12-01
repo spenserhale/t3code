@@ -12,6 +12,7 @@ import {
   type CentralState,
   CentralValue,
   EMPTY_CENTRAL_STATE,
+  type EnvironmentId,
   IsoDateTime,
 } from "@t3tools/contracts";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
@@ -75,9 +76,18 @@ export class CentralStore extends Context.Service<
     readonly becomeCentral: Effect.Effect<void, CentralError>;
     readonly follow: (central: CentralRef) => Effect.Effect<void, CentralError>;
     readonly stop: Effect.Effect<void, CentralError>;
-    /** Adds what a pull brought; a pull brings only what changed. */
-    readonly recordPull: (documents: CentralDocuments) => Effect.Effect<void, CentralError>;
-    readonly recordPullFailure: (message: string) => Effect.Effect<void, CentralError>;
+    /**
+     * Adds what a pull from `from` brought; a pull brings only what changed. Nothing is recorded
+     * for a machine this one no longer follows: a pull can end after another was chosen.
+     */
+    readonly recordPull: (
+      from: EnvironmentId,
+      documents: CentralDocuments,
+    ) => Effect.Effect<void, CentralError>;
+    readonly recordPullFailure: (
+      from: EnvironmentId,
+      message: string,
+    ) => Effect.Effect<void, CentralError>;
   }
 >()("t3/central/CentralStore") {}
 
@@ -249,9 +259,12 @@ export const make = Effect.gen(function* () {
         yield* SubscriptionRef.set(ref, EMPTY_CENTRAL_STATE);
       }),
     ),
-    recordPull: Effect.fn("CentralStore.recordPull")(function* (documents: CentralDocuments) {
+    recordPull: Effect.fn("CentralStore.recordPull")(function* (
+      from: EnvironmentId,
+      documents: CentralDocuments,
+    ) {
       const current = yield* state;
-      if (current.role !== "follower") return;
+      if (current.central?.environmentId !== from) return;
       const next: CentralState = {
         ...current,
         lastPulledAt: DateTime.formatIso(yield* DateTime.now),
@@ -261,9 +274,12 @@ export const make = Effect.gen(function* () {
       yield* saveCache(next);
       yield* SubscriptionRef.set(ref, next);
     }, mutate),
-    recordPullFailure: Effect.fn("CentralStore.recordPullFailure")(function* (message: string) {
+    recordPullFailure: Effect.fn("CentralStore.recordPullFailure")(function* (
+      from: EnvironmentId,
+      message: string,
+    ) {
       const current = yield* state;
-      if (current.role !== "follower") return;
+      if (current.central?.environmentId !== from) return;
       const next: CentralState = { ...current, lastError: message };
       yield* saveCache(next);
       yield* SubscriptionRef.set(ref, next);
