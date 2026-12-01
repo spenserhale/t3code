@@ -25,7 +25,7 @@ interface CentralCapabilityConfig {
 }
 
 /**
- * Whether the environment serves `central.*`. Official servers never do.
+ * Whether the environment serves `central.*`. Older servers do not know it.
  * @public
  */
 export const supportsCentral = (config: CentralCapabilityConfig | null | undefined) =>
