@@ -1,12 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import {
-  type CentralDefaults,
-  type ManagedPolicyDocument,
-  ProviderInstanceId,
-  type ServerSettings,
-} from "@t3tools/contracts";
+import type { CentralDefaults, ManagedPolicyDocument, ServerSettings } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
@@ -183,32 +178,6 @@ it.effect("leaves administrator locks on top of central's defaults", () =>
       const saved = yield* settings.updateSettings({ defaultAutoPull: true });
       assert.deepStrictEqual(saved.usageModelAliases, {});
       assert.isUndefined((yield* onDisk).usageModelAliases);
-    }).pipe(Effect.provide(layer));
-  }),
-);
-
-it.effect("stores no empty choice when an administrator's default equals central's", () =>
-  Effect.gen(function* () {
-    const favorites = [{ provider: ProviderInstanceId.make("codex"), model: "gpt-5" }];
-    const { defaults, layer } = yield* central(
-      { favorites },
-      {
-        policy: {
-          schemaVersion: 1,
-          organization: "Acme",
-          settings: { favorites: { value: favorites, locked: false } },
-        },
-      },
-    );
-    yield* Effect.gen(function* () {
-      const settings = yield* ServerSettingsModule.ServerSettingsService;
-      yield* settings.updateSettings({ defaultAutoPull: true });
-      assert.notProperty(yield* onDisk, "favorites");
-
-      // Without central, the administrator's default still applies.
-      yield* SubscriptionRef.set(defaults, {});
-      const saved = yield* settings.updateSettings({ defaultAutoPull: false });
-      assert.deepStrictEqual(saved.favorites, favorites);
     }).pipe(Effect.provide(layer));
   }),
 );

@@ -22,7 +22,6 @@ export function overlayCentralDefaults(
   if (!hasDefaults(defaults)) return settings;
   return {
     ...settings,
-    favorites: settings.favorites ?? defaults.favorites ?? null,
     usagePriceOverrides: { ...defaults.usagePriceOverrides, ...settings.usagePriceOverrides },
     usageModelAliases: { ...defaults.usageModelAliases, ...settings.usageModelAliases },
   };
@@ -36,10 +35,6 @@ export function withoutCentralDefaults(
   if (!hasDefaults(defaults)) return settings;
   return {
     ...settings,
-    favorites:
-      defaults.favorites !== undefined && Equal.equals(settings.favorites, defaults.favorites)
-        ? null
-        : settings.favorites,
     usagePriceOverrides: withoutEqual(settings.usagePriceOverrides, defaults.usagePriceOverrides),
     usageModelAliases: withoutEqual(settings.usageModelAliases, defaults.usageModelAliases),
   };

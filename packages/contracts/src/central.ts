@@ -9,7 +9,7 @@ import {
   PositiveInt,
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
-import { ModelFavorites, UsageModelPriceOverride } from "./settings.ts";
+import { UsageModelPriceOverride } from "./settings.ts";
 
 /** Fork-only. Servers that serve these advertise the `central` capability. */
 export const CENTRAL_WS_METHODS = {
@@ -55,7 +55,6 @@ export type CentralPullResult = typeof CentralPullResult.Type;
 
 /** Setting defaults. An unreadable one is dropped, so a newer machine cannot break an older one. */
 export const CentralDefaults = Schema.Struct({
-  favorites: ForwardCompatibleOptional(ModelFavorites),
   usagePriceOverrides: ForwardCompatibleOptional(
     Schema.Record(TrimmedNonEmptyString, UsageModelPriceOverride),
   ),
