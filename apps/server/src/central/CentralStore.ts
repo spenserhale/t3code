@@ -51,10 +51,7 @@ const encodeCache = Schema.encodeUnknownEffect(fromJsonStringPretty(CacheFile));
 const encodeDocument = Schema.encodeUnknownEffect(fromJsonStringPretty(CentralDocument));
 const encodeValue = Schema.encodeUnknownEffect(Schema.fromJsonString(CentralValue));
 
-/**
- * The documents a machine does not hold at the same revision. A reset central can go back.
- * @public Used by the link route from the next tasks on.
- */
+/** The documents a machine does not hold at the same revision. A reset central can go back. */
 export const changedSince = (
   documents: CentralDocuments,
   revisions: CentralRevisions,
@@ -162,7 +159,9 @@ export const make = Effect.gen(function* () {
   const ref = yield* SubscriptionRef.make(yield* load);
   const lock = yield* Semaphore.make(1);
   const state = SubscriptionRef.get(ref);
-  const mutate = <A>(effect: Effect.Effect<A, CentralError>) => lock.withPermits(1)(effect);
+  // Once begun it ends, so a client that disconnects cannot leave the files ahead of the state.
+  const mutate = <A>(effect: Effect.Effect<A, CentralError>) =>
+    lock.withPermits(1)(Effect.uninterruptible(effect));
 
   return CentralStore.of({
     state,
@@ -272,5 +271,4 @@ export const make = Effect.gen(function* () {
   });
 });
 
-/** @public Provided by the server runtime from the next tasks on. */
 export const layer = Layer.effect(CentralStore, make);
