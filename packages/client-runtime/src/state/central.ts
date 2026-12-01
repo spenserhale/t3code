@@ -1,14 +1,15 @@
 /**
- * Central server (fork): one environment holds data and setting defaults for all of them. Gate
- * every read and write on `supportsCentral`; `createCentralEnvironmentAtoms` already does.
+ * Central server: one environment holds data and setting defaults for all of them. Reads here
+ * reach only connected environments that serve `central.*`; the commands check neither, so send
+ * them only to an environment in `environmentsAtom`.
  */
 import {
   CENTRAL_WS_METHODS,
   type CentralRef,
   type CentralState,
   type EnvironmentId,
-  EMPTY_CENTRAL_STATE,
 } from "@t3tools/contracts";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 
@@ -16,6 +17,7 @@ import type { EnvironmentRegistry } from "../connection/registry.ts";
 import {
   createEnvironmentRpcCommand,
   createEnvironmentRpcSubscriptionAtomFamily,
+  environmentConnectionAtom,
 } from "./runtime.ts";
 
 interface CentralCapabilityConfig {
@@ -29,66 +31,57 @@ interface CentralCapabilityConfig {
 export const supportsCentral = (config: CentralCapabilityConfig | null | undefined) =>
   config?.environment.capabilities.central === true;
 
+/** A connected environment that serves `central.*`; its state is null until it answers. */
 export interface EnvironmentCentral {
   readonly environmentId: EnvironmentId;
-  readonly state: CentralState;
+  readonly state: CentralState | null;
 }
 
 export type CentralView =
   | {
+      /** The environment to write to. */
       readonly source: "central";
       readonly environmentId: EnvironmentId;
       readonly state: CentralState;
-      readonly writable: true;
     }
   | {
-      /** A follower's pulled copy, while central is not connected. */
+      /** A follower's pulled copy, while central is not connected: nothing can be written. */
       readonly source: "copy";
       readonly environmentId: EnvironmentId;
       readonly central: CentralRef;
       readonly state: CentralState;
-      readonly asOf: string;
-      readonly writable: false;
+      /** Null before its first pull. */
+      readonly asOf: string | null;
     }
-  | { readonly source: "none"; readonly writable: false };
+  | { readonly source: "none" };
 
 /** Central's own data when it is connected, else the freshest copy a connected machine holds. */
 export function selectCentral(environments: ReadonlyArray<EnvironmentCentral>): CentralView {
-  const central = environments.find(({ state }) => state.role === "central");
-  if (central !== undefined) {
-    return {
-      source: "central",
-      environmentId: central.environmentId,
-      state: central.state,
-      writable: true,
-    };
-  }
-  const copies = environments
+  const answered = environments.flatMap(({ environmentId, state }) =>
+    state === null ? [] : [{ environmentId, state }],
+  );
+  const central = answered.find(({ state }) => state.role === "central");
+  if (central !== undefined) return { source: "central", ...central };
+  const [freshest] = answered
     .flatMap(({ environmentId, state }) =>
       state.role === "follower" && state.central !== null
-        ? [{ environmentId, state, central: state.central, asOf: state.lastPulledAt ?? "" }]
+        ? [{ environmentId, state, central: state.central, asOf: state.lastPulledAt }]
         : [],
     )
-    .sort((a, b) => b.asOf.localeCompare(a.asOf));
-  const [freshest] = copies;
-  return freshest === undefined
-    ? { source: "none", writable: false }
-    : { source: "copy", writable: false, ...freshest };
+    .sort((a, b) => (b.asOf ?? "").localeCompare(a.asOf ?? ""));
+  return freshest === undefined ? { source: "none" } : { source: "copy", ...freshest };
 }
 
-/** The connected machines that should pull after a write to central. */
+/** The machines to send `syncNow` after a write to central; one that does not follow ignores it. */
 export const syncTargets = (
   environments: ReadonlyArray<EnvironmentCentral>,
   centralId: EnvironmentId,
 ): ReadonlyArray<EnvironmentId> =>
   environments
-    .filter(({ environmentId, state }) => environmentId !== centralId && state.role === "follower")
-    .map(({ environmentId }) => environmentId);
+    .map(({ environmentId }) => environmentId)
+    .filter((environmentId) => environmentId !== centralId);
 
-/**
- * `state` is the empty state while unsupported or still loading.
- * @public
- */
+/** @public */
 export function createCentralEnvironmentAtoms<R, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry | R, E>,
   serverConfigsAtom: Atom.Atom<ReadonlyMap<EnvironmentId, CentralCapabilityConfig>>,
@@ -96,22 +89,44 @@ export function createCentralEnvironmentAtoms<R, E>(
   const states = createEnvironmentRpcSubscriptionAtomFamily(runtime, {
     label: "environment-data:central:subscribe",
     tag: CENTRAL_WS_METHODS.subscribe,
+    // Ends with its last reader: the next server at this address may not serve it.
+    idleTtlMs: 0,
   });
   const supported = Atom.family((environmentId: EnvironmentId) =>
     Atom.make((get) => supportsCentral(get(serverConfigsAtom).get(environmentId))).pipe(
       Atom.withLabel(`central:supported:${environmentId}`),
     ),
   );
-  const state = Atom.family((environmentId: EnvironmentId) =>
-    Atom.make((get): CentralState => {
-      if (!get(supported(environmentId))) return EMPTY_CENTRAL_STATE;
-      const current = AsyncResult.value(get(states({ environmentId, input: {} })));
-      return Option.getOrElse(current, () => EMPTY_CENTRAL_STATE);
-    }).pipe(Atom.withLabel(`central:state:${environmentId}`)),
+  const connected = Atom.family((environmentId: EnvironmentId) =>
+    Atom.make((get) => {
+      if (!get(supported(environmentId))) return false;
+      const connection = AsyncResult.getOrElse(
+        get(environmentConnectionAtom(runtime, environmentId)),
+        () => null,
+      );
+      return (
+        connection !== null && connection[0].phase === "connected" && Option.isSome(connection[1])
+      );
+    }).pipe(Atom.withLabel(`central:connected:${environmentId}`)),
   );
+  /** Null unless the environment is connected and has answered. */
+  const state = Atom.family((environmentId: EnvironmentId) =>
+    Atom.make((get): CentralState | null =>
+      get(connected(environmentId))
+        ? Option.getOrNull(AsyncResult.value(get(states({ environmentId, input: {} }))))
+        : null,
+    ).pipe(Atom.withLabel(`central:state:${environmentId}`)),
+  );
+  /** Every connected environment that serves `central.*`, for `selectCentral` and `syncTargets`. */
+  const environmentsAtom = Atom.make((get): ReadonlyArray<EnvironmentCentral> =>
+    [...get(serverConfigsAtom).keys()]
+      .filter((environmentId) => get(connected(environmentId)))
+      .map((environmentId) => ({ environmentId, state: get(state(environmentId)) })),
+  ).pipe(Atom.withEquality(Equal.equals), Atom.withLabel("central:environments"));
   return {
     supported,
     state,
+    environmentsAtom,
     write: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:central:write",
       tag: CENTRAL_WS_METHODS.write,
