@@ -98,7 +98,6 @@ export const make = Effect.gen(function* () {
   const directory = path.join(stateDir, "central");
   const roleFile = path.join(directory, ROLE_FILE);
   const cacheFile = path.join(stateDir, "central-cache.json");
-  const documentFile = (namespace: CentralNamespace) => path.join(directory, `${namespace}.json`);
 
   const failStorage = (cause: unknown) =>
     Effect.logWarning("Central server data could not be saved", cause).pipe(
@@ -128,27 +127,14 @@ export const make = Effect.gen(function* () {
       Effect.provideService(Path.Path, path),
       Effect.catch(failStorage),
     );
-  const saveDocument = (namespace: CentralNamespace, document: CentralDocument) =>
-    save(documentFile(namespace), encodeDocument(document));
-  const saveCache = (state: CentralState) =>
-    state.central === null
-      ? Effect.void
-      : save(
-          cacheFile,
-          encodeCache({
-            central: state.central,
-            lastPulledAt: state.lastPulledAt,
-            lastError: state.lastError,
-            documents: state.documents,
-          }),
-        );
+  const saveCache = (state: CentralState) => save(cacheFile, encodeCache(state));
   const remove = (file: string) => fs.remove(file, { force: true }).pipe(Effect.catch(failStorage));
 
   const readDocuments = Effect.gen(function* () {
     const names = yield* fs.readDirectory(directory).pipe(Effect.orElseSucceed(() => []));
     const documents: Record<string, CentralDocument> = {};
     for (const file of names) {
-      if (file === ROLE_FILE || !file.endsWith(".json")) continue;
+      if (!file.endsWith(".json")) continue;
       const namespace = decodeNamespace(file.slice(0, -".json".length));
       if (Option.isNone(namespace)) continue;
       const document = yield* read(path.join(directory, file), decodeDocument);
@@ -217,7 +203,7 @@ export const make = Effect.gen(function* () {
         updatedAt: DateTime.formatIso(now),
         value,
       };
-      yield* saveDocument(namespace, document);
+      yield* save(path.join(directory, `${namespace}.json`), encodeDocument(document));
       yield* SubscriptionRef.set(ref, {
         ...current,
         documents: { ...current.documents, [namespace]: document },
@@ -226,16 +212,12 @@ export const make = Effect.gen(function* () {
     }, mutate),
     becomeCentral: mutate(
       Effect.gen(function* () {
-        const current = yield* state;
-        if (current.role === "central") return;
-        yield* fs.makeDirectory(directory, { recursive: true }).pipe(Effect.catch(failStorage));
-        yield* Effect.forEach(Object.entries(current.documents), ([name, document]) =>
-          saveDocument(name as CentralNamespace, document),
-        );
+        if ((yield* state).role === "central") return;
         yield* save(roleFile, encodeRole({ role: "central" }));
-        yield* remove(cacheFile);
         // Reads the folder, so data from an earlier time as central is kept.
         yield* SubscriptionRef.set(ref, yield* load);
+        // Last: the role file outranks a copy that cannot be removed.
+        yield* Effect.ignore(remove(cacheFile));
       }),
     ),
     follow: Effect.fn("CentralStore.follow")(function* (central: CentralRef) {
@@ -256,8 +238,9 @@ export const make = Effect.gen(function* () {
     }, mutate),
     stop: mutate(
       Effect.gen(function* () {
-        yield* remove(roleFile);
+        // First: left without the role file, it would make this machine a follower again.
         yield* remove(cacheFile);
+        yield* remove(roleFile);
         yield* SubscriptionRef.set(ref, EMPTY_CENTRAL_STATE);
       }),
     ),

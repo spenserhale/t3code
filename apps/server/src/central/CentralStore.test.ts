@@ -1,6 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import { CENTRAL_MAX_VALUE_BYTES, EnvironmentId } from "@t3tools/contracts";
+import { CENTRAL_MAX_VALUE_BYTES, EMPTY_CENTRAL_STATE, EnvironmentId } from "@t3tools/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -144,19 +144,47 @@ it.effect("stays central across a restart when it cannot save the machine to fol
   }).pipe(Effect.provide(layer)),
 );
 
-it.effect("starts with the copy it held when a follower becomes central", () =>
+it.effect("starts with its own data, not the copy it held, when it becomes central", () =>
   Effect.gen(function* () {
     const store = yield* CentralStore.make;
-    yield* store.follow(mini);
-    yield* store.recordPull(mini.environmentId, { plans: doc(3, { kept: true }) });
     yield* store.becomeCentral;
-    const restarted = yield* CentralStore.make;
-    const state = yield* restarted.state;
-    assert.strictEqual(state.role, "central");
-    assert.isNull(state.central);
-    assert.deepStrictEqual(state.documents.plans?.value, { kept: true });
-    yield* restarted.stop;
-    assert.strictEqual((yield* restarted.state).role, "none");
+    const own = yield* store.write("plans", { own: true });
+    yield* store.follow(mini);
+    yield* store.recordPull(mini.environmentId, { plans: doc(3), usagePage: doc(1) });
+    yield* store.becomeCentral;
+    const state = yield* store.state;
+    assert.deepStrictEqual(state, {
+      ...EMPTY_CENTRAL_STATE,
+      role: "central",
+      documents: { plans: own },
+    });
+    assert.deepStrictEqual(yield* (yield* CentralStore.make).state, state);
+    yield* store.stop;
+    assert.deepStrictEqual(yield* store.state, EMPTY_CENTRAL_STATE);
+    assert.deepStrictEqual(yield* (yield* CentralStore.make).state, EMPTY_CENTRAL_STATE);
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("holds what its files hold when its old copy cannot be removed", () =>
+  Effect.gen(function* () {
+    const { stateDir } = yield* ServerConfig.ServerConfig;
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const store = yield* CentralStore.make;
+    yield* store.follow(mini);
+    // A folder where the cache file was makes removing it fail.
+    const cacheFile = path.join(stateDir, "central-cache.json");
+    yield* fs.remove(cacheFile);
+    yield* fs.makeDirectory(cacheFile);
+    const roles = Effect.gen(function* () {
+      const restarted = yield* CentralStore.make;
+      return [(yield* store.state).role, (yield* restarted.state).role];
+    });
+
+    yield* Effect.exit(store.becomeCentral);
+    assert.deepStrictEqual(yield* roles, ["central", "central"]);
+    assert.strictEqual((yield* Effect.flip(store.stop)).reason, "storage");
+    assert.deepStrictEqual(yield* roles, ["central", "central"]);
   }).pipe(Effect.provide(layer)),
 );
 
