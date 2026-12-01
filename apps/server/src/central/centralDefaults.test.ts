@@ -42,4 +42,6 @@ it("changes nothing that holds none of central's values", () => {
   // Not settings at all, as a file that a person is editing can be.
   assert.strictEqual(withoutCentralDefaults(undefined, defaults), undefined);
   assert.strictEqual(withoutCentralDefaults("x", defaults), "x");
+  const list = { usageModelAliases: ["y"] };
+  assert.strictEqual(withoutCentralDefaults(list, { usageModelAliases: { 0: "y" } }), list);
 });
