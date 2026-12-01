@@ -123,6 +123,26 @@ it.effect("pushes new settings to clients when central's defaults change", () =>
   }),
 );
 
+it.effect("pushes nothing for the defaults it started with", () =>
+  Effect.gen(function* () {
+    const { layer } = yield* central({ usageModelAliases: { x: "y" } });
+    yield* Effect.gen(function* () {
+      const settings = yield* ServerSettingsModule.ServerSettingsService;
+      const pushed = yield* (yield* settings.subscribeChanges).pipe(
+        Stream.map((value) => value.defaultAutoPull),
+        Stream.take(2),
+        Stream.runCollect,
+        Effect.forkChild,
+      );
+      yield* settings.start;
+      // A push for the start would wait for the first save to end, and come before the second.
+      yield* settings.updateSettings({ defaultAutoPull: true });
+      yield* settings.updateSettings({ defaultAutoPull: false });
+      assert.deepStrictEqual(yield* Fiber.join(pushed), [true, false]);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
 it.effect("keeps an override when central's value under it changes", () =>
   Effect.gen(function* () {
     const { defaults, layer } = yield* central({ usageModelAliases: { x: "y", inherited: "a" } });

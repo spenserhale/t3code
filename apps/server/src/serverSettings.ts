@@ -1452,13 +1452,15 @@ const make = Effect.gen(function* () {
 
     const startup = Effect.gen(function* () {
       yield* startWatcher;
-      yield* reloadSettings;
+      const { defaults } = yield* reloadSettings;
       yield* Option.match(central, {
         onNone: () => Effect.void,
         onSome: (store) =>
-          store.changes.pipe(
-            Stream.mapEffect(() => store.defaults),
+          // Compared with the defaults just loaded, so that starting pushes nothing.
+          Stream.make(defaults).pipe(
+            Stream.concat(Stream.mapEffect(store.changes, () => store.defaults)),
             Stream.changes,
+            Stream.drop(1),
             Stream.runForEach(() => revalidateAndEmit.pipe(Effect.ignoreCause({ log: true }))),
             Effect.forkIn(watcherScope),
           ),
