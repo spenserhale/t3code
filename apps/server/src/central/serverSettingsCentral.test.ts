@@ -7,6 +7,7 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
@@ -57,6 +58,20 @@ const onDisk = Effect.gen(function* () {
   const { settingsPath } = yield* ServerConfig.ServerConfig;
   const fs = yield* FileSystem.FileSystem;
   return JSON.parse(yield* fs.readFileString(settingsPath)) as Partial<ServerSettings>;
+});
+
+/** Writes the file as a person, or another version, would. */
+const editFile = (contents: unknown) =>
+  Effect.gen(function* () {
+    const { settingsPath } = yield* ServerConfig.ServerConfig;
+    const fs = yield* FileSystem.FileSystem;
+    yield* fs.writeFileString(settingsPath, JSON.stringify(contents));
+  });
+
+/** Every push to clients from here on. */
+const pushes = Effect.gen(function* () {
+  const settings = yield* ServerSettingsModule.ServerSettingsService;
+  return yield* (yield* settings.subscribeChanges).pipe(Stream.toQueue({ capacity: "unbounded" }));
 });
 
 it.effect("inherits central's defaults and stores only overrides", () =>
@@ -139,6 +154,97 @@ it.effect("pushes nothing for the defaults it started with", () =>
       yield* settings.updateSettings({ defaultAutoPull: true });
       yield* settings.updateSettings({ defaultAutoPull: false });
       assert.deepStrictEqual(yield* Fiber.join(pushed), [true, false]);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("inherits a value of its own once central holds the same", () =>
+  Effect.gen(function* () {
+    const { defaults, layer } = yield* central(
+      {},
+      {
+        policy: {
+          schemaVersion: 1,
+          organization: "Acme",
+          settings: {
+            defaultAutoPull: { value: true, locked: false },
+            usageModelAliases: { value: {}, locked: false },
+          },
+        },
+      },
+    );
+    yield* Effect.gen(function* () {
+      const settings = yield* ServerSettingsModule.ServerSettingsService;
+      const others = {
+        // The administrator's default too, and still this machine's own choice.
+        defaultAutoPull: true,
+        // From a newer version.
+        unknownHere: 1,
+      };
+      yield* editFile({
+        ...others,
+        usageModelAliases: { x: "y" },
+        usagePriceOverrides: { a: price(1), b: price(9) },
+      });
+      yield* settings.start;
+      const pushed = yield* pushes;
+
+      yield* SubscriptionRef.set(defaults, {
+        usageModelAliases: { x: "y" },
+        usagePriceOverrides: { a: price(1), b: price(2) },
+      });
+      yield* Queue.take(pushed);
+      assert.deepStrictEqual<unknown>(yield* onDisk, {
+        ...others,
+        usagePriceOverrides: { b: price(9) },
+      });
+
+      yield* SubscriptionRef.set(defaults, {
+        usageModelAliases: { x: "z" },
+        usagePriceOverrides: { a: price(3), b: price(2) },
+      });
+      const seen = yield* Queue.take(pushed);
+      assert.deepStrictEqual(seen.usageModelAliases, { x: "z" });
+      assert.deepStrictEqual(seen.usagePriceOverrides, { a: price(3), b: price(9) });
+
+      // A save does the same, and keeps a choice that equals the administrator's default.
+      yield* settings.updateSettings({ usageModelAliases: { x: "z", own: "o" } });
+      const saved = yield* onDisk;
+      assert.isTrue(saved.defaultAutoPull);
+      assert.deepStrictEqual(saved.usageModelAliases, { own: "o" });
+      assert.deepStrictEqual(saved.usagePriceOverrides, { b: price(9) });
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("inherits at its start what its file already shares with central", () =>
+  Effect.gen(function* () {
+    const { defaults, layer } = yield* central({ usageModelAliases: { x: "y" } });
+    yield* Effect.gen(function* () {
+      const settings = yield* ServerSettingsModule.ServerSettingsService;
+      yield* editFile({ usageModelAliases: { x: "y", own: "o" } });
+      yield* settings.start;
+      assert.deepStrictEqual<unknown>(yield* onDisk, { usageModelAliases: { own: "o" } });
+
+      const pushed = yield* pushes;
+      yield* SubscriptionRef.set(defaults, { usageModelAliases: { x: "z" } });
+      assert.deepStrictEqual((yield* Queue.take(pushed)).usageModelAliases, { x: "z", own: "o" });
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("leaves a file that it cannot read alone", () =>
+  Effect.gen(function* () {
+    const { defaults, layer } = yield* central({});
+    yield* Effect.gen(function* () {
+      const settings = yield* ServerSettingsModule.ServerSettingsService;
+      const unreadable = { usageModelAliases: { x: "y" }, defaultAutoPull: "yes" };
+      yield* editFile(unreadable);
+      yield* settings.start;
+      const pushed = yield* pushes;
+      yield* SubscriptionRef.set(defaults, { usageModelAliases: { x: "y" } });
+      assert.deepStrictEqual((yield* Queue.take(pushed)).usageModelAliases, { x: "y" });
+      assert.deepStrictEqual<unknown>(yield* onDisk, unreadable);
     }).pipe(Effect.provide(layer));
   }),
 );
