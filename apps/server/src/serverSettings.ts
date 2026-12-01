@@ -82,6 +82,7 @@ export {
 
 const encodeServerSettings = Schema.encodeEffect(ServerSettings);
 const encodeServerSettingsJson = Schema.encodeUnknownEffect(fromJsonStringPretty(ServerSettings));
+const encodeSettingsFileJson = Schema.encodeUnknownEffect(fromJsonStringPretty(Schema.Unknown));
 const decodeServerSettings = Schema.decodeUnknownEffect(ServerSettings);
 
 const textEncoder = new TextEncoder();
@@ -782,32 +783,30 @@ const make = Effect.gen(function* () {
     ),
   );
 
-  // The file before this write, parsed; only read when policy defaults need it.
+  // The file before this write, parsed; only read when policy or central defaults need it.
   const readStoredSettings = Effect.gen(function* () {
     if (!(yield* readConfigExists)) return undefined;
     const parsed = decodeSettingsFileJsonExit(yield* readRawConfig);
     return Exit.isSuccess(parsed) ? parsed.value : undefined;
   });
 
+  const writeSettingsFile = (json: string) =>
+    writeFileStringAtomically({ filePath: settingsPath, contents: `${json}\n` }).pipe(
+      Effect.provideService(FileSystem.FileSystem, fs),
+      Effect.provideService(Path.Path, pathService),
+    );
+
   const writeSettingsAtomically = Effect.fnUntraced(
     function* (settings: ServerSettings, defaults: CentralDefaults = {}) {
-      const own = withoutCentralDefaults(settings, defaults);
-      const stripped = stripDefaultServerSettings(own, managed.defaults) ?? {};
-      const sparseSettingsJson = yield* encodeServerSettingsJson(
+      const stripped = stripDefaultServerSettings(settings, managed.defaults) ?? {};
+      const sparse =
         managed.keepStored === undefined
           ? stripped
-          : managed.keepStored(stripped, own, yield* readStoredSettings, (key) =>
+          : managed.keepStored(stripped, settings, yield* readStoredSettings, (key) =>
               ATOMIC_SETTINGS_KEYS.has(key),
-            ),
-      );
-
-      return yield* writeFileStringAtomically({
-        filePath: settingsPath,
-        contents: `${sparseSettingsJson}\n`,
-      }).pipe(
-        Effect.provideService(FileSystem.FileSystem, fs),
-        Effect.provideService(Path.Path, pathService),
-      );
+            );
+      const own = withoutCentralDefaults(sparse, defaults);
+      return yield* writeSettingsFile(yield* encodeServerSettingsJson(own));
     },
     Effect.mapError(
       (cause) =>
@@ -1326,9 +1325,28 @@ const make = Effect.gen(function* () {
   const withSettingsSnapshot: ServerSettingsService["Service"]["withSettingsSnapshot"] = (use) =>
     writeSemaphore.withPermits(1)(getMaterializedSettings.pipe(Effect.flatMap(use)));
 
+  // What the file shares with central's defaults would override the next change of them.
+  const dropInherited = Effect.fnUntraced(
+    function* (defaults: CentralDefaults) {
+      const stored = yield* readStoredSettings;
+      const own = withoutCentralDefaults(stored, defaults);
+      if (own !== stored) yield* writeSettingsFile(yield* encodeSettingsFileJson(own));
+    },
+    Effect.ignoreCause({ log: true }),
+  );
+
+  // Call with the write lock held.
+  const reloadAndInherit = reloadSettings.pipe(
+    Effect.tap(({ parseFailure, defaults }) =>
+      Option.isNone(parseFailure) && Object.keys(defaults).length > 0
+        ? dropInherited(defaults)
+        : Effect.void,
+    ),
+  );
+
   const revalidateAndEmit = writeSemaphore.withPermits(1)(
     Effect.gen(function* () {
-      const { settings } = yield* reloadSettings;
+      const { settings } = yield* reloadAndInherit;
       yield* emitChange(settings);
     }),
   );
@@ -1452,7 +1470,7 @@ const make = Effect.gen(function* () {
 
     const startup = Effect.gen(function* () {
       yield* startWatcher;
-      const { defaults } = yield* reloadSettings;
+      const { defaults } = yield* writeSemaphore.withPermits(1)(reloadAndInherit);
       yield* Option.match(central, {
         onNone: () => Effect.void,
         onSome: (store) =>
