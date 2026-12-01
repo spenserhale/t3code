@@ -36,7 +36,7 @@ const CacheFile = Schema.Struct({
   central: CentralRef,
   lastPulledAt: Schema.NullOr(IsoDateTime),
   lastError: Schema.NullOr(Schema.String),
-  documents: CentralDocuments,
+  documents: Schema.Record(Schema.String, Schema.Unknown),
 });
 
 // Not a namespace: names never start with an underscore.
@@ -44,13 +44,24 @@ const ROLE_FILE = "_role.json";
 
 const decodeRole = Schema.decodeUnknownOption(Schema.fromJsonString(RoleFile));
 const decodeCache = Schema.decodeUnknownOption(Schema.fromJsonString(CacheFile));
-const decodeDocument = Schema.decodeUnknownOption(Schema.fromJsonString(CentralDocument));
-const decodeNamespace = Schema.decodeUnknownOption(CentralNamespace);
+const decodeDocumentFile = Schema.decodeUnknownOption(Schema.fromJsonString(CentralDocument));
+const decodeDocument = Schema.decodeUnknownOption(CentralDocument);
+const isNamespace = Schema.is(CentralNamespace);
 const decodeDefaults = Schema.decodeUnknownOption(CentralDefaults);
 const encodeRole = Schema.encodeUnknownEffect(fromJsonStringPretty(RoleFile));
 const encodeCache = Schema.encodeUnknownEffect(fromJsonStringPretty(CacheFile));
 const encodeDocument = Schema.encodeUnknownEffect(fromJsonStringPretty(CentralDocument));
 const encodeValue = Schema.encodeUnknownEffect(Schema.fromJsonString(CentralValue));
+
+/** The documents this version can read. One it cannot read is left out, and costs no other. */
+export const readableDocuments = (documents: Readonly<Record<string, unknown>>): CentralDocuments =>
+  Object.fromEntries(
+    Object.entries(documents).flatMap(([name, document]) =>
+      isNamespace(name)
+        ? Option.toArray(Option.map(decodeDocument(document), (value) => [name, value] as const))
+        : [],
+    ),
+  );
 
 /** The documents a machine does not hold at the same revision. A restored backup can go back. */
 export const changedSince = (
@@ -78,7 +89,8 @@ export class CentralStore extends Context.Service<
     readonly stop: Effect.Effect<void, CentralError>;
     /**
      * Adds what a pull from `from` brought; a pull brings only what changed. Nothing is recorded
-     * for a machine this one no longer follows: a pull can end after another was chosen.
+     * for a machine this one no longer follows: a pull can end after another was chosen. One that
+     * is over the limits of `write` is refused whole.
      */
     readonly recordPull: (
       from: EnvironmentId,
@@ -112,6 +124,28 @@ export const make = Effect.gen(function* () {
       ),
     );
 
+  // For both roles, so that a central server cannot give a follower more than it may hold itself.
+  const ensureWithinLimits = Effect.fnUntraced(function* (
+    documents: CentralDocuments,
+    changed: ReadonlyArray<CentralDocument>,
+  ) {
+    if (Object.keys(documents).length > CENTRAL_MAX_NAMESPACES) {
+      return yield* new CentralError({
+        reason: "too-many",
+        message: `The central server keeps at most ${CENTRAL_MAX_NAMESPACES} kinds of data.`,
+      });
+    }
+    for (const { value } of changed) {
+      const json = yield* encodeValue(value).pipe(Effect.catch(failStorage));
+      if (Buffer.byteLength(json, "utf8") > CENTRAL_MAX_VALUE_BYTES) {
+        return yield* new CentralError({
+          reason: "too-large",
+          message: `The central server keeps at most ${CENTRAL_MAX_VALUE_BYTES / 1024} KB for one kind of data.`,
+        });
+      }
+    }
+  });
+
   // A missing or unreadable file reads as absent, so it can never stop the server from starting.
   const read = <A>(file: string, decode: (raw: unknown) => Option.Option<A>) =>
     fs.readFileString(file).pipe(
@@ -134,11 +168,10 @@ export const make = Effect.gen(function* () {
     const names = yield* fs.readDirectory(directory).pipe(Effect.orElseSucceed(() => []));
     const documents: Record<string, CentralDocument> = {};
     for (const file of names) {
-      if (!file.endsWith(".json")) continue;
-      const namespace = decodeNamespace(file.slice(0, -".json".length));
-      if (Option.isNone(namespace)) continue;
-      const document = yield* read(path.join(directory, file), decodeDocument);
-      if (Option.isSome(document)) documents[namespace.value] = document.value;
+      const namespace = file.slice(0, -".json".length);
+      if (!file.endsWith(".json") || !isNamespace(namespace)) continue;
+      const document = yield* read(path.join(directory, file), decodeDocumentFile);
+      if (Option.isSome(document)) documents[namespace] = document.value;
     }
     return documents;
   });
@@ -148,7 +181,10 @@ export const make = Effect.gen(function* () {
       return { ...EMPTY_CENTRAL_STATE, role: "central", documents: yield* readDocuments } as const;
     }
     const cache = yield* read(cacheFile, decodeCache);
-    if (Option.isSome(cache)) return { role: "follower", ...cache.value } as const;
+    if (Option.isSome(cache)) {
+      const documents = readableDocuments(cache.value.documents);
+      return { role: "follower", ...cache.value, documents } as const;
+    }
     return EMPTY_CENTRAL_STATE;
   });
 
@@ -179,35 +215,18 @@ export const make = Effect.gen(function* () {
           message: "This machine is not the central server.",
         });
       }
-      const existing = current.documents[namespace];
-      if (
-        existing === undefined &&
-        Object.keys(current.documents).length >= CENTRAL_MAX_NAMESPACES
-      ) {
-        return yield* new CentralError({
-          reason: "too-many",
-          message: `The central server keeps at most ${CENTRAL_MAX_NAMESPACES} kinds of data.`,
-        });
-      }
-      const json = yield* encodeValue(value).pipe(Effect.catch(failStorage));
-      if (Buffer.byteLength(json, "utf8") > CENTRAL_MAX_VALUE_BYTES) {
-        return yield* new CentralError({
-          reason: "too-large",
-          message: `That is over the ${CENTRAL_MAX_VALUE_BYTES / 1024} KB the central server keeps for it.`,
-        });
-      }
       const now = yield* DateTime.now;
+      const previous = current.documents[namespace]?.revision ?? 0;
       const document: CentralDocument = {
         // At least the time, so a document lost here never counts up to a revision a follower holds.
-        revision: Math.max((existing?.revision ?? 0) + 1, DateTime.toEpochMillis(now)),
+        revision: Math.max(previous + 1, DateTime.toEpochMillis(now)),
         updatedAt: DateTime.formatIso(now),
         value,
       };
+      const documents = { ...current.documents, [namespace]: document };
+      yield* ensureWithinLimits(documents, [document]);
       yield* save(path.join(directory, `${namespace}.json`), encodeDocument(document));
-      yield* SubscriptionRef.set(ref, {
-        ...current,
-        documents: { ...current.documents, [namespace]: document },
-      });
+      yield* SubscriptionRef.set(ref, { ...current, documents });
       return document;
     }, mutate),
     becomeCentral: mutate(
@@ -256,6 +275,7 @@ export const make = Effect.gen(function* () {
         lastError: null,
         documents: { ...current.documents, ...documents },
       };
+      yield* ensureWithinLimits(next.documents, Object.values(documents));
       yield* saveCache(next);
       yield* SubscriptionRef.set(ref, next);
     }, mutate),
@@ -266,8 +286,9 @@ export const make = Effect.gen(function* () {
       const current = yield* state;
       if (current.central?.environmentId !== from) return;
       const next: CentralState = { ...current, lastError: message };
-      yield* saveCache(next);
+      // Before the save: a disk that fails is itself a reason to say why.
       yield* SubscriptionRef.set(ref, next);
+      yield* saveCache(next);
     }, mutate),
   });
 });

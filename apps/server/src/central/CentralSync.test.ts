@@ -2,6 +2,8 @@ import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   CENTRAL_LINK_ROUTE,
+  CENTRAL_MAX_NAMESPACES,
+  CENTRAL_MAX_VALUE_BYTES,
   EMPTY_CENTRAL_STATE,
   EnvironmentId,
   PeerLinkError,
@@ -304,6 +306,66 @@ it.effect("gives up on an answer that does not come, and pulls again after it", 
         lastError: null,
         documents: { plans: document(3) },
       });
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect("takes what it can read of an answer, and nothing of one over the limits", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const answer = yield* Ref.make(HttpServerResponse.empty());
+      const pair = yield* makePair({
+        route: HttpRouter.add("GET", CENTRAL_LINK_ROUTE, Ref.get(answer)),
+      });
+      yield* pair.store.follow(miniRef);
+      /** What the laptop holds, and why its pull failed, once Mini has answered with this. */
+      const after = Effect.fnUntraced(function* (response: HttpServerResponse.HttpServerResponse) {
+        yield* Ref.set(answer, response);
+        yield* pair.sync.syncNow;
+        const { documents, lastError } = yield* pair.store.state;
+        return { documents, lastError };
+      });
+      const answering = (documents: Record<string, unknown>) =>
+        after(HttpServerResponse.jsonUnsafe({ documents }));
+
+      // A newer central server can hold kinds of data that this version cannot.
+      const held = { plans: document(1) };
+      expect(
+        yield* answering({ ...held, "not-a-name": document(1), broken: { revision: "one" } }),
+      ).toEqual({ documents: held, lastError: null });
+
+      const text = "x".repeat(CENTRAL_MAX_VALUE_BYTES);
+      expect(yield* answering({ plans: { ...document(2), value: { text } } })).toEqual({
+        documents: held,
+        lastError: "The central server keeps at most 256 KB for one kind of data.",
+      });
+
+      // Cut off where a central server's data must end, not read to its own end.
+      let sent = 0;
+      const parts = Stream.range(1, 64).pipe(
+        Stream.mapEffect(() =>
+          Effect.sync(() => {
+            sent += 1;
+            return "x".repeat(1024 * 1024);
+          }),
+        ),
+      );
+      const tooMuch = Stream.make(
+        '{"documents":{"plans":{"revision":2,"value":{},"updatedAt":"',
+      ).pipe(Stream.concat(parts), Stream.concat(Stream.make('"}}}')), Stream.encodeText);
+      expect(
+        yield* after(HttpServerResponse.stream(tooMuch, { contentType: "application/json" })),
+      ).toEqual({ documents: held, lastError: "Mini sent more than a central server keeps." });
+      expect(sent).toBeLessThan(64);
+
+      // All that a central server can hold still fits.
+      const largest = { text: "x".repeat(CENTRAL_MAX_VALUE_BYTES - '{"text":""}'.length) };
+      const others = Array.from({ length: CENTRAL_MAX_NAMESPACES - 1 }, (_, index) => [
+        `n${String(index).padStart(40, "0")}`,
+        { ...document(1), value: largest },
+      ]);
+      const full = { plans: { ...document(2), value: largest }, ...Object.fromEntries(others) };
+      expect((yield* answering(full)).lastError).toBeNull();
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );

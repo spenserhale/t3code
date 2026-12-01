@@ -1,6 +1,11 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import { CENTRAL_MAX_VALUE_BYTES, EMPTY_CENTRAL_STATE, EnvironmentId } from "@t3tools/contracts";
+import {
+  CENTRAL_MAX_NAMESPACES,
+  CENTRAL_MAX_VALUE_BYTES,
+  EMPTY_CENTRAL_STATE,
+  EnvironmentId,
+} from "@t3tools/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -107,6 +112,70 @@ it.effect("keeps a pulled copy, its defaults, and the last error", () =>
     assert.strictEqual(after.lastError, null);
     assert.strictEqual(after.documents.plans?.revision, 2);
     assert.strictEqual(after.documents.defaults?.revision, 4);
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("refuses a pull over central's own limits and keeps the copy it held", () =>
+  Effect.gen(function* () {
+    const store = yield* CentralStore.make;
+    yield* store.follow(mini);
+    yield* store.recordPull(mini.environmentId, { plans: doc(1, { kept: true }) });
+    const held = yield* store.state;
+    const refusal = (documents: Record<string, ReturnType<typeof doc>>) =>
+      Effect.map(
+        Effect.flip(store.recordPull(mini.environmentId, documents)),
+        ({ reason }) => reason,
+      );
+
+    const tooLarge = doc(2, { text: "x".repeat(CENTRAL_MAX_VALUE_BYTES) });
+    assert.strictEqual(yield* refusal({ plans: tooLarge, usagePage: doc(1) }), "too-large");
+    // One too many, with the one it holds.
+    const more = Array.from({ length: CENTRAL_MAX_NAMESPACES }, (_, index) => `ns${index}`);
+    assert.strictEqual(
+      yield* refusal(Object.fromEntries(more.map((name) => [name, doc(1)]))),
+      "too-many",
+    );
+    assert.deepStrictEqual(yield* store.state, held);
+    assert.deepStrictEqual(yield* (yield* CentralStore.make).state, held);
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("says why a pull failed even when it cannot save that", () =>
+  Effect.gen(function* () {
+    const { stateDir } = yield* ServerConfig.ServerConfig;
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const store = yield* CentralStore.make;
+    yield* store.follow(mini);
+    // A folder where the cache file was makes the save fail, as a full disk would.
+    const cacheFile = path.join(stateDir, "central-cache.json");
+    yield* fs.remove(cacheFile);
+    yield* fs.makeDirectory(cacheFile);
+    yield* Effect.exit(store.recordPullFailure(mini.environmentId, "Mini did not answer."));
+    assert.strictEqual((yield* store.state).lastError, "Mini did not answer.");
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("keeps following when it cannot read one document of its copy", () =>
+  Effect.gen(function* () {
+    const { stateDir } = yield* ServerConfig.ServerConfig;
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    yield* fs.writeFileString(
+      path.join(stateDir, "central-cache.json"),
+      JSON.stringify({
+        central: mini,
+        lastPulledAt: null,
+        lastError: null,
+        documents: { plans: doc(1), broken: { revision: "one" }, "../elsewhere": doc(1) },
+      }),
+    );
+    assert.deepStrictEqual(yield* (yield* CentralStore.make).state, {
+      ...EMPTY_CENTRAL_STATE,
+      role: "follower",
+      central: mini,
+      documents: { plans: doc(1) },
+    });
   }).pipe(Effect.provide(layer)),
 );
 
