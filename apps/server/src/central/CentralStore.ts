@@ -52,7 +52,7 @@ const encodeCache = Schema.encodeUnknownEffect(fromJsonStringPretty(CacheFile));
 const encodeDocument = Schema.encodeUnknownEffect(fromJsonStringPretty(CentralDocument));
 const encodeValue = Schema.encodeUnknownEffect(Schema.fromJsonString(CentralValue));
 
-/** The documents a machine does not hold at the same revision. A reset central can go back. */
+/** The documents a machine does not hold at the same revision. A restored backup can go back. */
 export const changedSince = (
   documents: CentralDocuments,
   revisions: CentralRevisions,
@@ -210,9 +210,11 @@ export const make = Effect.gen(function* () {
           message: `That is over the ${CENTRAL_MAX_VALUE_BYTES / 1024} KB the central server keeps for it.`,
         });
       }
+      const now = yield* DateTime.now;
       const document: CentralDocument = {
-        revision: (existing?.revision ?? 0) + 1,
-        updatedAt: DateTime.formatIso(yield* DateTime.now),
+        // At least the time, so a document lost here never counts up to a revision a follower holds.
+        revision: Math.max((existing?.revision ?? 0) + 1, DateTime.toEpochMillis(now)),
+        updatedAt: DateTime.formatIso(now),
         value,
       };
       yield* saveDocument(namespace, document);
