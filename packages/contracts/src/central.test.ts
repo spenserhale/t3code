@@ -2,7 +2,9 @@ import { assert, it } from "@effect/vitest";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { CentralDefaults, CentralNamespace, CentralState } from "./central.ts";
+import { AuthSettingsWriteScope } from "./auth.ts";
+import { CENTRAL_WS_METHODS, CentralDefaults, CentralNamespace, CentralState } from "./central.ts";
+import { clientRpcRequiredScopes } from "./clientRpcPermissions.ts";
 
 const decodeNamespace = Schema.decodeUnknownOption(CentralNamespace);
 const decodeDefaults = Schema.decodeUnknownOption(CentralDefaults);
@@ -42,4 +44,19 @@ it("decodes a state with documents of any shape", () => {
     }),
   );
   assert.deepStrictEqual(state.documents.plans?.value, { items: [] });
+});
+
+it("tells clients what they need to change something, before they ask", () => {
+  const scopes = Object.fromEntries(
+    Object.entries(CENTRAL_WS_METHODS).map(([name, method]) => [
+      name,
+      clientRpcRequiredScopes(method, undefined),
+    ]),
+  );
+  assert.deepStrictEqual(scopes, {
+    subscribe: [],
+    write: [AuthSettingsWriteScope],
+    syncNow: [AuthSettingsWriteScope],
+    configure: [AuthSettingsWriteScope],
+  });
 });
