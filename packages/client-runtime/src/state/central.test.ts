@@ -72,6 +72,34 @@ describe("selectCentral", () => {
       { source: "none" },
     );
   });
+
+  it("skips a copy whose central answered without the role", () => {
+    assert.deepStrictEqual(
+      selectCentral([
+        { environmentId: id("mini"), state: held({ role: "none" }) },
+        {
+          environmentId: id("torrent"),
+          state: held({ role: "follower", central: mini, lastPulledAt: "2026-12-01T10:00:00Z" }),
+        },
+      ]),
+      { source: "none" },
+    );
+  });
+
+  it("reads past a copy whose central follows another machine", () => {
+    const rw = { environmentId: id("rw"), label: "RW" };
+    const state = held({ role: "follower", central: rw, lastPulledAt: "2026-12-01T09:00:00Z" });
+    assert.deepStrictEqual(
+      selectCentral([
+        { environmentId: id("mini"), state },
+        {
+          environmentId: id("torrent"),
+          state: held({ role: "follower", central: mini, lastPulledAt: "2026-12-01T10:00:00Z" }),
+        },
+      ]),
+      { source: "copy", environmentId: id("mini"), state, central: rw, asOf: state.lastPulledAt },
+    );
+  });
 });
 
 it("syncs every connected machine except central after a write", () => {
