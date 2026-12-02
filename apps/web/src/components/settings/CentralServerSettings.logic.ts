@@ -1,4 +1,9 @@
-import type { CentralRef, CentralState, EnvironmentId } from "@t3tools/contracts";
+import type {
+  CentralConfigureInput,
+  CentralRef,
+  CentralState,
+  EnvironmentId,
+} from "@t3tools/contracts";
 
 export interface CentralRowInput {
   readonly environmentId: EnvironmentId;
@@ -11,6 +16,8 @@ export interface CentralRowInput {
   /** The machines it holds a link to. */
   readonly linkedTo: ReadonlySet<EnvironmentId>;
   readonly canWrite: boolean;
+  /** May link machines there; Link actions are dropped without it. */
+  readonly canLink: boolean;
 }
 
 export type CentralRowStatus =
@@ -52,7 +59,8 @@ export function centralRow(input: CentralRowInput, central: CentralRef | null): 
   if (!input.supported) return quiet("unsupported");
   const { state } = input;
   if (state === null) return quiet("checking");
-  const allowed = (actions: readonly CentralRowAction[]) => (input.canWrite ? actions : []);
+  const allowed = (actions: readonly CentralRowAction[]) =>
+    input.canWrite ? actions.filter((action) => action.kind !== "link" || input.canLink) : [];
   if (state.role === "central") {
     return {
       status: { kind: "central" },
@@ -107,3 +115,17 @@ const joinCentral = (input: CentralRowInput, central: CentralRef): CentralRowAct
   input.linkedTo.has(central.environmentId)
     ? { kind: "follow", central }
     : { kind: "link", central };
+
+export function configureInput(
+  action: Exclude<CentralRowAction, { readonly kind: "link" | "sync-now" }>,
+): CentralConfigureInput {
+  switch (action.kind) {
+    case "become-central":
+      return { action: "become-central" };
+    case "follow":
+      return { action: "follow", environmentId: action.central.environmentId };
+    case "stop-central":
+    case "stop-following":
+      return { action: "stop" };
+  }
+}

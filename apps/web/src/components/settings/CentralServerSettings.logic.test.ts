@@ -1,7 +1,7 @@
 import { type CentralState, EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { centralRow, type CentralRowInput } from "./CentralServerSettings.logic";
+import { centralRow, configureInput, type CentralRowInput } from "./CentralServerSettings.logic";
 
 const MINI = EnvironmentId.make("mini");
 const TORRENT = EnvironmentId.make("torrent");
@@ -22,6 +22,7 @@ const input = (overrides: Partial<CentralRowInput> = {}): CentralRowInput => ({
   linksOn: true,
   linkedTo: new Set([MINI]),
   canWrite: true,
+  canLink: true,
   ...overrides,
 });
 
@@ -92,6 +93,14 @@ describe("central server rows", () => {
     expect(centralRow(input({ state: follower }), central).actions).toEqual([
       { kind: "sync-now" },
       { kind: "link", central },
+      { kind: "stop-following" },
+    ]);
+  });
+
+  it("leaves Link again out for a follower that may not link", () => {
+    const follower = state({ role: "follower", central, lastError: "No link." });
+    expect(centralRow(input({ state: follower, canLink: false }), central).actions).toEqual([
+      { kind: "sync-now" },
       { kind: "stop-following" },
     ]);
   });
@@ -171,5 +180,17 @@ describe("central server rows", () => {
       { kind: "link", central },
       { kind: "stop-following" },
     ]);
+  });
+});
+
+describe("configureInput", () => {
+  it("maps each action to what the server is asked to do", () => {
+    expect(configureInput({ kind: "become-central" })).toEqual({ action: "become-central" });
+    expect(configureInput({ kind: "follow", central })).toEqual({
+      action: "follow",
+      environmentId: MINI,
+    });
+    expect(configureInput({ kind: "stop-central" })).toEqual({ action: "stop" });
+    expect(configureInput({ kind: "stop-following" })).toEqual({ action: "stop" });
   });
 });
