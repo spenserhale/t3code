@@ -55,16 +55,19 @@ export type CentralView =
     }
   | { readonly source: "none" };
 
-/** Central's own data when it is connected, else the freshest copy a connected machine holds. */
+/** Central's own data when it is connected, else the freshest copy of a central that has not answered. */
 export function selectCentral(environments: ReadonlyArray<EnvironmentCentral>): CentralView {
   const answered = environments.flatMap(({ environmentId, state }) =>
     state === null ? [] : [{ environmentId, state }],
   );
   const central = answered.find(({ state }) => state.role === "central");
   if (central !== undefined) return { source: "central", ...central };
+  // Here none answered central, so a named machine that answered has stopped being it.
   const [freshest] = answered
     .flatMap(({ environmentId, state }) =>
-      state.role === "follower" && state.central !== null
+      state.role === "follower" &&
+      state.central !== null &&
+      !answered.some((other) => other.environmentId === state.central?.environmentId)
         ? [{ environmentId, state, central: state.central, asOf: state.lastPulledAt }]
         : [],
     )
