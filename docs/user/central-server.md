@@ -11,13 +11,22 @@ A central server is one of your environments that keeps shared defaults and pref
 
 The **Central server** section appears once a connected environment can take part. An environment running a build without central server support shows **Cannot use a central server**.
 
+## What follows the central server
+
+- **Custom model prices and mappings** (**Usage → Model prices**). Saving to **All environments** makes the price the central server's default and writes your changes to every connected environment, so the ones that match the default follow it. A machine that was offline picks up the default at its next sync, unless it has its own price for that model. Saving to chosen environments sets their own price, which wins over the central server's.
+
+A value a machine stores that equals the central server's is dropped from its settings, so the machine follows the central server for it from then on. A machine can set its own price or mapping for one of the central server's models, but cannot remove the central server's.
+
 ## When machines sync
 
 A machine that follows the central server copies its data when it starts, once a day, and when you click **Sync now**. Each row shows when that machine last synced, and the error if its last sync failed.
 
+When the app saves something to the central server, the other machines it is connected to sync right away; the rest catch up at their next start or daily sync.
+
 ## While the central server is away
 
 - Following machines keep using the copy they last synced.
+- **All environments** in **Usage → Model prices** asks you to connect to the central server. Prices for chosen environments can still be changed.
 
 ## Change or stop it
 

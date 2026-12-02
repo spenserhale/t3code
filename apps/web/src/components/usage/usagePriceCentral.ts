@@ -9,8 +9,10 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-react";
 
-import { m } from "~/i18n/messages";
+import { m, type MessageResolver } from "~/i18n/messages";
 
+import { parseUsagePriceForm, USAGE_PRICE_FIELDS, usagePriceForm } from "./usagePriceForm";
+import { usagePriceTableChanges, type UsagePriceDraft } from "./usagePriceTable";
 import type { UsagePriceChange, UsagePriceTarget } from "./usagePriceTargets";
 
 const decodeDefaults = Schema.decodeUnknownOption(CentralDefaults);
@@ -31,6 +33,7 @@ export type AllEnvironmentsSave =
 export function allEnvironmentsSave(
   view: CentralView,
   central: CentralRef | null,
+  resolve: MessageResolver = m,
 ): AllEnvironmentsSave {
   if (view.source === "none" || central === null) return { kind: "machines" };
   if (view.source === "copy") return { kind: "unreachable", central };
@@ -42,13 +45,13 @@ export function allEnvironmentsSave(
     value,
     target: {
       environmentId: central.environmentId,
-      label: central.label,
+      label: resolve(msg("{central} defaults", { central: central.label })),
       prices: defaults.usagePriceOverrides ?? {},
       aliases: defaults.usageModelAliases ?? {},
       unavailable:
         isUnreadable(value.usagePriceOverrides, defaults.usagePriceOverrides) ||
         isUnreadable(value.usageModelAliases, defaults.usageModelAliases)
-          ? m(
+          ? resolve(
               msg("This version cannot read some prices saved on {central}.", {
                 central: central.label,
               }),
@@ -56,6 +59,103 @@ export function allEnvironmentsSave(
           : null,
     },
   };
+}
+
+/**
+ * Central's defaults as the base for the dialog's diff, decided per field the way the table's cells
+ * are: a mapping or price field every readable machine shares starts from that shared value, the
+ * one the table shows, so editing one field keeps the others the user saw. A field the machines
+ * disagree on starts from central's own value.
+ */
+export function centralPlanTarget(
+  central: UsagePriceTarget,
+  machines: readonly UsagePriceTarget[],
+): UsagePriceTarget {
+  const readable = readableMachines(machines);
+  if (readable.length === 0) return central;
+  const prices = { ...central.prices };
+  const aliases = { ...central.aliases };
+  const models = new Set(
+    readable.flatMap((machine) => [
+      ...Object.keys(machine.prices ?? {}),
+      ...Object.keys(machine.aliases ?? {}),
+    ]),
+  );
+  for (const model of models) {
+    const machineAliases = readable.map((machine) => own(machine.aliases, model));
+    if (machineAliases.every((alias) => alias === machineAliases[0])) {
+      if (machineAliases[0] === undefined) delete aliases[model];
+      else aliases[model] = machineAliases[0];
+    }
+    const form = mergedPriceForm(central, readable, model);
+    if (USAGE_PRICE_FIELDS.every(({ key }) => form[key] === "")) delete prices[model];
+    else {
+      const parsed = parseUsagePriceForm(form);
+      if (parsed !== null) prices[model] = parsed.price;
+    }
+  }
+  return { ...central, prices, aliases };
+}
+
+const readableMachines = (machines: readonly UsagePriceTarget[]) =>
+  machines.filter(
+    (machine) =>
+      machine.prices !== null && machine.aliases !== null && machine.unavailable === null,
+  );
+
+/** The shared value of each price field, and central's own value for a field the machines dispute. */
+function mergedPriceForm(
+  central: UsagePriceTarget,
+  readable: readonly UsagePriceTarget[],
+  model: string,
+) {
+  const centralForm = usagePriceForm(model, own(central.prices, model));
+  const forms = readable.map((machine) => {
+    const price = own(machine.prices, model);
+    return price === undefined ? null : usagePriceForm(model, price);
+  });
+  const form = usagePriceForm(model);
+  for (const { key } of USAGE_PRICE_FIELDS) {
+    const values = forms.map((entry) => entry?.[key] ?? null);
+    const shared = values.every((value) => value === values[0]);
+    form[key] = shared ? (values[0] ?? "") : centralForm[key];
+  }
+  return form;
+}
+
+/**
+ * The diff of drafts against central's defaults. The base can't hold the fields machines share
+ * when the merged price is incomplete, so an edited row gets them from the merged form instead.
+ */
+export function centralPriceChanges(
+  central: UsagePriceTarget,
+  machines: readonly UsagePriceTarget[],
+  drafts: readonly UsagePriceDraft[],
+  resolve: MessageResolver = m,
+) {
+  const readable = readableMachines(machines);
+  const filled = drafts.map((draft) => {
+    const model = draft.model.trim();
+    if (
+      draft.removed ||
+      Object.keys(draft.values).length === 0 ||
+      !readable.some(
+        (machine) =>
+          own(machine.prices, model) !== undefined || own(machine.aliases, model) !== undefined,
+      )
+    )
+      return draft;
+    const form = mergedPriceForm(central, readable, model);
+    const values = { ...draft.values };
+    for (const { key } of USAGE_PRICE_FIELDS)
+      if (values[key] === undefined && form[key] !== "") values[key] = form[key];
+    return { ...draft, values };
+  });
+  return usagePriceTableChanges(centralPlanTarget(central, machines), filled, resolve);
+}
+
+function own<T>(record: Readonly<Record<string, T>> | null, key: string): T | undefined {
+  return record !== null && Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
 /**
