@@ -16,6 +16,7 @@ Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigr
 ## Custom model prices and filtering
 
 - **Custom prices & model mapping**: Open the environment dropdown on **Usage → Model prices** (or click **Set price** on an unpriced model) to set USD per million input/output/cache tokens, or set **Map to** to merge a preview/alias model ID into a target model's totals.
+- **Central server**: With a [central server](./central-server.md), **All environments** also saves prices and mappings as its defaults, so a machine that follows it and was offline picks them up at its next sync. Prices saved to chosen environments win over the central server's.
 - **Filter models**: Add `usageModelFilter` to `<t3-home>/userdata/settings.json` (applied before **Map to**):
 
 ```json

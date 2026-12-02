@@ -1,11 +1,18 @@
 import { useAtomValue } from "@effect/atom-react";
-import { AuthSettingsWriteScope, type EnvironmentId, sessionGrantsScope } from "@t3tools/contracts";
+import {
+  AuthSettingsWriteScope,
+  CENTRAL_DEFAULTS_NAMESPACE,
+  type EnvironmentId,
+  sessionGrantsScope,
+} from "@t3tools/contracts";
 import { ChevronDownIcon, PlusIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { useRef, useState } from "react";
 
 import { cn } from "../../lib/utils";
+import { useCentralView, useWriteCentral } from "../../state/central";
+import { knownCentral } from "../../state/central.logic";
 import { environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
 import { environmentSession, readEnvironmentScope } from "../../state/session";
@@ -41,6 +48,11 @@ import {
   type UsagePriceTarget,
   type UsagePriceWriteResult,
 } from "./usagePriceTargets";
+import {
+  allEnvironmentsSave,
+  applyUsagePriceChanges,
+  centralPriceChanges,
+} from "./usagePriceCentral";
 
 const priceTargetsAtom = Atom.make((get): readonly UsagePriceTarget[] =>
   [...get(environmentPresentations.presentationsAtom)].map(([environmentId, environment]) => {
@@ -79,16 +91,17 @@ const priceTargetsAtom = Atom.make((get): readonly UsagePriceTarget[] =>
   }),
 );
 
+type SaveResult = UsagePriceWriteResult | { readonly status: "saving" };
+
 type SaveAttempt = {
   readonly drafts: readonly UsagePriceDraft[];
   readonly destinations: readonly {
     readonly environmentId: EnvironmentId;
     readonly label: string;
   }[];
-  readonly results: ReadonlyMap<
-    EnvironmentId,
-    UsagePriceWriteResult | { readonly status: "saving" }
-  >;
+  readonly results: ReadonlyMap<EnvironmentId, SaveResult>;
+  /** Central's defaults, when "All environments" saved through a central server. */
+  readonly central: { readonly label: string; readonly result: SaveResult } | null;
 };
 
 export function UsagePriceOverrides({
@@ -126,6 +139,21 @@ export function UsagePriceOverrides({
   const focusRowRef = useRef<string | null>(null);
   const nextRowId = useRef(0);
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
+  const writeCentral = useWriteCentral();
+  const centralView = useCentralView();
+  const allSave =
+    selectedIds === null
+      ? allEnvironmentsSave(
+          centralView,
+          knownCentral(
+            centralView,
+            new Map(
+              environments.map((environment) => [environment.environmentId, environment.label]),
+            ),
+          ),
+          messages,
+        )
+      : ({ kind: "machines" } as const);
   const customModels = [
     ...new Set(
       selected.flatMap((environment) => [
@@ -163,6 +191,11 @@ export function UsagePriceOverrides({
   ];
   const stagedDrafts = drafts.filter((draft) => !isEmptyUsagePriceDraft(draft));
   const errors = usagePriceTableErrors(selected, stagedDrafts, messages);
+  if (allSave.kind === "central") {
+    const centralPlan = centralPriceChanges(allSave.target, selected, stagedDrafts, messages);
+    // A machine's error for the same row reads better, so central only adds the rows it alone rejects.
+    for (const [id, error] of centralPlan.errors) if (!errors.has(id)) errors.set(id, error);
+  }
   // New rows still block Save, but show a price error only once a price or mapping is typed.
   const awaitingPrice = new Set<string>();
   for (const draft of stagedDrafts) {
@@ -184,7 +217,10 @@ export function UsagePriceOverrides({
     attempt?.destinations.filter(
       (destination) => attempt.results.get(destination.environmentId)?.status === "failed",
     ) ?? [];
-  const locked = pending || failedDestinations.length > 0;
+  const centralFailed = attempt?.central?.result.status === "failed";
+  const retrying = failedDestinations.length > 0 || centralFailed;
+  const centralUnreadable = allSave.kind === "central" && allSave.target.unavailable !== null;
+  const locked = pending || retrying;
   const hasChanges = stagedDrafts.length > 0;
   const destinationLabel =
     selected.length === 1
@@ -239,11 +275,34 @@ export function UsagePriceOverrides({
         : { ...rest, alias: value },
     );
   };
+  const footerText = () => {
+    if (centralFailed && allSave.kind !== "central")
+      return gt("Connect to {central} to change prices for all environments.", {
+        central: attempt!.central!.label,
+      });
+    if (retrying && !centralFailed) return gt("Retry saves to the environments that failed.");
+    if (retrying) return hasChanges ? changesText() : "";
+    if (allSave.kind === "unreachable")
+      return gt("Connect to {central} to change prices for all environments.", {
+        central: allSave.central.label,
+      });
+    if (centralUnreadable) return allSave.kind === "central" ? allSave.target.unavailable : "";
+    return hasChanges ? changesText() : "";
+  };
+  const changesText = () =>
+    allSave.kind === "central"
+      ? gt("Changes apply to all environments, as defaults on {central}", {
+          central: allSave.central.label,
+        })
+      : gt("Changes apply to {destination}", { destination: destinationLabel });
   const save = async (retry = false) => {
     if (pending) return;
     const destinations = retry ? failedDestinations : selected;
     const edits = retry && attempt ? attempt.drafts : stagedDrafts;
-    if (destinations.length === 0 || edits.length === 0) return;
+    // A retry writes central again only when central is what failed, and then only through central.
+    if (retry && centralFailed && allSave.kind !== "central") return;
+    const centralSave = allSave.kind === "central" && (!retry || centralFailed) ? allSave : null;
+    if ((destinations.length === 0 && centralSave === null) || edits.length === 0) return;
     const targets = destinations.map(
       (destination) =>
         environments.find(
@@ -269,7 +328,53 @@ export function UsagePriceOverrides({
         ...(retry && previous ? previous.results : []),
         ...targets.map((target) => [target.environmentId, { status: "saving" } as const] as const),
       ]),
+      central:
+        centralSave !== null
+          ? { label: centralSave.central.label, result: { status: "saving" } }
+          : retry && previous
+            ? previous.central
+            : null,
     }));
+    if (centralSave !== null) {
+      const plan = centralPriceChanges(centralSave.target, selected, edits, messages);
+      const planError = centralSave.target.unavailable ?? [...plan.errors.values()][0];
+      const result: UsagePriceWriteResult =
+        planError !== undefined
+          ? { status: "failed", error: planError }
+          : plan.changes.length === 0
+            ? { status: "saved" }
+            : await writeCentral(
+                CENTRAL_DEFAULTS_NAMESPACE,
+                applyUsagePriceChanges(centralSave.value, plan.changes),
+              );
+      setAttempt((previous) =>
+        previous === null
+          ? null
+          : { ...previous, central: { label: centralSave.central.label, result } },
+      );
+      if (result.status === "failed") {
+        // Written without central's new defaults, a machine would keep the change as its own.
+        const skipped = {
+          status: "failed",
+          error: gt("{central} defaults did not save.", {
+            central: centralSave.central.label,
+          }),
+        } as const;
+        setAttempt((previous) =>
+          previous === null
+            ? null
+            : {
+                ...previous,
+                results: new Map([
+                  ...previous.results,
+                  ...targets.map((target) => [target.environmentId, skipped] as const),
+                ]),
+              },
+        );
+        setPending(false);
+        return;
+      }
+    }
     let failed = false;
     await writeUsagePrices({
       targets: targets.map((target) => ({
@@ -616,61 +721,82 @@ export function UsagePriceOverrides({
           )}
           {attempt ? (
             <div role="status" className="grid gap-1 text-xs">
-              {attempt.destinations.map((destination) => {
-                const result = attempt.results.get(destination.environmentId);
-                return (
-                  <div key={destination.environmentId} className="flex justify-between gap-3">
-                    <span className="truncate text-muted-foreground">{destination.label}</span>
-                    <span
-                      className={
-                        result?.status === "failed"
-                          ? "text-right text-destructive"
-                          : "text-muted-foreground"
-                      }
-                    >
-                      {result?.status === "failed"
-                        ? gt("Not saved · {error}", { error: result.error })
-                        : result?.status === "saved"
-                          ? gt("Saved")
-                          : gt("Saving…")}
-                    </span>
-                  </div>
-                );
-              })}
+              {attempt.central ? (
+                <SaveStatusRow
+                  label={gt("{central} defaults", { central: attempt.central.label })}
+                  result={attempt.central.result}
+                />
+              ) : null}
+              {attempt.destinations.map((destination) => (
+                <SaveStatusRow
+                  key={destination.environmentId}
+                  label={destination.label}
+                  result={attempt.results.get(destination.environmentId)}
+                />
+              ))}
+              {attempt.central?.result.status === "saved" && failedDestinations.length > 0 ? (
+                <p className="text-muted-foreground">
+                  {gt(
+                    "Machines that follow {central} get the new prices at their next sync, unless they have their own.",
+                    { central: attempt.central.label },
+                  )}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </DialogPanel>
         <DialogFooter variant="bare" className="items-center sm:justify-between">
-          <span className="text-xs text-muted-foreground">
-            {hasChanges
-              ? gt("Changes apply to {destination}", { destination: destinationLabel })
-              : ""}
-          </span>
+          <span className="text-xs text-muted-foreground">{footerText()}</span>
           <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto">
             {hasChanges ? (
               <Button variant="ghost" disabled={pending} onClick={discard}>
-                {failedDestinations.length > 0
-                  ? gt("Discard pending changes")
-                  : gt("Discard changes")}
+                {retrying ? gt("Discard pending changes") : gt("Discard changes")}
               </Button>
             ) : null}
             <Button
               disabled={
                 pending ||
-                (!hasChanges && failedDestinations.length === 0) ||
-                (failedDestinations.length === 0 && (errors.size > 0 || selected.length === 0))
+                (retrying
+                  ? centralFailed && allSave.kind !== "central"
+                  : allSave.kind === "unreachable" ||
+                    centralUnreadable ||
+                    !hasChanges ||
+                    errors.size > 0 ||
+                    selected.length === 0)
               }
-              onClick={() => void save(failedDestinations.length > 0)}
+              onClick={() => void save(retrying)}
             >
-              {pending
-                ? gt("Saving…")
-                : failedDestinations.length > 0
-                  ? gt("Retry failed saves")
-                  : gt("Save changes")}
+              {pending ? gt("Saving…") : retrying ? gt("Retry failed saves") : gt("Save changes")}
             </Button>
           </div>
         </DialogFooter>
       </DialogPopup>
     </Dialog>
+  );
+}
+
+function SaveStatusRow({
+  label,
+  result,
+}: {
+  readonly label: string;
+  readonly result: SaveResult | undefined;
+}) {
+  const gt = useGT();
+  return (
+    <div className="flex justify-between gap-3">
+      <span className="truncate text-muted-foreground">{label}</span>
+      <span
+        className={
+          result?.status === "failed" ? "text-right text-destructive" : "text-muted-foreground"
+        }
+      >
+        {result?.status === "failed"
+          ? gt("Not saved · {error}", { error: result.error })
+          : result?.status === "saved"
+            ? gt("Saved")
+            : gt("Saving…")}
+      </span>
+    </div>
   );
 }

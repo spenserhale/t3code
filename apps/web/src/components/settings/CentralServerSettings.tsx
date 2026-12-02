@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -75,6 +76,7 @@ function CentralServerEnvironment({
   readonly central: CentralRef | null;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const nowMinute = useNowMinute();
   const supported = useAtomValue(centralEnvironment.supported(environmentId));
   const state = useAtomValue(centralEnvironment.state(environmentId));
@@ -122,7 +124,7 @@ function CentralServerEnvironment({
           action.kind === "sync-now"
             ? gt("Could not sync with the central server")
             : gt("Could not change the central server"),
-        description: error instanceof Error ? error.message : String(error),
+        description: thrownErrorMessage(error, messages) ?? String(error),
       }),
     );
   };
