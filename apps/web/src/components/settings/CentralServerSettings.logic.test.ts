@@ -1,0 +1,175 @@
+import { type CentralState, EnvironmentId } from "@t3tools/contracts";
+import { describe, expect, it } from "vite-plus/test";
+
+import { centralRow, type CentralRowInput } from "./CentralServerSettings.logic";
+
+const MINI = EnvironmentId.make("mini");
+const TORRENT = EnvironmentId.make("torrent");
+const central = { environmentId: MINI, label: "LinkMini" };
+const state = (overrides: Partial<CentralState> = {}): CentralState => ({
+  role: "none",
+  central: null,
+  lastPulledAt: null,
+  lastError: null,
+  documents: {},
+  ...overrides,
+});
+const input = (overrides: Partial<CentralRowInput> = {}): CentralRowInput => ({
+  environmentId: TORRENT,
+  connected: true,
+  supported: true,
+  state: state(),
+  linksOn: true,
+  linkedTo: new Set([MINI]),
+  canWrite: true,
+  ...overrides,
+});
+
+describe("central server rows", () => {
+  it.each([
+    ["offline", input({ connected: false }), "offline"],
+    ["without support", input({ supported: false }), "unsupported"],
+    ["before it answers", input({ state: null }), "checking"],
+  ] as const)("offers nothing while %s", (_name, row, kind) => {
+    expect(centralRow(row, central)).toEqual({ status: { kind }, actions: [], linksOff: false });
+  });
+
+  it("lets the first machine become central", () => {
+    expect(centralRow(input(), null)).toEqual({
+      status: { kind: "none" },
+      actions: [{ kind: "become-central" }],
+      linksOff: false,
+    });
+  });
+
+  it("offers to follow a known central the machine links to, else to link to it", () => {
+    expect(centralRow(input(), central).actions).toEqual([{ kind: "follow", central }]);
+    expect(centralRow(input({ linkedTo: new Set() }), central).actions).toEqual([
+      { kind: "link", central },
+    ]);
+  });
+
+  it("asks for Linked environments before a machine can follow", () => {
+    expect(centralRow(input({ linksOn: false }), central)).toEqual({
+      status: { kind: "none" },
+      actions: [],
+      linksOff: true,
+    });
+  });
+
+  it("offers Make central when the central it would join is this machine", () => {
+    expect(centralRow(input({ environmentId: MINI }), central).actions).toEqual([
+      { kind: "become-central" },
+    ]);
+  });
+
+  it("lets central stop, and warns while its Linked environments is off", () => {
+    expect(
+      centralRow(input({ state: state({ role: "central" }), linksOn: false }), central),
+    ).toEqual({ status: { kind: "central" }, actions: [{ kind: "stop-central" }], linksOff: true });
+  });
+
+  it("shows a follower's last sync and offers Sync now and Stop following", () => {
+    const follower = state({ role: "follower", central, lastPulledAt: "2026-12-02T09:55:00.000Z" });
+    expect(centralRow(input({ state: follower }), central)).toEqual({
+      status: {
+        kind: "follower",
+        central,
+        lastPulledAt: "2026-12-02T09:55:00.000Z",
+        lastError: null,
+      },
+      actions: [{ kind: "sync-now" }, { kind: "stop-following" }],
+      linksOff: false,
+    });
+  });
+
+  it("offers Link again to a follower whose last sync failed", () => {
+    const follower = state({
+      role: "follower",
+      central,
+      lastError: "This machine is no longer linked to LinkMini.",
+    });
+    expect(centralRow(input({ state: follower }), central).actions).toEqual([
+      { kind: "sync-now" },
+      { kind: "link", central },
+      { kind: "stop-following" },
+    ]);
+  });
+
+  it("offers a follower of an earlier central the current one", () => {
+    const earlier = { environmentId: EnvironmentId.make("rw"), label: "RW" };
+    const follower = state({ role: "follower", central: earlier, lastError: "RW is not central." });
+    expect(centralRow(input({ state: follower }), central).actions).toEqual([
+      { kind: "sync-now" },
+      { kind: "follow", central },
+      { kind: "stop-following" },
+    ]);
+  });
+
+  it("keeps the status but offers nothing without settings access", () => {
+    expect(centralRow(input({ canWrite: false }), null)).toEqual({
+      status: { kind: "none" },
+      actions: [],
+      linksOff: false,
+    });
+  });
+
+  it("does not offer a follower a link to itself", () => {
+    const rw = { environmentId: EnvironmentId.make("rw"), label: "RW" };
+    const follower = state({ role: "follower", central: rw });
+    expect(
+      centralRow(input({ environmentId: TORRENT, state: follower }), {
+        environmentId: TORRENT,
+        label: "Torrent",
+      }).actions,
+    ).toEqual([{ kind: "sync-now" }, { kind: "stop-following" }]);
+  });
+
+  it("names the central as this app does, not as the link does", () => {
+    const follower = state({
+      role: "follower",
+      central: { environmentId: MINI, label: "Spensers-Mac-mini" },
+    });
+    expect(centralRow(input({ state: follower }), central).status).toMatchObject({
+      kind: "follower",
+      central,
+    });
+  });
+
+  it("asks for Linked environments before a failed follower can link again", () => {
+    const follower = state({ role: "follower", central, lastError: "Not linked." });
+    expect(centralRow(input({ state: follower, linksOn: false }), central)).toMatchObject({
+      actions: [{ kind: "sync-now" }, { kind: "stop-following" }],
+      linksOff: true,
+    });
+  });
+
+  it("keeps a follower's status but offers nothing without settings access", () => {
+    const follower = state({
+      role: "follower",
+      central,
+      lastPulledAt: "2026-12-02T09:55:00.000Z",
+      lastError: "Offline.",
+    });
+    expect(centralRow(input({ state: follower, canWrite: false }), central)).toEqual({
+      status: {
+        kind: "follower",
+        central,
+        lastPulledAt: "2026-12-02T09:55:00.000Z",
+        lastError: "Offline.",
+      },
+      actions: [],
+      linksOff: false,
+    });
+  });
+
+  it("offers a follower to link to a central it has no link to", () => {
+    const earlier = { environmentId: EnvironmentId.make("rw"), label: "RW" };
+    const follower = state({ role: "follower", central: earlier });
+    expect(centralRow(input({ state: follower, linkedTo: new Set() }), central).actions).toEqual([
+      { kind: "sync-now" },
+      { kind: "link", central },
+      { kind: "stop-following" },
+    ]);
+  });
+});
