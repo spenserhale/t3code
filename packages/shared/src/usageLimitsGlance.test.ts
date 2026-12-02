@@ -196,6 +196,24 @@ describe("collectLimitGlance", () => {
     ).toEqual(["first", "later", "unknown"]);
   });
 
+  it("orders subscriptions by their longer window, not the session window that resets first", () => {
+    const paired = (sessionResetsAt: string, weeklyResetsAt: string): Window[] => [
+      { ...session(1), resetsAt: sessionResetsAt },
+      { ...weekly(2), resetsAt: weeklyResetsAt },
+    ];
+    // Muse's session resets in 27m but its week runs for another 4d 22h;
+    // Z.ai's session has 1h 17m to run but its week ends in 1d.
+    expect(
+      rows([
+        account(
+          { key: "claude-code" },
+          paired("2026-09-03T12:27:00.000Z", "2026-09-08T10:00:00.000Z"),
+        ),
+        account({ key: "zai" }, paired("2026-09-03T13:17:00.000Z", "2026-09-04T12:00:00.000Z")),
+      ]).map((row) => row.account.key),
+    ).toEqual(["zai", "claude-code"]);
+  });
+
   it("drops expired nested windows without dropping live sibling allowances", () => {
     const expired = { ...session(80), resetsAt: "2026-09-03T11:00:00.000Z" };
     expect(rows([account({ key: "a" }, [expired, weekly(30)])])[0]?.pools).toMatchObject([
