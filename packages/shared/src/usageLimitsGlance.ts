@@ -183,8 +183,9 @@ function hasReset(window: ServerProviderUsageWindow, now: number): boolean {
 
 /**
  * Sections follow Limits' account grouping, with subscriptions ordered by
- * their soonest current reset. Cursor's combined allowance is hidden by the
- * whole section, with a fallback when an account has no visible live window.
+ * their soonest current non-session reset, falling back to a session reset
+ * when that is the only known clock. Cursor's combined allowance is hidden by
+ * the whole section, with a fallback when an account has no visible live window.
  */
 export function collectLimitGlance(
   accounts: readonly LimitAccount[],
@@ -286,12 +287,17 @@ export function collectLimitGlance(
           ];
         })
         .sort((left, right) => {
-          const nextReset = (row: LimitGlanceRow) =>
-            Math.min(
-              ...row.pools.flatMap((pool) =>
-                pool.windows.map((window) => window.resetsAt ?? Infinity),
-              ),
-            );
+          // Session windows reset every few hours, so they would always outrank
+          // the weekly or monthly reset that dates the subscription.
+          const nextReset = (row: LimitGlanceRow) => {
+            const windows = row.pools.flatMap((pool) => pool.windows);
+            const known = windows.filter((window) => window.resetsAt !== null);
+            const longer = known.filter((window) => window.kind !== "session");
+            const candidates = longer.length > 0 ? longer : known;
+            return candidates.length > 0
+              ? Math.min(...candidates.map((window) => window.resetsAt ?? Infinity))
+              : Infinity;
+          };
           return nextReset(left) - nextReset(right);
         }),
     };
