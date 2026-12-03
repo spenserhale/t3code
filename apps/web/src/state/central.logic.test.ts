@@ -1,7 +1,7 @@
 import { EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { knownCentral } from "./central.logic";
+import { centralNamespace, knownCentral } from "./central.logic";
 
 const MINI = EnvironmentId.make("mini");
 const LAPTOP = EnvironmentId.make("laptop");
@@ -35,5 +35,57 @@ describe("the known central server", () => {
       label: "LinkMini",
     });
     expect(knownCentral(copy, new Map())).toEqual(linkName);
+  });
+});
+
+describe("a central namespace", () => {
+  const documents = {
+    usagePage: { revision: 1, updatedAt: "2026-12-02T10:00:00.000Z", value: { metric: "cost" } },
+  };
+
+  it("is unset without a central server", () => {
+    expect(centralNamespace({ source: "none" }, "usagePage", true)).toEqual({
+      writable: false,
+      value: null,
+    });
+  });
+
+  it("is writable from central itself", () => {
+    const view = {
+      source: "central",
+      environmentId: MINI,
+      state: { ...empty, role: "central", documents },
+    } as const;
+    expect(centralNamespace(view, "usagePage", true)).toEqual({
+      writable: true,
+      value: { metric: "cost" },
+    });
+  });
+
+  it("is read-only from central itself when this client may not write", () => {
+    const view = {
+      source: "central",
+      environmentId: MINI,
+      state: { ...empty, role: "central", documents },
+    } as const;
+    expect(centralNamespace(view, "usagePage", false)).toEqual({
+      writable: false,
+      value: { metric: "cost" },
+    });
+  });
+
+  it("is read-only from a copy, and empty where central holds nothing", () => {
+    const view = {
+      source: "copy",
+      environmentId: LAPTOP,
+      central: linkName,
+      state: { ...empty, role: "follower", central: linkName, documents },
+      asOf: null,
+    } as const;
+    expect(centralNamespace(view, "usagePage", true)).toEqual({
+      writable: false,
+      value: { metric: "cost" },
+    });
+    expect(centralNamespace(view, "plans", true)).toEqual({ writable: false, value: null });
   });
 });
