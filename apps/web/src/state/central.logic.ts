@@ -1,5 +1,5 @@
 import type { CentralView } from "@t3tools/client-runtime/state/central";
-import type { CentralRef, EnvironmentId } from "@t3tools/contracts";
+import type { CentralRef, CentralValue, EnvironmentId } from "@t3tools/contracts";
 
 /** The central server this app knows of, under the name this app gives it when it has one. */
 export function knownCentral(
@@ -10,4 +10,23 @@ export function knownCentral(
   const environmentId = view.source === "central" ? view.environmentId : view.central.environmentId;
   const fallback = view.source === "central" ? view.environmentId : view.central.label;
   return { environmentId, label: labels.get(environmentId) ?? fallback };
+}
+
+export interface CentralNamespaceView {
+  /** Only central itself takes writes, so only while it is connected and this client may write. */
+  readonly writable: boolean;
+  /** Null while central holds nothing under the namespace. */
+  readonly value: CentralValue | null;
+}
+
+export function centralNamespace(
+  view: CentralView,
+  namespace: string,
+  canWrite: boolean,
+): CentralNamespaceView {
+  if (view.source === "none") return { writable: false, value: null };
+  return {
+    writable: view.source === "central" && canWrite,
+    value: view.state.documents[namespace]?.value ?? null,
+  };
 }
