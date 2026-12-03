@@ -33,7 +33,9 @@ export function useUsagePagePreferences() {
     saveUsagePagePreferences(next);
     if (!central.writable) return;
     // Every click would otherwise make every follower pull; they catch up at their next sync.
-    void writeCentral(USAGE_PAGE_NAMESPACE, next, { syncOthers: false }).then((result) => {
+    // Central's own set is the base, so keys or values this build cannot read survive the click.
+    const value = central.value === null ? next : { ...central.value, ...patch };
+    void writeCentral(USAGE_PAGE_NAMESPACE, value, { syncOthers: false }).then((result) => {
       if (result.status === "failed") {
         console.error("Could not save Usage page preferences on the central server.", result.error);
       }
