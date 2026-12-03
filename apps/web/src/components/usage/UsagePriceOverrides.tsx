@@ -11,8 +11,8 @@ import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { useRef, useState } from "react";
 
 import { cn } from "../../lib/utils";
-import { useCentralView, useWriteCentral } from "../../state/central";
-import { knownCentral } from "../../state/central.logic";
+import { centralEnvironment, useCentralView, useWriteCentral } from "../../state/central";
+import { centralInheritors, knownCentral } from "../../state/central.logic";
 import { environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
 import { environmentSession, readEnvironmentScope } from "../../state/session";
@@ -43,6 +43,7 @@ import {
 } from "./usagePriceTable";
 import {
   writeUsagePrices,
+  type UsagePriceChange,
   type UsagePriceTarget,
   type UsagePriceWriteResult,
 } from "./usagePriceTargets";
@@ -96,6 +97,12 @@ type SaveAttempt = {
   readonly results: ReadonlyMap<EnvironmentId, SaveResult>;
   /** Central's defaults, when "All environments" saved through a central server. */
   readonly central: { readonly label: string; readonly result: SaveResult } | null;
+  /**
+   * Kept so a retry writes the machines that inherited from central what central's save planned,
+   * even one that has not yet shown again that it follows central.
+   */
+  readonly inherited: readonly UsagePriceChange[] | null;
+  readonly inheritors: ReadonlySet<EnvironmentId>;
 };
 
 export function UsagePriceOverrides({
@@ -135,6 +142,7 @@ export function UsagePriceOverrides({
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
   const writeCentral = useWriteCentral();
   const centralView = useCentralView();
+  const centralEnvironments = useAtomValue(centralEnvironment.environmentsAtom);
   const allSave =
     selectedIds === null
       ? allEnvironmentsSave(
@@ -148,6 +156,10 @@ export function UsagePriceOverrides({
           messages,
         )
       : ({ kind: "machines" } as const);
+  const inheritors =
+    allSave.kind === "machines"
+      ? new Set<EnvironmentId>()
+      : centralInheritors(centralEnvironments, allSave.central.environmentId);
   const customModels = [
     ...new Set(
       selected.flatMap((environment) => [
@@ -185,7 +197,7 @@ export function UsagePriceOverrides({
   ];
   const stagedDrafts = drafts.filter((draft) => !isEmptyUsagePriceDraft(draft));
   const { errors } = planUsagePriceSave(
-    { save: allSave, machines: selected, drafts: stagedDrafts },
+    { save: allSave, machines: selected, inheritors, inherited: null, drafts: stagedDrafts },
     messages,
   );
   // New rows still block Save, but show a price error only once a price or mapping is typed.
@@ -291,8 +303,21 @@ export function UsagePriceOverrides({
           unavailable: gt("Environment removed"),
         },
     );
-    const { central, machines: changes } = planUsagePriceSave(
-      { save: centralSave, machines: selected, targets, drafts: edits },
+    const kept = retry && centralSave === null ? attempt : null;
+    const planInheritors = kept?.inheritors ?? inheritors;
+    const {
+      central,
+      inherited,
+      targets: changes,
+    } = planUsagePriceSave(
+      {
+        save: centralSave,
+        machines: selected,
+        targets,
+        inheritors: planInheritors,
+        inherited: kept?.inherited ?? null,
+        drafts: edits,
+      },
       messages,
     );
     setPending(true);
@@ -309,6 +334,8 @@ export function UsagePriceOverrides({
           : retry && previous
             ? previous.central
             : null,
+      inherited,
+      inheritors: planInheritors,
     }));
     if (central !== null) {
       const result: UsagePriceWriteResult =

@@ -8,6 +8,8 @@ import { render } from "../../../test/render";
 
 const holder = vi.hoisted(() => ({
   view: { source: "none" } as unknown,
+  environments: [] as unknown,
+  setEnvironments: (() => {}) as (environments: unknown) => void,
   writeCentral: null as unknown as ReturnType<typeof vi.fn>,
   updateSettings: null as unknown as ReturnType<typeof vi.fn>,
   laptopSettings: null as unknown,
@@ -73,11 +75,22 @@ vi.mock(import("~/state/use-atom-command"), async (original) => ({
   ...(await original()),
   useAtomCommand: (() => holder.updateSettings) as never,
 }));
-vi.mock(import("~/state/central"), async (original) => ({
-  ...(await original()),
-  useCentralView: (() => holder.view) as never,
-  useWriteCentral: (() => holder.writeCentral) as never,
-}));
+vi.mock(import("~/state/central"), async (original) => {
+  const { Atom } = await import("effect/reactivity");
+  const actual = await original();
+  return {
+    ...actual,
+    centralEnvironment: {
+      ...actual.centralEnvironment,
+      environmentsAtom: Atom.make((get) => {
+        holder.setEnvironments = (environments) => get.setSelf(environments);
+        return holder.environments;
+      }) as never,
+    },
+    useCentralView: (() => holder.view) as never,
+    useWriteCentral: (() => holder.writeCentral) as never,
+  };
+});
 
 import { UsagePriceOverrides } from "./UsagePriceOverrides";
 
@@ -152,10 +165,39 @@ const arrange = (
   }),
 ) => {
   holder.view = view;
+  holder.environments = [];
   holder.laptopSettings = null;
   holder.writeCentral = vi.fn(write);
   holder.updateSettings = vi.fn(update);
 };
+
+// Studio is central, and Laptop follows it while keeping its own output price.
+const arrangeFollower = () => {
+  holder.environments = [
+    { environmentId: "central-box", state: centralView.state },
+    { environmentId: "laptop", state: copyView.state },
+  ];
+  holder.laptopSettings = Atom.make({
+    usagePriceOverrides: {
+      "priced-model": { inputCostPerMillionTokens: 1, outputCostPerMillionTokens: 3 },
+    },
+    usageModelAliases: {},
+  });
+};
+
+const laptopPatch = (input: number, output: number) => ({
+  environmentId: "laptop",
+  input: {
+    patch: {
+      usagePriceOverrides: {
+        "priced-model": expect.objectContaining({
+          inputCostPerMillionTokens: input,
+          outputCostPerMillionTokens: output,
+        }),
+      },
+    },
+  },
+});
 
 const emptyCentralView = {
   ...centralView,
@@ -374,5 +416,57 @@ describe("UsagePriceOverrides with a central server", () => {
     await editInputPrice();
     await expect.element(page.getByText("Output is required on Studio defaults.")).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  });
+
+  it("gives a machine that follows central the new default in place of its own price", async () => {
+    arrange(centralView);
+    arrangeFollower();
+    await using _screen = await renderPrices();
+    await editInputPrice();
+    await page.getByRole("button", { name: "Save changes" }).click();
+
+    await vi.waitFor(() => expect(holder.updateSettings).toHaveBeenCalledTimes(2));
+    expect(holder.updateSettings).toHaveBeenCalledWith(laptopPatch(2, 4));
+  });
+
+  it("retries a machine that follows central with the change central saved", async () => {
+    let failLaptop = true;
+    arrange(centralView, undefined, async ({ environmentId }) => {
+      if (environmentId === "laptop" && failLaptop) {
+        failLaptop = false;
+        return { _tag: "Failure" };
+      }
+      return { _tag: "Success" };
+    });
+    arrangeFollower();
+    await using _screen = await renderPrices();
+    await editInputPrice();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Retry failed saves" }).click();
+
+    await vi.waitFor(() => expect(holder.updateSettings).toHaveBeenCalledTimes(3));
+    expect(holder.updateSettings.mock.calls[2]![0]).toEqual(laptopPatch(2, 4));
+    expect(holder.writeCentral).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a follower with central's change even when it is missing from the list at Retry", async () => {
+    let failLaptop = true;
+    arrange(centralView, undefined, async ({ environmentId }) => {
+      if (environmentId === "laptop" && failLaptop) {
+        failLaptop = false;
+        // As when the laptop reconnects and has not yet said again that it follows central.
+        holder.setEnvironments([{ environmentId: "central-box", state: centralView.state }]);
+        return { _tag: "Failure" };
+      }
+      return { _tag: "Success" };
+    });
+    arrangeFollower();
+    await using _screen = await renderPrices();
+    await editInputPrice();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Retry failed saves" }).click();
+
+    await vi.waitFor(() => expect(holder.updateSettings).toHaveBeenCalledTimes(3));
+    expect(holder.updateSettings.mock.calls[2]![0]).toEqual(laptopPatch(2, 4));
   });
 });
