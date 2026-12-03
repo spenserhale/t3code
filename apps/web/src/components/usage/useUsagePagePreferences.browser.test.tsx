@@ -57,6 +57,38 @@ describe("Usage page preferences with a central server", () => {
     expect(saved()).toEqual({ metric: "cost", windowDays: 30 });
   });
 
+  it("writes only the changed key over what central holds, keeping keys this build does not read", async () => {
+    arrange();
+    central.namespace = {
+      writable: true,
+      value: { metric: "limits", windowDays: 30, chartStyle: "bars" },
+    };
+    await using _screen = await render(<Probe />);
+    await expect.element(page.getByText("metric: limits")).toBeVisible();
+
+    await page.getByRole("button", { name: "Cost" }).click();
+    expect(central.write).toHaveBeenCalledWith(
+      "usagePage",
+      { metric: "cost", windowDays: 30, chartStyle: "bars" },
+      { syncOthers: false },
+    );
+  });
+
+  it("writes only the changed key over central's set when this build cannot read it", async () => {
+    arrange();
+    localStorage.setItem(KEY, JSON.stringify({ metric: "tokens", windowDays: 7 }));
+    central.namespace = { writable: true, value: { metric: "unknown", windowDays: 90 } };
+    await using _screen = await render(<Probe />);
+    await expect.element(page.getByText("metric: tokens")).toBeVisible();
+
+    await page.getByRole("button", { name: "Cost" }).click();
+    expect(central.write).toHaveBeenCalledWith(
+      "usagePage",
+      { metric: "cost", windowDays: 90 },
+      { syncOthers: false },
+    );
+  });
+
   it("keeps this device's while central holds none, and the first change goes to central", async () => {
     arrange();
     localStorage.setItem(
