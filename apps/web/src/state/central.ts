@@ -13,6 +13,7 @@ import { msg } from "gt-react";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { m } from "../i18n/messages";
+import { centralNamespace, type CentralNamespaceView } from "./central.logic";
 import { environmentPresentations } from "./presentation";
 import { useAtomCommand } from "./use-atom-command";
 
@@ -34,7 +35,7 @@ export type CentralWriteResult =
   | { readonly status: "saved" }
   | { readonly status: "failed"; readonly error: string };
 
-/** Saves one namespace on central, then asks every other connected machine to pull it. */
+/** Saves one namespace on central, then asks every other connected machine to pull it, unless `syncOthers` is false. */
 export function useWriteCentral() {
   const view = useCentralView();
   const environments = useAtomValue(centralEnvironment.environmentsAtom);
@@ -43,7 +44,11 @@ export function useWriteCentral() {
     reportFailure: false,
     reportDefect: false,
   });
-  return async (namespace: string, value: CentralValue): Promise<CentralWriteResult> => {
+  return async (
+    namespace: string,
+    value: CentralValue,
+    options?: { readonly syncOthers?: boolean },
+  ): Promise<CentralWriteResult> => {
     if (view.source !== "central") {
       return {
         status: "failed",
@@ -62,9 +67,23 @@ export function useWriteCentral() {
       };
     }
     // A machine that misses this pull catches up at its next start or daily pull.
-    for (const environmentId of syncTargets(environments, view.environmentId)) {
-      void syncNow({ environmentId, input: {} });
+    if (options?.syncOthers !== false) {
+      for (const environmentId of syncTargets(environments, view.environmentId)) {
+        void syncNow({ environmentId, input: {} });
+      }
     }
     return { status: "saved" };
   };
+}
+
+const noWritePermissionAtom = Atom.make(false);
+
+export function useCentralNamespace(namespace: string): CentralNamespaceView {
+  const view = useCentralView();
+  const canWrite = useAtomValue(
+    view.source === "central"
+      ? centralEnvironment.write.permissionAtom(view.environmentId)
+      : noWritePermissionAtom,
+  );
+  return centralNamespace(view, namespace, canWrite);
 }

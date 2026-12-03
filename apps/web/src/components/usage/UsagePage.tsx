@@ -102,11 +102,8 @@ import {
   providersWithUsage,
   rankProvidersByMetric,
 } from "./usageProviders";
-import {
-  readUsagePagePreferences,
-  saveUsagePagePreferences,
-  type UsagePagePreferences,
-} from "./usagePagePreferences";
+import type { UsagePagePreferences } from "./usagePagePreferences";
+import { useUsagePagePreferences } from "./useUsagePagePreferences";
 
 function isUsageMetric(value: string | null | undefined): value is UsageMetric {
   return METRIC_OPTIONS.some((option) => option.value === value);
@@ -114,6 +111,10 @@ function isUsageMetric(value: string | null | undefined): value is UsageMetric {
 
 function isUsageWindowDays(value: number): value is UsagePagePreferences["windowDays"] {
   return WINDOW_OPTIONS.some((option) => option.days === value);
+}
+
+function windowSelectionFor(days: UsagePagePreferences["windowDays"]) {
+  return { days, window: makeWindow(days, undefined, days === 1 ? "hour" : "day") };
 }
 
 const providerLabel = (provider: UsageProviderKind) => PROVIDER_PRESENTATION[provider].label;
@@ -176,7 +177,7 @@ function UsageModelDialogHost({
 }
 
 export function UsagePage() {
-  const [preferences, setPreferences] = useState(readUsagePagePreferences);
+  const [preferences, updatePreferences] = useUsagePagePreferences();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const hour12 = usePrimarySettings((settings) => resolveHour12(settings.timestampFormat));
   const gt = useGT();
@@ -192,14 +193,14 @@ export function UsagePage() {
       ? gt("{label} ({shortcut})", { label: m(option.label), shortcut })
       : m(option.label);
   };
-  const [windowSelection, setWindowSelection] = useState(() => ({
-    days: preferences.windowDays,
-    window: makeWindow(
-      preferences.windowDays,
-      undefined,
-      preferences.windowDays === 1 ? "hour" : "day",
-    ),
-  }));
+  const [windowSelection, setWindowSelection] = useState(() =>
+    windowSelectionFor(preferences.windowDays),
+  );
+  // Central's preferences can arrive after the first render; the period follows them in that frame.
+  if (windowSelection.days !== preferences.windowDays) {
+    const days = preferences.windowDays;
+    setWindowSelection(() => windowSelectionFor(days));
+  }
   const metric = preferences.metric;
   const showingLimits = metric === "limits";
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -237,18 +238,10 @@ export function UsagePage() {
     (environment) => environment.canReadDiagnostics,
   );
 
-  const updatePreferences = (patch: Partial<UsagePagePreferences>) => {
-    const nextPreferences = { ...preferences, ...patch };
-    setPreferences(nextPreferences);
-    saveUsagePagePreferences(nextPreferences);
-  };
   const selectWindow = (days: number) => {
     if (!isUsageWindowDays(days)) return;
     updatePreferences({ windowDays: days });
-    setWindowSelection({
-      days,
-      window: makeWindow(days, undefined, days === 1 ? "hour" : "day"),
-    });
+    setWindowSelection(() => windowSelectionFor(days));
   };
   const selectMetric = (nextMetric: UsageMetric) => {
     if (nextMetric === "limits") setLimitsNow(Date.now());

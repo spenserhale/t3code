@@ -1,4 +1,5 @@
-import { UsageProviderKind } from "@t3tools/contracts";
+import { ForwardCompatibleOptional, UsageProviderKind } from "@t3tools/contracts";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { getLocalStorageItem, setLocalStorageItem } from "../../hooks/useLocalStorage";
@@ -7,7 +8,7 @@ const STORAGE_KEY = "t3code:usage-page-preferences:v1";
 const UsagePagePreferencesSchema = Schema.Struct({
   metric: Schema.Literals(["cost", "tokens", "limits"]),
   windowDays: Schema.Literals([1, 7, 30, 90]),
-  hiddenProviders: Schema.optional(Schema.Array(UsageProviderKind)),
+  hiddenProviders: ForwardCompatibleOptional(Schema.Array(UsageProviderKind)),
 });
 export type UsagePagePreferences = typeof UsagePagePreferencesSchema.Type;
 
@@ -28,4 +29,14 @@ export function saveUsagePagePreferences(preferences: UsagePagePreferences): voi
   } catch (error) {
     console.error("Could not save Usage page preferences.", error);
   }
+}
+
+/** Where the preferences live on a central server. */
+export const USAGE_PAGE_NAMESPACE = "usagePage";
+
+const decodePreferences = Schema.decodeUnknownOption(UsagePagePreferencesSchema);
+
+/** Central's set, or null when it holds none this build can read. */
+export function decodeUsagePagePreferences(value: unknown): UsagePagePreferences | null {
+  return Option.getOrNull(decodePreferences(value));
 }
