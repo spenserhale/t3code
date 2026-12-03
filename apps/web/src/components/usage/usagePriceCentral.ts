@@ -4,6 +4,7 @@ import {
   CentralDefaults,
   type CentralRef,
   type CentralValue,
+  type EnvironmentId,
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -13,11 +14,16 @@ import { m, type MessageResolver } from "~/i18n/messages";
 
 import { parseUsagePriceForm, USAGE_PRICE_FIELDS, usagePriceForm } from "./usagePriceForm";
 import {
+  isEmptyUsagePriceDraft,
   usagePriceTableChanges,
   usagePriceTableErrors,
   type UsagePriceDraft,
 } from "./usagePriceTable";
-import type { UsagePriceChange, UsagePriceTarget } from "./usagePriceTargets";
+import type {
+  UsagePriceChange,
+  UsagePriceTarget,
+  UsagePriceWriteResult,
+} from "./usagePriceTargets";
 
 const decodeDefaults = Schema.decodeUnknownOption(CentralDefaults);
 
@@ -163,8 +169,10 @@ function own<T>(record: Readonly<Record<string, T>> | null, key: string): T | un
 }
 
 /**
- * What one save writes: central's defaults when it goes through central, then each target with
- * the drafts merged into its own value. `errors` holds each row's error to show before Save.
+ * What one save writes. Through central, central's defaults are planned first, and each machine
+ * that inherits from central is written central's planned entries, which its server then drops as
+ * equal to central's default. Every other target takes the drafts merged into its own value.
+ * `errors` holds each row's error to show before Save.
  */
 export function planUsagePriceSave(
   input: {
@@ -174,25 +182,46 @@ export function planUsagePriceSave(
     readonly machines: readonly UsagePriceTarget[];
     /** The machines this save writes, when not all of `machines`. */
     readonly targets?: readonly UsagePriceTarget[];
+    readonly inheritors: ReadonlySet<EnvironmentId>;
+    /** What inheritors take on a save that does not write central, from the save that did. */
+    readonly inherited: readonly UsagePriceChange[] | null;
     readonly drafts: readonly UsagePriceDraft[];
   },
   resolve: MessageResolver = m,
 ) {
-  const { save, machines, targets = machines, drafts } = input;
-  const central = save?.kind === "central" ? planCentral(save, machines, drafts, resolve) : null;
+  const { save, machines, targets = machines, inheritors, drafts } = input;
+  const planned = save?.kind === "central" ? planCentral(save, machines, drafts, resolve) : null;
+  const central = planned?.central ?? null;
+  const inherited = planned?.inherited ?? input.inherited;
   const errors = usagePriceTableErrors(targets, drafts, resolve);
   // A machine's error for the same row reads better, so central only adds the rows it alone rejects.
   for (const [id, error] of central?.errors ?? []) if (!errors.has(id)) errors.set(id, error);
   return {
     central,
-    machines: new Map(
+    inherited,
+    targets: new Map(
       targets.map((target) => [
         target.environmentId,
-        usagePriceTableChanges(target, drafts, resolve),
+        inherited !== null && inheritors.has(target.environmentId)
+          ? { changes: inheritedBy(target, inherited), errors: new Map<string, string>() }
+          : usagePriceTableChanges(target, drafts, resolve),
       ]),
     ),
     errors,
   };
+}
+
+/**
+ * The inherited changes one inheritor is written. It shows what it stores and inherits, so a null
+ * for an entry it does not show would change nothing, yet a policy that locks that field refuses
+ * the whole patch over it.
+ */
+function inheritedBy(target: UsagePriceTarget, inherited: readonly UsagePriceChange[]) {
+  return inherited.filter((change) =>
+    "price" in change
+      ? change.price !== null || own(target.prices, change.model) !== undefined
+      : change.alias !== null || own(target.aliases, change.model) !== undefined,
+  );
 }
 
 function planCentral(
@@ -203,12 +232,38 @@ function planCentral(
 ) {
   const { changes, errors } = centralPriceChanges(save.target, machines, drafts, resolve);
   return {
-    label: save.central.label,
-    changes,
-    errors,
-    error: save.target.unavailable ?? [...errors.values()][0] ?? null,
-    value: applyUsagePriceChanges(save.value, changes),
+    central: {
+      label: save.central.label,
+      changes,
+      errors,
+      error: save.target.unavailable ?? [...errors.values()][0] ?? null,
+      value: applyUsagePriceChanges(save.value, changes),
+    },
+    inherited: inheritedChanges(centralPlanTarget(save.target, machines), changes, drafts),
   };
+}
+
+/**
+ * Central's changes, plus central's planned price and mapping for each edited model where the
+ * changes leave that kind as it was. Otherwise an inheritor keeps its own entry there, such as a
+ * price under a new mapping: it never equals the default, so it is never dropped, and it returns
+ * once the mapping is cleared.
+ */
+function inheritedChanges(
+  base: UsagePriceTarget,
+  changes: readonly UsagePriceChange[],
+  drafts: readonly UsagePriceDraft[],
+) {
+  const inherited = [...changes];
+  const has = (model: string, kind: "price" | "alias") =>
+    inherited.some((change) => change.model === model && kind in change);
+  for (const draft of drafts) {
+    if (isEmptyUsagePriceDraft(draft)) continue;
+    const model = draft.model.trim();
+    if (!has(model, "price")) inherited.push({ model, price: own(base.prices, model) ?? null });
+    if (!has(model, "alias")) inherited.push({ model, alias: own(base.aliases, model) ?? null });
+  }
+  return inherited;
 }
 
 /** The footer's note on where Save writes, or on what it waits for. */
@@ -218,7 +273,7 @@ export function usagePriceFooterText(
     /** The last attempt's save of central's defaults, when it made one. */
     readonly central: {
       readonly label: string;
-      readonly result: { readonly status: string };
+      readonly result: { readonly status: UsagePriceWriteResult["status"] | "saving" };
     } | null;
     readonly retrying: boolean;
     readonly hasChanges: boolean;
