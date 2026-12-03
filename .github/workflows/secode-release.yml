@@ -38,6 +38,11 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --frozen-lockfile
+      - name: Set up Rust for Apple silicon
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin
       - name: Build packaged Electron app
         shell: bash
         run: |
