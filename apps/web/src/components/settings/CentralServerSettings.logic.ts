@@ -129,3 +129,6 @@ export function configureInput(
       return { action: "stop" };
   }
 }
+
+/** `useNowMinute()` is a zoneless UTC minute, so read it as UTC, not local time. */
+export const minuteMs = (nowMinute: string): number => Date.parse(`${nowMinute}:00.000Z`);

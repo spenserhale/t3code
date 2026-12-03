@@ -1,7 +1,12 @@
 import { type CentralState, EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { centralRow, configureInput, type CentralRowInput } from "./CentralServerSettings.logic";
+import {
+  centralRow,
+  configureInput,
+  minuteMs,
+  type CentralRowInput,
+} from "./CentralServerSettings.logic";
 
 const MINI = EnvironmentId.make("mini");
 const TORRENT = EnvironmentId.make("torrent");
@@ -192,5 +197,11 @@ describe("configureInput", () => {
     });
     expect(configureInput({ kind: "stop-central" })).toEqual({ action: "stop" });
     expect(configureInput({ kind: "stop-following" })).toEqual({ action: "stop" });
+  });
+});
+
+describe("minuteMs", () => {
+  it("reads the zoneless minute tick as UTC", () => {
+    expect(minuteMs("2026-12-02T10:05")).toBe(Date.UTC(2026, 11, 2, 10, 5));
   });
 });
