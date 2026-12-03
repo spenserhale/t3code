@@ -311,6 +311,23 @@ describe("UsagePriceOverrides with a central server", () => {
     expect(holder.writeCentral).toHaveBeenCalledTimes(1);
   });
 
+  it("says following machines still sync central's prices while a machine awaits a retry", async () => {
+    arrange(centralView, undefined, async ({ environmentId }) =>
+      environmentId === "laptop" ? { _tag: "Failure" } : { _tag: "Success" },
+    );
+    await using _screen = await renderPrices();
+    await editInputPrice();
+    await page.getByRole("button", { name: "Save changes" }).click();
+
+    await expect
+      .element(
+        page.getByText(
+          "Machines that follow Studio get the new prices at their next sync, unless they have their own.",
+        ),
+      )
+      .toBeVisible();
+  });
+
   it("blocks Save while central holds prices this version cannot read", async () => {
     arrange({
       ...centralView,
