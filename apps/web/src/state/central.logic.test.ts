@@ -1,7 +1,7 @@
 import { EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { centralNamespace, knownCentral } from "./central.logic";
+import { centralInheritors, centralNamespace, knownCentral } from "./central.logic";
 
 const STUDIO = EnvironmentId.make("studio");
 const LAPTOP = EnvironmentId.make("laptop");
@@ -35,6 +35,25 @@ describe("the known central server", () => {
       label: "Studio",
     });
     expect(knownCentral(copy, new Map())).toEqual(linkName);
+  });
+});
+
+describe("the machines that inherit from a central server", () => {
+  const DESK = EnvironmentId.make("desk");
+  const SPARE = EnvironmentId.make("spare");
+  const FRESH = EnvironmentId.make("fresh");
+  const office = { environmentId: EnvironmentId.make("office"), label: "Office" };
+
+  it("are central itself and the machines that follow it", () => {
+    const environments = [
+      { environmentId: STUDIO, state: { ...empty, role: "central" } },
+      { environmentId: LAPTOP, state: { ...empty, role: "follower", central: linkName } },
+      { environmentId: DESK, state: { ...empty, role: "follower", central: office } },
+      { environmentId: SPARE, state: { ...empty, role: "none" } },
+      { environmentId: FRESH, state: null },
+    ] as const;
+    expect(centralInheritors(environments, STUDIO)).toEqual(new Set([STUDIO, LAPTOP]));
+    expect(centralInheritors(environments, SPARE)).toEqual(new Set());
   });
 });
 
