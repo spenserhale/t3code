@@ -13,7 +13,7 @@ The **Central server** section appears once a connected environment can take par
 
 ## What follows the central server
 
-- **Custom model prices and mappings** (**Usage → Model prices**). Saving to **All environments** makes the price the central server's default and writes your changes to every connected environment, so the ones that match the default follow it. A machine that was offline picks up the default at its next sync, unless it has its own price for that model. Saving to chosen environments sets their own price, which wins over the central server's.
+- **Custom model prices and mappings** (**Usage → Model prices**). Saving to **All environments** makes the price the central server's default. The central server and connected machines that follow it take the default in place of their own price or mapping for that model; other connected environments get your changes as their own. A machine that was offline picks up the default at its next sync, unless it has its own price for that model. Saving to chosen environments sets their own price, which wins over the central server's.
 - **Usage page preferences**: the open view (Cost, Tokens or Limits), the period, and hidden providers. Until someone changes one while the central server is connected, each device keeps its own.
 
 A value a machine stores that equals the central server's is dropped from its settings, so the machine follows the central server for it from then on. A machine can set its own price or mapping for one of the central server's models, but cannot remove the central server's.

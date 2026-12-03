@@ -315,6 +315,8 @@ describe("planning a price save", () => {
       save: throughCentral({ usagePriceOverrides: { m: p(1, 4) }, effortSlider: ["low"] }),
       machines,
       targets: [machines[1]!],
+      inheritors: new Set(),
+      inherited: null,
       drafts: [typeInput],
     });
     expect(plan.central).toMatchObject({
@@ -323,10 +325,16 @@ describe("planning a price save", () => {
       error: null,
       value: { effortSlider: ["low"], usagePriceOverrides: { m: p(2, 4) } },
     });
-    expect([...plan.machines.keys()]).toEqual([DESK]);
-    expect(plan.machines.get(DESK)?.changes).toEqual([{ model: "m", price: p(2, 3) }]);
+    expect([...plan.targets.keys()]).toEqual([DESK]);
+    expect(plan.targets.get(DESK)?.changes).toEqual([{ model: "m", price: p(2, 3) }]);
     expect(plan.errors.size).toBe(0);
-    const machinesOnly = planUsagePriceSave({ save: { kind: "machines" }, machines, drafts: [] });
+    const machinesOnly = planUsagePriceSave({
+      save: { kind: "machines" },
+      machines,
+      inheritors: new Set(),
+      inherited: null,
+      drafts: [],
+    });
     expect(machinesOnly.central).toBeNull();
   });
 
@@ -334,10 +342,102 @@ describe("planning a price save", () => {
     const plan = planUsagePriceSave({
       save: throughCentral({}),
       machines: [machine("a", {}, { m: "y" }), machine("b", { m: p(1, 4) })],
+      inheritors: new Set(),
+      inherited: null,
       drafts: [{ ...typeInput, alias: "" }],
     });
     expect([...plan.errors.values()]).toEqual(["Output is required on a."]);
     expect(plan.central?.error).toBe("Output is required on Studio defaults.");
+  });
+
+  const LAPTOP = EnvironmentId.make("laptop");
+
+  it("gives machines that inherit central's new price, and other machines their own merge", () => {
+    const machines = [
+      machine("studio", { m: p(1, 4) }),
+      machine("laptop", { m: p(1, 3) }),
+      machine("desk", { m: p(1, 3) }),
+    ];
+    const inheritors = new Set([STUDIO, LAPTOP]);
+    const plan = planUsagePriceSave({
+      save: throughCentral({ usagePriceOverrides: { m: p(1, 4) } }),
+      machines,
+      inheritors,
+      inherited: null,
+      drafts: [typeInput],
+    });
+    expect(plan.central?.changes).toEqual([{ model: "m", price: p(2, 4) }]);
+    expect(plan.targets.get(LAPTOP)?.changes).toEqual([{ model: "m", price: p(2, 4) }]);
+    expect(plan.targets.get(DESK)?.changes).toEqual([{ model: "m", price: p(2, 3) }]);
+    const retryOnceCentralSaved = planUsagePriceSave({
+      save: null,
+      machines,
+      targets: [machines[1]!],
+      inheritors,
+      inherited: plan.inherited,
+      drafts: [typeInput],
+    });
+    expect(retryOnceCentralSaved.targets.get(LAPTOP)?.changes).toEqual([
+      { model: "m", price: p(2, 4) },
+    ]);
+  });
+
+  it("gives an inheritor central's price for a field typed to the value central holds", () => {
+    const plan = planUsagePriceSave({
+      save: throughCentral({ usagePriceOverrides: { m: p(1, 4) } }),
+      machines: [machine("studio", { m: p(1, 4) }), machine("laptop", { m: p(1, 3) })],
+      inheritors: new Set([STUDIO, LAPTOP]),
+      inherited: null,
+      drafts: [{ ...typeInput, values: { outputCostPerMillionTokens: "4" } }],
+    });
+    expect(plan.central?.changes).toEqual([]);
+    expect(plan.targets.get(LAPTOP)?.changes).toEqual([{ model: "m", price: p(1, 4) }]);
+  });
+
+  it("clears a reset model on an inheritor even where central's base has no entry", () => {
+    const plan = planUsagePriceSave({
+      save: throughCentral({}),
+      machines: [
+        machine("studio", {}),
+        machine("laptop", { m: p(1, 3) }),
+        machine("desk", {}, { m: "y" }),
+      ],
+      inheritors: new Set([LAPTOP, DESK]),
+      inherited: null,
+      drafts: [{ id: "model:m", model: "m", isNew: false, values: {}, removed: true }],
+    });
+    expect(plan.central?.changes).toEqual([]);
+    expect(plan.targets.get(LAPTOP)?.changes).toEqual([{ model: "m", price: null }]);
+    expect(plan.targets.get(DESK)?.changes).toEqual([{ model: "m", alias: null }]);
+  });
+
+  it("flags a price edit on a model a machine maps, even one that inherits from central", () => {
+    const machines = [machine("studio", { m: p(1, 4) }), machine("laptop", {}, { m: "y" })];
+    const save = throughCentral({ usagePriceOverrides: { m: p(1, 4) } });
+    const drafts = [typeInput];
+    const mapped = [
+      ["model:m", 'laptop maps this model. Remove it from "Apply to" or clear its mapping first.'],
+    ];
+    const errors = (inheritors: ReadonlySet<EnvironmentId>) => [
+      ...planUsagePriceSave({ save, machines, inheritors, inherited: null, drafts }).errors,
+    ];
+    expect(errors(new Set([LAPTOP]))).toEqual(mapped);
+    expect(errors(new Set())).toEqual(mapped);
+  });
+
+  it("clears an inheritor's own price under a new mapping when central's base has none", () => {
+    const plan = planUsagePriceSave({
+      save: throughCentral({}),
+      machines: [machine("studio", {}), machine("laptop", { m: p(1, 3) })],
+      inheritors: new Set([LAPTOP]),
+      inherited: null,
+      drafts: [{ id: "model:m", model: "m", isNew: false, values: {}, alias: "y" }],
+    });
+    expect(plan.central?.changes).toEqual([{ model: "m", alias: "y" }]);
+    expect(plan.targets.get(LAPTOP)?.changes).toEqual([
+      { model: "m", alias: "y" },
+      { model: "m", price: null },
+    ]);
   });
 });
 
@@ -356,8 +456,8 @@ describe("the price dialog's footer", () => {
     central,
   );
   const edited = { central: null, retrying: false, hasChanges: true, destination: "Laptop" };
-  const centralSaved = { label: "Studio", result: { status: "saved" } };
-  const centralFailed = { label: "Studio", result: { status: "failed" } };
+  const centralSaved = { label: "Studio", result: { status: "saved" } } as const;
+  const centralFailed = { label: "Studio", result: { status: "failed" } } as const;
 
   it.each<[string, AllEnvironmentsSave, Parameters<typeof usagePriceFooterText>[1], string]>([
     ["names the chosen environments", { kind: "machines" }, edited, "Changes apply to Laptop"],
