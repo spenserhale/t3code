@@ -1,0 +1,82 @@
+name: SECode macOS release
+on:
+  push:
+    tags:
+      - 'secode-v*'
+      - 'secode-signing-test-*'
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    if: github.repository == 'spenserhale/t3code'
+    runs-on: macos-26
+    environment: macos-release
+    timeout-minutes: 90
+    steps:
+      - name: Check out public tagged source
+        shell: bash
+        run: |
+          git init .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --filter=blob:none origin \
+            refs/heads/secode:refs/remotes/origin/secode "$GITHUB_SHA"
+          git sparse-checkout set --no-cone '/*' '!/.repos/'
+          git checkout --detach "$GITHUB_SHA"
+      - name: Check tagged source and release version
+        shell: bash
+        run: |
+          git merge-base --is-ancestor HEAD refs/remotes/origin/secode
+          if [[ "$GITHUB_REF_NAME" == secode-v* ]]; then
+            version="${GITHUB_REF_NAME#secode-v}"
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          else
+            version="$(jq -r .version apps/desktop/package.json)"
+          fi
+          echo "SECODE_BUILD_VERSION=$version" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --frozen-lockfile
+      - name: Build packaged Electron app
+        shell: bash
+        run: |
+          vp exec -- node scripts/build-desktop-artifact.ts --platform mac --target dir \
+            --arch arm64 --build-version "$SECODE_BUILD_VERSION" --output-dir "$RUNNER_TEMP/packaged"
+          apps=("$RUNNER_TEMP"/packaged/mac*/*.app)
+          [[ "${#apps[@]}" == 1 && -d "${apps[0]}" ]]
+          echo "SECODE_BUNDLE=${apps[0]}" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/macos-distribution
+        with:
+          payload: ${{ env.SECODE_BUNDLE }}
+          identifier: com.spenser.secode
+          output: dist/SECode-${{ env.SECODE_BUILD_VERSION }}-arm64.dmg
+          electron-signer: scripts/node_modules/@electron/osx-sign/dist/index.js
+          team-id: '5MFFMLX94Y'
+          certificate: ${{ secrets.MACOS_CERTIFICATE }}
+          certificate-password: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          apple-id: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+          notary-password: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: secode-macos
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/secode-v')
+    needs: macos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: secode-macos
+      - name: Publish verified DMG
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" ./*.dmg --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --generate-notes --title "SECode ${GITHUB_REF_NAME#secode-v}"
