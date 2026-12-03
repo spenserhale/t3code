@@ -6,6 +6,9 @@ import {
   applyUsagePriceChanges,
   centralPlanTarget,
   centralPriceChanges,
+  planUsagePriceSave,
+  usagePriceFooterText,
+  type AllEnvironmentsSave,
 } from "./usagePriceCentral";
 import { usagePriceTableChanges } from "./usagePriceTable";
 import type { UsagePriceTarget } from "./usagePriceTargets";
@@ -274,5 +277,128 @@ describe("central's base for the dialog's diff", () => {
         { model: "m", price: null },
       ]),
     );
+  });
+});
+
+describe("planning a price save", () => {
+  const p = (input: number, output: number) => ({
+    inputCostPerMillionTokens: input,
+    outputCostPerMillionTokens: output,
+  });
+  const machine = (
+    id: string,
+    prices: UsagePriceTarget["prices"],
+    aliases: UsagePriceTarget["aliases"] = {},
+  ): UsagePriceTarget => ({
+    environmentId: EnvironmentId.make(id),
+    label: id,
+    prices,
+    aliases,
+    unavailable: null,
+  });
+  const throughCentral = (value: Record<string, unknown>) =>
+    allEnvironmentsSave(
+      { source: "central", environmentId: STUDIO, state: state({ documents: defaults(value) }) },
+      central,
+    );
+  const typeInput = {
+    id: "model:m",
+    model: "m",
+    isNew: false,
+    values: { inputCostPerMillionTokens: "2" },
+  };
+  const DESK = EnvironmentId.make("desk");
+
+  it("plans central's document from every machine, then each target's own merge", () => {
+    const machines = [machine("studio", { m: p(1, 4) }), machine("desk", { m: p(1, 3) })];
+    const plan = planUsagePriceSave({
+      save: throughCentral({ usagePriceOverrides: { m: p(1, 4) }, effortSlider: ["low"] }),
+      machines,
+      targets: [machines[1]!],
+      drafts: [typeInput],
+    });
+    expect(plan.central).toMatchObject({
+      label: "Studio",
+      changes: [{ model: "m", price: p(2, 4) }],
+      error: null,
+      value: { effortSlider: ["low"], usagePriceOverrides: { m: p(2, 4) } },
+    });
+    expect([...plan.machines.keys()]).toEqual([DESK]);
+    expect(plan.machines.get(DESK)?.changes).toEqual([{ model: "m", price: p(2, 3) }]);
+    expect(plan.errors.size).toBe(0);
+    const machinesOnly = planUsagePriceSave({ save: { kind: "machines" }, machines, drafts: [] });
+    expect(machinesOnly.central).toBeNull();
+  });
+
+  it("flags a row with a machine's error before central's, and central's error stops its save", () => {
+    const plan = planUsagePriceSave({
+      save: throughCentral({}),
+      machines: [machine("a", {}, { m: "y" }), machine("b", { m: p(1, 4) })],
+      drafts: [{ ...typeInput, alias: "" }],
+    });
+    expect([...plan.errors.values()]).toEqual(["Output is required on a."]);
+    expect(plan.central?.error).toBe("Output is required on Studio defaults.");
+  });
+});
+
+describe("the price dialog's footer", () => {
+  const throughCentral = allEnvironmentsSave(
+    { source: "central", environmentId: STUDIO, state: state({}) },
+    central,
+  );
+  const unreachable = { kind: "unreachable", central } as const;
+  const unreadable = allEnvironmentsSave(
+    {
+      source: "central",
+      environmentId: STUDIO,
+      state: state({ documents: defaults({ usageModelAliases: "example" }) }),
+    },
+    central,
+  );
+  const edited = { central: null, retrying: false, hasChanges: true, destination: "Laptop" };
+  const centralSaved = { label: "Studio", result: { status: "saved" } };
+  const centralFailed = { label: "Studio", result: { status: "failed" } };
+
+  it.each<[string, AllEnvironmentsSave, Parameters<typeof usagePriceFooterText>[1], string]>([
+    ["names the chosen environments", { kind: "machines" }, edited, "Changes apply to Laptop"],
+    ["is empty without changes", { kind: "machines" }, { ...edited, hasChanges: false }, ""],
+    [
+      "names central for all environments",
+      throughCentral,
+      edited,
+      "Changes apply to all environments, as defaults on Studio",
+    ],
+    [
+      "asks for central while only a copy answers",
+      unreachable,
+      edited,
+      "Connect to Studio to change prices for all environments.",
+    ],
+    [
+      "says why central's defaults cannot be saved",
+      unreadable,
+      edited,
+      "This version cannot read some prices saved on Studio.",
+    ],
+    [
+      "offers to retry machines once central saved",
+      throughCentral,
+      { ...edited, retrying: true, central: centralSaved },
+      "Retry saves to the environments that failed.",
+    ],
+    [
+      "retries a failed central through central",
+      throughCentral,
+      { ...edited, retrying: true, central: centralFailed },
+      "Changes apply to all environments, as defaults on Studio",
+    ],
+    [
+      "asks for central once it is gone after it failed",
+      unreachable,
+      { ...edited, retrying: true, central: centralFailed },
+      "Connect to Studio to change prices for all environments.",
+    ],
+  ])("%s", (_name, save, attempt, text) => {
+    expect(usagePriceFooterText(save, attempt)).toBe(text);
   });
 });

@@ -38,8 +38,6 @@ import {
   isEmptyUsagePriceDraft,
   usageAliasCell,
   usagePriceCell,
-  usagePriceTableChanges,
-  usagePriceTableErrors,
   type UsagePriceDraft,
   type UsagePriceField,
 } from "./usagePriceTable";
@@ -48,11 +46,7 @@ import {
   type UsagePriceTarget,
   type UsagePriceWriteResult,
 } from "./usagePriceTargets";
-import {
-  allEnvironmentsSave,
-  applyUsagePriceChanges,
-  centralPriceChanges,
-} from "./usagePriceCentral";
+import { allEnvironmentsSave, planUsagePriceSave, usagePriceFooterText } from "./usagePriceCentral";
 
 const priceTargetsAtom = Atom.make((get): readonly UsagePriceTarget[] =>
   [...get(environmentPresentations.presentationsAtom)].map(([environmentId, environment]) => {
@@ -190,12 +184,10 @@ export function UsagePriceOverrides({
     ...drafts.filter((draft) => draft.isNew),
   ];
   const stagedDrafts = drafts.filter((draft) => !isEmptyUsagePriceDraft(draft));
-  const errors = usagePriceTableErrors(selected, stagedDrafts, messages);
-  if (allSave.kind === "central") {
-    const centralPlan = centralPriceChanges(allSave.target, selected, stagedDrafts, messages);
-    // A machine's error for the same row reads better, so central only adds the rows it alone rejects.
-    for (const [id, error] of centralPlan.errors) if (!errors.has(id)) errors.set(id, error);
-  }
+  const { errors } = planUsagePriceSave(
+    { save: allSave, machines: selected, drafts: stagedDrafts },
+    messages,
+  );
   // New rows still block Save, but show a price error only once a price or mapping is typed.
   const awaitingPrice = new Set<string>();
   for (const draft of stagedDrafts) {
@@ -275,26 +267,11 @@ export function UsagePriceOverrides({
         : { ...rest, alias: value },
     );
   };
-  const footerText = () => {
-    if (centralFailed && allSave.kind !== "central")
-      return gt("Connect to {central} to change prices for all environments.", {
-        central: attempt!.central!.label,
-      });
-    if (retrying && !centralFailed) return gt("Retry saves to the environments that failed.");
-    if (retrying) return hasChanges ? changesText() : "";
-    if (allSave.kind === "unreachable")
-      return gt("Connect to {central} to change prices for all environments.", {
-        central: allSave.central.label,
-      });
-    if (centralUnreadable) return allSave.kind === "central" ? allSave.target.unavailable : "";
-    return hasChanges ? changesText() : "";
-  };
-  const changesText = () =>
-    allSave.kind === "central"
-      ? gt("Changes apply to all environments, as defaults on {central}", {
-          central: allSave.central.label,
-        })
-      : gt("Changes apply to {destination}", { destination: destinationLabel });
+  const footerText = usagePriceFooterText(
+    allSave,
+    { central: attempt?.central ?? null, retrying, hasChanges, destination: destinationLabel },
+    messages,
+  );
   const save = async (retry = false) => {
     if (pending) return;
     const destinations = retry ? failedDestinations : selected;
@@ -314,11 +291,9 @@ export function UsagePriceOverrides({
           unavailable: gt("Environment removed"),
         },
     );
-    const changes = new Map(
-      targets.map((target) => [
-        target.environmentId,
-        usagePriceTableChanges(target, edits, messages),
-      ]),
+    const { central, machines: changes } = planUsagePriceSave(
+      { save: centralSave, machines: selected, targets, drafts: edits },
+      messages,
     );
     setPending(true);
     setAttempt((previous) => ({
@@ -329,36 +304,27 @@ export function UsagePriceOverrides({
         ...targets.map((target) => [target.environmentId, { status: "saving" } as const] as const),
       ]),
       central:
-        centralSave !== null
-          ? { label: centralSave.central.label, result: { status: "saving" } }
+        central !== null
+          ? { label: central.label, result: { status: "saving" } }
           : retry && previous
             ? previous.central
             : null,
     }));
-    if (centralSave !== null) {
-      const plan = centralPriceChanges(centralSave.target, selected, edits, messages);
-      const planError = centralSave.target.unavailable ?? [...plan.errors.values()][0];
+    if (central !== null) {
       const result: UsagePriceWriteResult =
-        planError !== undefined
-          ? { status: "failed", error: planError }
-          : plan.changes.length === 0
+        central.error !== null
+          ? { status: "failed", error: central.error }
+          : central.changes.length === 0
             ? { status: "saved" }
-            : await writeCentral(
-                CENTRAL_DEFAULTS_NAMESPACE,
-                applyUsagePriceChanges(centralSave.value, plan.changes),
-              );
+            : await writeCentral(CENTRAL_DEFAULTS_NAMESPACE, central.value);
       setAttempt((previous) =>
-        previous === null
-          ? null
-          : { ...previous, central: { label: centralSave.central.label, result } },
+        previous === null ? null : { ...previous, central: { label: central.label, result } },
       );
       if (result.status === "failed") {
         // Written without central's new defaults, a machine would keep the change as its own.
         const skipped = {
           status: "failed",
-          error: gt("{central} defaults did not save.", {
-            central: centralSave.central.label,
-          }),
+          error: gt("{central} defaults did not save.", { central: central.label }),
         } as const;
         setAttempt((previous) =>
           previous === null
@@ -746,7 +712,7 @@ export function UsagePriceOverrides({
           ) : null}
         </DialogPanel>
         <DialogFooter variant="bare" className="items-center sm:justify-between">
-          <span className="text-xs text-muted-foreground">{footerText()}</span>
+          <span className="text-xs text-muted-foreground">{footerText}</span>
           <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto">
             {hasChanges ? (
               <Button variant="ghost" disabled={pending} onClick={discard}>
