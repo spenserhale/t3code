@@ -11,7 +11,7 @@ permissions:
 jobs:
   macos:
     if: github.repository == 'spenserhale/t3code'
-    runs-on: macos-26
+    runs-on: macos-15
     environment: macos-release
     timeout-minutes: 90
     steps:
@@ -43,6 +43,11 @@ jobs:
         with:
           toolchain: stable
           targets: aarch64-apple-darwin
+      - name: Select Xcode 26.3
+        shell: bash
+        run: |
+          echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer xcrun --sdk macosx --show-sdk-version
       - name: Build packaged Electron app
         shell: bash
         run: |
