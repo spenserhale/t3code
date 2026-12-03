@@ -28,10 +28,10 @@ When you save model prices for **All environments**, the other machines the app 
 
 - Following machines keep using the copy they last synced.
 - **All environments** in **Usage → Model prices** asks you to connect to the central server. Prices for chosen environments can still be changed.
-- Usage page preference changes are not sent to the central server later. The next time you open the Usage page, it shows the central server's preferences again.
+- Usage page preference changes are not sent to the central server later. The next time you open the Usage page with the central server, or a machine that follows it, connected, it shows the central server's preferences again.
 
 ## Change or stop it
 
-- **Stop following** makes a machine use only its own settings.
-- **Stop being central** keeps the data on that machine, and **Make central** there brings it back. Until then, following machines fail to sync.
+- **Stop following** makes a machine use only its own settings. Values it had that matched the central server's were dropped when it followed, so they are gone too.
+- **Stop being central** keeps the data on that machine, and **Make central** there brings it back. Until then, following machines fail to sync, and that machine also stops using the central server's prices and mappings, including ones it had before they were saved there.
 - To move it, click **Stop being central** on the old central server first: **Make central** shows only while the app sees no central server. Making another machine central does not move the data. To keep it, copy the `central` folder from `<t3-home>/userdata` on the old central server to the new one before clicking **Make central**, then click **Follow** on the other machines again.
