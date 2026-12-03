@@ -70,7 +70,7 @@ elif [[ -f "$PAYLOAD" && -x "$PAYLOAD" && "$output" == *.zip ]]; then
   ditto "$PAYLOAD" "$executable"
   codesign --force --sign "$identity" --keychain "$keychain" --timestamp --options runtime --identifier "$IDENTIFIER" "$executable"
   codesign --verify --strict --test-requirement "=$requirement and identifier \"$IDENTIFIER\"" "$executable"
-  ditto -c -k --keepParent "$executable" "$archive"
+  (cd "$scratch" && /usr/bin/zip -q "$archive" "$(basename "$executable")")
 else
   fail "Use an Electron .app with .dmg output or a standalone executable with .zip output."
 fi
