@@ -24,6 +24,7 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
 import {
   centralRow,
   configureInput,
+  minuteMs,
   type CentralRow,
   type CentralRowAction,
   type CentralRowStatus,
@@ -134,7 +135,7 @@ function CentralServerEnvironment({
         label={label}
         row={row}
         running={running}
-        nowMs={Date.parse(nowMinute)}
+        nowMs={minuteMs(nowMinute)}
         onAction={(action) => void run(action)}
       />
       {linking !== null ? (
