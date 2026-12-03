@@ -39,7 +39,7 @@ type GT = ReturnType<typeof useGT>;
 /** Link opens a dialog, so it never runs. */
 type RunningKind = Exclude<CentralRowAction["kind"], "link">;
 
-/** Shown once any connected environment can take part, so official servers alone hide it. */
+/** Shown once any connected environment can take part, so servers without the capability hide it. */
 export function CentralServerSettings() {
   const searchableSetting = useSearchableSetting();
   const { environments } = useEnvironments();

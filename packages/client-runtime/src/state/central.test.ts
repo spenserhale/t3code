@@ -23,15 +23,15 @@ import { environmentConnectionAtom } from "./runtime.ts";
 
 const id = (name: string) => EnvironmentId.make(name);
 const held = (patch: Partial<CentralState>): CentralState => ({ ...EMPTY_CENTRAL_STATE, ...patch });
-const mini = { environmentId: id("mini"), label: "Mini" };
+const studio = { environmentId: id("studio"), label: "Studio" };
 
 describe("selectCentral", () => {
   it("reads central itself when it is connected", () => {
-    const central = { environmentId: id("mini"), state: held({ role: "central" }) };
+    const central = { environmentId: id("studio"), state: held({ role: "central" }) };
     const view = selectCentral([
       {
         environmentId: id("pro"),
-        state: held({ role: "follower", central: mini, lastPulledAt: "2026-12-01T10:00:00Z" }),
+        state: held({ role: "follower", central: studio, lastPulledAt: "2026-12-01T10:00:00Z" }),
       },
       central,
     ]);
@@ -39,23 +39,23 @@ describe("selectCentral", () => {
   });
 
   it("reads the freshest copy when central is away", () => {
-    const never = held({ role: "follower", central: mini });
+    const never = held({ role: "follower", central: studio });
     const early = { ...never, lastPulledAt: "2026-12-01T10:00:00Z" };
     const late = { ...never, lastPulledAt: "2026-12-01T12:00:00Z" };
     const copy = (environmentId: EnvironmentId, state: CentralState) => ({
       source: "copy" as const,
       environmentId,
       state,
-      central: mini,
+      central: studio,
       asOf: state.lastPulledAt,
     });
     assert.deepStrictEqual(
       selectCentral([
         { environmentId: id("air"), state: never },
         { environmentId: id("pro"), state: early },
-        { environmentId: id("rw"), state: late },
+        { environmentId: id("server"), state: late },
       ]),
-      copy(id("rw"), late),
+      copy(id("server"), late),
     );
     // Followed, and not pulled from yet.
     const only = selectCentral([{ environmentId: id("air"), state: never }]);
@@ -67,7 +67,7 @@ describe("selectCentral", () => {
     assert.deepStrictEqual(
       selectCentral([
         { environmentId: id("pro"), state: EMPTY_CENTRAL_STATE },
-        { environmentId: id("mini"), state: null },
+        { environmentId: id("studio"), state: null },
       ]),
       { source: "none" },
     );
@@ -76,10 +76,10 @@ describe("selectCentral", () => {
   it("skips a copy whose central answered without the role", () => {
     assert.deepStrictEqual(
       selectCentral([
-        { environmentId: id("mini"), state: held({ role: "none" }) },
+        { environmentId: id("studio"), state: held({ role: "none" }) },
         {
-          environmentId: id("torrent"),
-          state: held({ role: "follower", central: mini, lastPulledAt: "2026-12-01T10:00:00Z" }),
+          environmentId: id("desktop"),
+          state: held({ role: "follower", central: studio, lastPulledAt: "2026-12-01T10:00:00Z" }),
         },
       ]),
       { source: "none" },
@@ -87,17 +87,23 @@ describe("selectCentral", () => {
   });
 
   it("reads past a copy whose central follows another machine", () => {
-    const rw = { environmentId: id("rw"), label: "RW" };
-    const state = held({ role: "follower", central: rw, lastPulledAt: "2026-12-01T09:00:00Z" });
+    const server = { environmentId: id("server"), label: "Server" };
+    const state = held({ role: "follower", central: server, lastPulledAt: "2026-12-01T09:00:00Z" });
     assert.deepStrictEqual(
       selectCentral([
-        { environmentId: id("mini"), state },
+        { environmentId: id("studio"), state },
         {
-          environmentId: id("torrent"),
-          state: held({ role: "follower", central: mini, lastPulledAt: "2026-12-01T10:00:00Z" }),
+          environmentId: id("desktop"),
+          state: held({ role: "follower", central: studio, lastPulledAt: "2026-12-01T10:00:00Z" }),
         },
       ]),
-      { source: "copy", environmentId: id("mini"), state, central: rw, asOf: state.lastPulledAt },
+      {
+        source: "copy",
+        environmentId: id("studio"),
+        state,
+        central: server,
+        asOf: state.lastPulledAt,
+      },
     );
   });
 });
@@ -106,25 +112,25 @@ it("syncs every connected machine except central after a write", () => {
   assert.deepStrictEqual(
     syncTargets(
       [
-        { environmentId: id("mini"), state: held({ role: "central" }) },
-        { environmentId: id("pro"), state: held({ role: "follower", central: mini }) },
+        { environmentId: id("studio"), state: held({ role: "central" }) },
+        { environmentId: id("pro"), state: held({ role: "follower", central: studio }) },
         // It may follow central, and its state is still loading.
-        { environmentId: id("rw"), state: null },
+        { environmentId: id("server"), state: null },
       ],
-      id("mini"),
+      id("studio"),
     ),
-    [id("pro"), id("rw")],
+    [id("pro"), id("server")],
   );
 });
 
 describe("createCentralEnvironmentAtoms", () => {
-  const environmentId = mini.environmentId;
+  const environmentId = studio.environmentId;
   const serving = (central?: boolean) =>
     new Map([
       [environmentId, { environment: { capabilities: central === undefined ? {} : { central } } }],
     ]);
 
-  /** A client of one environment, Mini, which it is connected to. */
+  /** A client of one environment, Studio, which it is connected to. */
   const makeClient = Effect.fn("TestCentral.makeClient")(function* (
     configs: ReturnType<typeof serving>,
   ) {
@@ -153,7 +159,7 @@ describe("createCentralEnvironmentAtoms", () => {
     });
     const session = yield* SubscriptionRef.make(Option.some({ client } as unknown as RpcSession));
     const supervisor = EnvironmentSupervisor.of({
-      target: { environmentId, label: "Mini" },
+      target: { environmentId, label: "Studio" },
       state: connection,
       session,
     } as unknown as EnvironmentSupervisor["Service"]);
@@ -176,7 +182,7 @@ describe("createCentralEnvironmentAtoms", () => {
     );
     registry.mount(central.state(environmentId));
     registry.mount(central.environmentsAtom);
-    /** Waits until Mini's state, as the client sees it, is this one. */
+    /** Waits until Studio's state, as the client sees it, is this one. */
     const sees = (state: CentralState | null) =>
       AtomRegistry.toStream(registry, central.state(environmentId)).pipe(
         Stream.filter((seen) => seen === state),
@@ -253,7 +259,7 @@ describe("createCentralEnvironmentAtoms", () => {
       assert.deepStrictEqual(selectCentral(client.environments()), { source: "none" });
       assert.deepStrictEqual(syncTargets(client.environments(), id("pro")), [environmentId]);
 
-      const state = held({ role: "follower", central: mini });
+      const state = held({ role: "follower", central: studio });
       yield* subscription.answer(state);
       yield* client.sees(state);
       assert.deepStrictEqual(client.environments(), [{ environmentId, state }]);

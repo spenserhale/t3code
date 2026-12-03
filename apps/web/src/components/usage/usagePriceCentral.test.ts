@@ -11,8 +11,8 @@ import { usagePriceTableChanges } from "./usagePriceTable";
 import type { UsagePriceTarget } from "./usagePriceTargets";
 
 const price = { inputCostPerMillionTokens: 2, outputCostPerMillionTokens: 8 };
-const MINI = EnvironmentId.make("mini");
-const central = { environmentId: MINI, label: "LinkMini" };
+const STUDIO = EnvironmentId.make("studio");
+const central = { environmentId: STUDIO, label: "Studio" };
 const state = (overrides: Partial<CentralState>): CentralState => ({
   role: "central",
   central: null,
@@ -49,7 +49,7 @@ describe("saving to All environments", () => {
     };
     const view = {
       source: "central",
-      environmentId: MINI,
+      environmentId: STUDIO,
       state: state({ documents: defaults(value) }),
     } as const;
     expect(allEnvironmentsSave(view, central)).toEqual({
@@ -57,8 +57,8 @@ describe("saving to All environments", () => {
       central,
       value,
       target: {
-        environmentId: MINI,
-        label: "LinkMini defaults",
+        environmentId: STUDIO,
+        label: "Studio defaults",
         prices: { example: price },
         aliases: { preview: "example" },
         unavailable: null,
@@ -76,7 +76,7 @@ describe("saving to All environments", () => {
   ])("refuses to save over %s", (_name, value) => {
     const view = {
       source: "central",
-      environmentId: MINI,
+      environmentId: STUDIO,
       state: state({ documents: defaults(value) }),
     } as const;
     const save = allEnvironmentsSave(view, central);
@@ -85,7 +85,7 @@ describe("saving to All environments", () => {
   });
 
   it("reads a central server without defaults as empty", () => {
-    const view = { source: "central", environmentId: MINI, state: state({}) } as const;
+    const view = { source: "central", environmentId: STUDIO, state: state({}) } as const;
     expect(allEnvironmentsSave(view, central)).toMatchObject({
       kind: "central",
       value: {},
@@ -144,7 +144,7 @@ describe("central's base for the dialog's diff", () => {
   });
 
   it("starts from the price every machine shows, so editing one field keeps the others", () => {
-    const base = centralPlanTarget(target("mini", {}), [
+    const base = centralPlanTarget(target("studio", {}), [
       target("a", { m: p(1, 4) }),
       target("b", { m: p(1, 4) }),
     ]);
@@ -162,7 +162,7 @@ describe("central's base for the dialog's diff", () => {
   });
 
   it("takes the machines' shared price over central's own", () => {
-    const base = centralPlanTarget(target("mini", { m: p(1, 4) }), [
+    const base = centralPlanTarget(target("studio", { m: p(1, 4) }), [
       target("a", { m: p(1, 8) }),
       target("b", { m: p(1, 8) }),
     ]);
@@ -171,18 +171,18 @@ describe("central's base for the dialog's diff", () => {
 
   it("keeps central's own entry when the machines disagree", () => {
     const machines = [target("a", { m: p(1, 4) }), target("b", { m: p(1, 8) })];
-    expect(centralPlanTarget(target("mini", { m: p(1, 4) }), machines).prices).toEqual({
+    expect(centralPlanTarget(target("studio", { m: p(1, 4) }), machines).prices).toEqual({
       m: p(1, 4),
     });
   });
 
   it("leaves a disputed model out when central lacks it", () => {
     const machines = [target("a", { m: p(1, 4) }), target("b", { m: p(1, 8) })];
-    expect(centralPlanTarget(target("mini", {}), machines).prices).toEqual({});
+    expect(centralPlanTarget(target("studio", {}), machines).prices).toEqual({});
   });
 
   it("takes a mapping every machine shares in place of central's price", () => {
-    const base = centralPlanTarget(target("mini", { m: p(1, 4) }), [
+    const base = centralPlanTarget(target("studio", { m: p(1, 4) }), [
       target("a", {}, { m: "y" }),
       target("b", {}, { m: "y" }),
     ]);
@@ -191,7 +191,7 @@ describe("central's base for the dialog's diff", () => {
   });
 
   it("ignores a machine that has not loaded its prices", () => {
-    const central = target("mini", { m: p(1, 4) });
+    const central = target("studio", { m: p(1, 4) });
     const base = centralPlanTarget(central, [
       target("a", { m: p(1, 8) }),
       { ...target("b", {}), prices: null },
@@ -215,7 +215,7 @@ describe("central's base for the dialog's diff", () => {
 
   it("decides each field on its own, so a differing cache rate keeps the shared rates", () => {
     const machines = [target("a", { m: cached(1, 4, 0.1) }), target("b", { m: cached(1, 4, 0.2) })];
-    const base = centralPlanTarget(target("mini", {}), machines);
+    const base = centralPlanTarget(target("studio", {}), machines);
     expect(base.prices).toEqual({ m: p(1, 4) });
     const plan = usagePriceTableChanges(base, [typeInput()]);
     expect(plan.errors.size).toBe(0);
@@ -224,23 +224,23 @@ describe("central's base for the dialog's diff", () => {
 
   it("shows the shared output rather than central's own", () => {
     const machines = [target("a", { m: cached(1, 4, 0.1) }), target("b", { m: cached(1, 4, 0.2) })];
-    expect(centralPlanTarget(target("mini", { m: p(1, 9) }), machines).prices).toEqual({
+    expect(centralPlanTarget(target("studio", { m: p(1, 9) }), machines).prices).toEqual({
       m: p(1, 4),
     });
   });
 
   it("drops the price when a machine maps the model while the others price it", () => {
     const machines = [target("a", {}, { m: "y" }), target("b", { m: p(1, 4) })];
-    const base = centralPlanTarget({ ...target("mini", {}), label: "LinkMini defaults" }, machines);
+    const base = centralPlanTarget({ ...target("studio", {}), label: "Studio defaults" }, machines);
     expect(base.aliases).toEqual({});
     expect(base.prices).toEqual({});
     const plan = usagePriceTableChanges(base, [typeInput("model:m", { alias: "" })]);
-    expect([...plan.errors.values()]).toEqual(["Output is required on LinkMini defaults."]);
+    expect([...plan.errors.values()]).toEqual(["Output is required on Studio defaults."]);
   });
 
   it("reads a model named like an object member only from own keys", () => {
     const machines = [target("a", { constructor: p(1, 4) }), target("b", {})];
-    expect(() => centralPlanTarget(target("mini", {}), machines)).not.toThrow();
+    expect(() => centralPlanTarget(target("studio", {}), machines)).not.toThrow();
   });
 
   it("fills the shared input into a draft that sets only the disputed output", () => {
@@ -251,14 +251,14 @@ describe("central's base for the dialog's diff", () => {
       isNew: false,
       values: { outputCostPerMillionTokens: "6" },
     };
-    const plan = centralPriceChanges(target("mini", {}), machines, [draft]);
+    const plan = centralPriceChanges(target("studio", {}), machines, [draft]);
     expect(plan.errors.size).toBe(0);
     expect(plan.changes).toEqual([{ model: "m", price: p(1, 6) }]);
   });
 
   it("fills the shared output into a draft that sets only the disputed input", () => {
     const machines = [target("a", { m: p(1, 4) }), target("b", { m: p(3, 4) })];
-    const plan = centralPriceChanges(target("mini", {}), machines, [typeInput()]);
+    const plan = centralPriceChanges(target("studio", {}), machines, [typeInput()]);
     expect(plan.errors.size).toBe(0);
     expect(plan.changes).toEqual([{ model: "m", price: p(2, 4) }]);
   });
@@ -266,7 +266,7 @@ describe("central's base for the dialog's diff", () => {
   it("fills no price into a draft that only sets a mapping", () => {
     const machines = [target("a", { m: p(1, 4) }), target("b", { m: p(1, 4) })];
     const draft = { id: "model:m", model: "m", isNew: false, values: {}, alias: "y" };
-    const plan = centralPriceChanges(target("mini", {}), machines, [draft]);
+    const plan = centralPriceChanges(target("studio", {}), machines, [draft]);
     expect(plan.errors.size).toBe(0);
     expect(plan.changes).toEqual(
       expect.arrayContaining([

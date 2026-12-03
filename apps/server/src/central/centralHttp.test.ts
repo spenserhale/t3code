@@ -24,7 +24,7 @@ import * as CentralHttp from "./centralHttp.ts";
 import * as CentralStore from "./CentralStore.ts";
 
 const laptop = descriptorOf("environment-laptop", "Laptop");
-const mini = descriptorOf("environment-mini", "Mini", { central: true });
+const studio = descriptorOf("environment-studio", "Studio", { central: true });
 const document = (revision: number) => ({
   revision,
   updatedAt: "2026-12-01T00:00:00.000Z",
@@ -36,16 +36,16 @@ const central: CentralState = {
   documents: { plans: document(3), defaults: document(1) },
 };
 
-/** Mini, answering with what its store holds, and a laptop linked to it read-only. */
+/** Studio, answering with what its store holds, and a laptop linked to it read-only. */
 const makePair = Effect.gen(function* () {
   const state = yield* Ref.make(central);
-  const b = yield* servePeer(mini, Layer.empty, CentralHttp.layer).pipe(
+  const b = yield* servePeer(studio, Layer.empty, CentralHttp.layer).pipe(
     Effect.provide(Layer.mock(CentralStore.CentralStore)({ state: Ref.get(state) })),
   );
   const a = yield* layerLinkingEnvironment(laptop).pipe(Layer.build);
   const links = Context.get(a, PeerLinks.PeerLinks);
   const link = yield* linkTo(links, b, "read-only");
-  const { token } = yield* links.resolve(mini.environmentId);
+  const { token } = yield* links.resolve(studio.environmentId);
   const http = yield* HttpClient.HttpClient;
   const bearer = { authorization: `Bearer ${token}` };
   const get = (query = "", headers: Record<string, string> = bearer) =>
