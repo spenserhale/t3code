@@ -7,7 +7,7 @@ import { page } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
 import { CentralServerRow } from "./CentralServerSettings";
 
-const central = { environmentId: EnvironmentId.make("mini"), label: "LinkMini" };
+const central = { environmentId: EnvironmentId.make("studio"), label: "Studio" };
 const now = Date.parse("2026-12-02T10:00:00.000Z");
 
 describe("CentralServerRow", () => {
@@ -15,7 +15,7 @@ describe("CentralServerRow", () => {
     const onAction = vi.fn();
     await using _screen = await render(
       <CentralServerRow
-        label="Torrent"
+        label="Desktop"
         nowMs={now}
         running={null}
         onAction={onAction}
@@ -24,15 +24,15 @@ describe("CentralServerRow", () => {
             kind: "follower",
             central,
             lastPulledAt: "2026-12-02T09:55:00.000Z",
-            lastError: "LinkMini is not a central server.",
+            lastError: "Studio is not a central server.",
           },
           actions: [{ kind: "sync-now" }, { kind: "link", central }, { kind: "stop-following" }],
           linksOff: false,
         }}
       />,
     );
-    await expect.element(page.getByText("Follows LinkMini · synced 5m ago")).toBeVisible();
-    await expect.element(page.getByText("LinkMini is not a central server.")).toBeVisible();
+    await expect.element(page.getByText("Follows Studio · synced 5m ago")).toBeVisible();
+    await expect.element(page.getByText("Studio is not a central server.")).toBeVisible();
     await page.getByRole("button", { name: "Link again" }).click();
     expect(onAction).toHaveBeenLastCalledWith({ kind: "link", central });
     await page.getByRole("button", { name: "Sync now" }).click();
@@ -42,7 +42,7 @@ describe("CentralServerRow", () => {
   it("names the central server a machine can follow or link to", async () => {
     await using _screen = await render(
       <CentralServerRow
-        label="RW"
+        label="Server"
         nowMs={now}
         running={null}
         onAction={() => {}}
@@ -50,13 +50,13 @@ describe("CentralServerRow", () => {
       />,
     );
     await expect.element(page.getByText("Not following a central server")).toBeVisible();
-    await expect.element(page.getByRole("button", { name: "Link to LinkMini" })).toBeEnabled();
+    await expect.element(page.getByRole("button", { name: "Link to Studio" })).toBeEnabled();
   });
 
   it("shows the running action's progress and holds the row", async () => {
     await using _screen = await render(
       <CentralServerRow
-        label="Torrent"
+        label="Desktop"
         nowMs={now}
         running="sync-now"
         onAction={() => {}}
@@ -74,7 +74,7 @@ describe("CentralServerRow", () => {
   it("holds the actions while one runs, and says when Linked environments is off", async () => {
     await using _screen = await render(
       <CentralServerRow
-        label="LinkMini"
+        label="Studio"
         nowMs={now}
         running="stop-central"
         onAction={() => {}}

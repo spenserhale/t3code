@@ -54,14 +54,14 @@ it.effect("routes each action to the store or the sync, and answers with the sta
       );
       yield* handlers[CENTRAL_WS_METHODS.configure]({
         action: "follow",
-        environmentId: EnvironmentId.make("environment-mini"),
+        environmentId: EnvironmentId.make("environment-studio"),
       });
       yield* handlers[CENTRAL_WS_METHODS.configure]({ action: "stop" });
       yield* handlers[CENTRAL_WS_METHODS.syncNow]({});
     }).pipe(Effect.provide(layer));
     assert.deepStrictEqual(yield* Ref.get(calls), [
       "become",
-      "follow environment-mini",
+      "follow environment-studio",
       "stop",
       "sync",
     ]);

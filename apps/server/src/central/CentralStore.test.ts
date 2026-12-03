@@ -20,8 +20,8 @@ import * as CentralStore from "./CentralStore.ts";
 const layer = ServerConfig.layerTest(process.cwd(), { prefix: "t3-central-store-" }).pipe(
   Layer.provideMerge(NodeServices.layer),
 );
-const mini = { environmentId: EnvironmentId.make("environment-mini"), label: "Mini" };
-const rw = { environmentId: EnvironmentId.make("environment-rw"), label: "RW" };
+const studio = { environmentId: EnvironmentId.make("environment-studio"), label: "Studio" };
+const server = { environmentId: EnvironmentId.make("environment-server"), label: "Server" };
 const doc = (revision: number, value: Record<string, unknown> = {}) => ({
   revision,
   updatedAt: "2026-12-01T00:00:00.000Z",
@@ -92,22 +92,22 @@ it.effect("refuses a value over the size limit and a namespace over the count li
 it.effect("keeps a pulled copy, its defaults, and the last error", () =>
   Effect.gen(function* () {
     const store = yield* CentralStore.make;
-    yield* store.follow(mini);
-    yield* store.recordPull(mini.environmentId, {
+    yield* store.follow(studio);
+    yield* store.recordPull(studio.environmentId, {
       defaults: doc(4, { usageModelAliases: { x: "y" } }),
       plans: doc(1),
     });
     assert.deepStrictEqual(yield* store.defaults, { usageModelAliases: { x: "y" } });
 
-    yield* store.recordPullFailure(mini.environmentId, "Mini did not answer.");
+    yield* store.recordPullFailure(studio.environmentId, "Studio did not answer.");
     const restarted = yield* CentralStore.make;
     const state = yield* restarted.state;
     assert.strictEqual(state.role, "follower");
-    assert.deepStrictEqual(state.central, mini);
-    assert.strictEqual(state.lastError, "Mini did not answer.");
+    assert.deepStrictEqual(state.central, studio);
+    assert.strictEqual(state.lastError, "Studio did not answer.");
     assert.strictEqual(state.documents.plans?.revision, 1);
     // A pull brings only what changed, so it adds to what is held.
-    yield* restarted.recordPull(mini.environmentId, { plans: doc(2) });
+    yield* restarted.recordPull(studio.environmentId, { plans: doc(2) });
     const after = yield* restarted.state;
     assert.strictEqual(after.lastError, null);
     assert.strictEqual(after.documents.plans?.revision, 2);
@@ -118,12 +118,12 @@ it.effect("keeps a pulled copy, its defaults, and the last error", () =>
 it.effect("refuses a pull over central's own limits and keeps the copy it held", () =>
   Effect.gen(function* () {
     const store = yield* CentralStore.make;
-    yield* store.follow(mini);
-    yield* store.recordPull(mini.environmentId, { plans: doc(1, { kept: true }) });
+    yield* store.follow(studio);
+    yield* store.recordPull(studio.environmentId, { plans: doc(1, { kept: true }) });
     const held = yield* store.state;
     const refusal = (documents: Record<string, ReturnType<typeof doc>>) =>
       Effect.map(
-        Effect.flip(store.recordPull(mini.environmentId, documents)),
+        Effect.flip(store.recordPull(studio.environmentId, documents)),
         ({ reason }) => reason,
       );
 
@@ -146,13 +146,13 @@ it.effect("says why a pull failed even when it cannot save that", () =>
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const store = yield* CentralStore.make;
-    yield* store.follow(mini);
+    yield* store.follow(studio);
     // A folder where the cache file was makes the save fail, as a full disk would.
     const cacheFile = path.join(stateDir, "central-cache.json");
     yield* fs.remove(cacheFile);
     yield* fs.makeDirectory(cacheFile);
-    yield* Effect.exit(store.recordPullFailure(mini.environmentId, "Mini did not answer."));
-    assert.strictEqual((yield* store.state).lastError, "Mini did not answer.");
+    yield* Effect.exit(store.recordPullFailure(studio.environmentId, "Studio did not answer."));
+    assert.strictEqual((yield* store.state).lastError, "Studio did not answer.");
   }).pipe(Effect.provide(layer)),
 );
 
@@ -164,7 +164,7 @@ it.effect("keeps following when it cannot read one document of its copy", () =>
     yield* fs.writeFileString(
       path.join(stateDir, "central-cache.json"),
       JSON.stringify({
-        central: mini,
+        central: studio,
         lastPulledAt: null,
         lastError: null,
         documents: { plans: doc(1), broken: { revision: "one" }, "../elsewhere": doc(1) },
@@ -173,7 +173,7 @@ it.effect("keeps following when it cannot read one document of its copy", () =>
     assert.deepStrictEqual(yield* (yield* CentralStore.make).state, {
       ...EMPTY_CENTRAL_STATE,
       role: "follower",
-      central: mini,
+      central: studio,
       documents: { plans: doc(1) },
     });
   }).pipe(Effect.provide(layer)),
@@ -182,14 +182,14 @@ it.effect("keeps following when it cannot read one document of its copy", () =>
 it.effect("forgets the old central's copy when it follows another machine", () =>
   Effect.gen(function* () {
     const store = yield* CentralStore.make;
-    yield* store.follow(mini);
-    yield* store.recordPull(mini.environmentId, { plans: doc(3) });
-    yield* store.follow(rw);
+    yield* store.follow(studio);
+    yield* store.recordPull(studio.environmentId, { plans: doc(3) });
+    yield* store.follow(server);
     assert.deepStrictEqual((yield* store.state).documents, {});
 
     // A pull from the old central can end after the new one was chosen.
-    yield* store.recordPull(mini.environmentId, { plans: doc(4) });
-    yield* store.recordPullFailure(mini.environmentId, "Mini did not answer.");
+    yield* store.recordPull(studio.environmentId, { plans: doc(4) });
+    yield* store.recordPullFailure(studio.environmentId, "Studio did not answer.");
     const state = yield* store.state;
     assert.deepStrictEqual(state.documents, {});
     assert.isNull(state.lastPulledAt);
@@ -207,7 +207,7 @@ it.effect("stays central across a restart when it cannot save the machine to fol
     yield* store.becomeCentral;
     // A folder where the cache file goes makes the save fail, as a full disk would.
     yield* fs.makeDirectory(path.join(stateDir, "central-cache.json"));
-    assert.strictEqual((yield* Effect.flip(store.follow(mini))).reason, "storage");
+    assert.strictEqual((yield* Effect.flip(store.follow(studio))).reason, "storage");
     const restarted = yield* CentralStore.make;
     assert.strictEqual((yield* restarted.state).role, "central");
   }).pipe(Effect.provide(layer)),
@@ -222,7 +222,7 @@ it.effect("holds what its files hold through every change of role", () =>
       assert.deepStrictEqual(yield* (yield* CentralStore.make).state, state);
       return state;
     });
-    const follower = { ...EMPTY_CENTRAL_STATE, role: "follower" as const, central: mini };
+    const follower = { ...EMPTY_CENTRAL_STATE, role: "follower" as const, central: studio };
     const central = { ...EMPTY_CENTRAL_STATE, role: "central" as const };
 
     yield* store.becomeCentral;
@@ -232,8 +232,8 @@ it.effect("holds what its files hold through every change of role", () =>
     assert.deepStrictEqual(yield* held, EMPTY_CENTRAL_STATE);
 
     const copy = { plans: doc(3), usagePage: doc(1) };
-    yield* store.follow(mini);
-    yield* store.recordPull(mini.environmentId, copy);
+    yield* store.follow(studio);
+    yield* store.recordPull(studio.environmentId, copy);
     assert.deepStrictEqual(yield* held, {
       ...follower,
       lastPulledAt: "1970-01-01T00:00:00.000Z",
@@ -246,7 +246,7 @@ it.effect("holds what its files hold through every change of role", () =>
     // A machine that followed it before knows the revision it gave out then.
     assert.isAbove((yield* store.write("plans", { own: false })).revision, own.revision);
 
-    yield* store.follow(mini);
+    yield* store.follow(studio);
     assert.deepStrictEqual(yield* held, follower);
     yield* store.stop;
     assert.deepStrictEqual(yield* held, EMPTY_CENTRAL_STATE);
@@ -259,7 +259,7 @@ it.effect("holds what its files hold when its old copy cannot be removed", () =>
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const store = yield* CentralStore.make;
-    yield* store.follow(mini);
+    yield* store.follow(studio);
     // A folder where the cache file was makes removing it fail.
     const cacheFile = path.join(stateDir, "central-cache.json");
     yield* fs.remove(cacheFile);
