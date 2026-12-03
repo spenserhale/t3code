@@ -29,7 +29,7 @@ vi.mock(import("~/state/presentation"), async (original) => {
       ...actual.environmentPresentations,
       presentationsAtom: Atom.make(
         new Map([
-          ["central-box", presentation("LinkMini")],
+          ["central-box", presentation("Studio")],
           ["laptop", presentation("Laptop")],
         ]),
       ) as never,
@@ -105,11 +105,11 @@ const centralView = {
 const copyView = {
   source: "copy",
   environmentId: "laptop",
-  central: { environmentId: "central-box", label: "LinkMini" },
+  central: { environmentId: "central-box", label: "Studio" },
   state: {
     ...emptyState,
     role: "follower",
-    central: { environmentId: "central-box", label: "LinkMini" },
+    central: { environmentId: "central-box", label: "Studio" },
     documents: {},
   },
   asOf: null,
@@ -168,7 +168,7 @@ describe("UsagePriceOverrides with a central server", () => {
     await using _screen = await renderPrices();
     await editInputPrice();
     await expect
-      .element(page.getByText("Changes apply to all environments, as defaults on LinkMini"))
+      .element(page.getByText("Changes apply to all environments, as defaults on Studio"))
       .toBeVisible();
     await page.getByRole("button", { name: "Save changes" }).click();
 
@@ -185,7 +185,7 @@ describe("UsagePriceOverrides with a central server", () => {
     expect(holder.writeCentral.mock.invocationCallOrder[0]).toBeLessThan(
       holder.updateSettings.mock.invocationCallOrder[0]!,
     );
-    await expect.element(page.getByText("LinkMini defaults", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("Studio defaults", { exact: true })).toBeVisible();
   });
 
   it("asks for central while only a copy of it is reachable", async () => {
@@ -193,7 +193,7 @@ describe("UsagePriceOverrides with a central server", () => {
     await using _screen = await renderPrices();
     await editInputPrice();
     await expect
-      .element(page.getByText("Connect to LinkMini to change prices for all environments."))
+      .element(page.getByText("Connect to Studio to change prices for all environments."))
       .toBeVisible();
     await expect.element(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });
@@ -206,7 +206,7 @@ describe("UsagePriceOverrides with a central server", () => {
 
     await expect.element(page.getByText("Not saved · Too large")).toBeVisible();
     await expect
-      .element(page.getByText("Not saved · LinkMini defaults did not save.").first())
+      .element(page.getByText("Not saved · Studio defaults did not save.").first())
       .toBeVisible();
     expect(holder.updateSettings).not.toHaveBeenCalled();
     await expect.element(page.getByRole("button", { name: "Retry failed saves" })).toBeEnabled();
@@ -286,7 +286,7 @@ describe("UsagePriceOverrides with a central server", () => {
     await using _screen = await renderPrices();
     await editInputPrice();
     await expect
-      .element(page.getByText("This version cannot read some prices saved on LinkMini."))
+      .element(page.getByText("This version cannot read some prices saved on Studio."))
       .toBeVisible();
     await expect.element(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });
@@ -332,7 +332,7 @@ describe("UsagePriceOverrides with a central server", () => {
 
     await expect.element(page.getByRole("button", { name: "Retry failed saves" })).toBeDisabled();
     await expect
-      .element(page.getByText("Connect to LinkMini to change prices for all environments."))
+      .element(page.getByText("Connect to Studio to change prices for all environments."))
       .toBeVisible();
     expect(holder.updateSettings).not.toHaveBeenCalled();
   });
@@ -372,7 +372,7 @@ describe("UsagePriceOverrides with a central server", () => {
     });
     await using _screen = await renderPrices();
     await editInputPrice();
-    await expect.element(page.getByText("Output is required on LinkMini defaults.")).toBeVisible();
+    await expect.element(page.getByText("Output is required on Studio defaults.")).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });
 });

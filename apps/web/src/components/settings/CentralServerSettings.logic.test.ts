@@ -8,9 +8,9 @@ import {
   type CentralRowInput,
 } from "./CentralServerSettings.logic";
 
-const MINI = EnvironmentId.make("mini");
-const TORRENT = EnvironmentId.make("torrent");
-const central = { environmentId: MINI, label: "LinkMini" };
+const STUDIO = EnvironmentId.make("studio");
+const DESKTOP = EnvironmentId.make("desktop");
+const central = { environmentId: STUDIO, label: "Studio" };
 const state = (overrides: Partial<CentralState> = {}): CentralState => ({
   role: "none",
   central: null,
@@ -20,12 +20,12 @@ const state = (overrides: Partial<CentralState> = {}): CentralState => ({
   ...overrides,
 });
 const input = (overrides: Partial<CentralRowInput> = {}): CentralRowInput => ({
-  environmentId: TORRENT,
+  environmentId: DESKTOP,
   connected: true,
   supported: true,
   state: state(),
   linksOn: true,
-  linkedTo: new Set([MINI]),
+  linkedTo: new Set([STUDIO]),
   canWrite: true,
   canLink: true,
   ...overrides,
@@ -64,7 +64,7 @@ describe("central server rows", () => {
   });
 
   it("offers Make central when the central it would join is this machine", () => {
-    expect(centralRow(input({ environmentId: MINI }), central).actions).toEqual([
+    expect(centralRow(input({ environmentId: STUDIO }), central).actions).toEqual([
       { kind: "become-central" },
     ]);
   });
@@ -93,7 +93,7 @@ describe("central server rows", () => {
     const follower = state({
       role: "follower",
       central,
-      lastError: "This machine is no longer linked to LinkMini.",
+      lastError: "This machine is no longer linked to Studio.",
     });
     expect(centralRow(input({ state: follower }), central).actions).toEqual([
       { kind: "sync-now" },
@@ -111,8 +111,12 @@ describe("central server rows", () => {
   });
 
   it("offers a follower of an earlier central the current one", () => {
-    const earlier = { environmentId: EnvironmentId.make("rw"), label: "RW" };
-    const follower = state({ role: "follower", central: earlier, lastError: "RW is not central." });
+    const earlier = { environmentId: EnvironmentId.make("server"), label: "Server" };
+    const follower = state({
+      role: "follower",
+      central: earlier,
+      lastError: "Server is not central.",
+    });
     expect(centralRow(input({ state: follower }), central).actions).toEqual([
       { kind: "sync-now" },
       { kind: "follow", central },
@@ -129,12 +133,12 @@ describe("central server rows", () => {
   });
 
   it("does not offer a follower a link to itself", () => {
-    const rw = { environmentId: EnvironmentId.make("rw"), label: "RW" };
-    const follower = state({ role: "follower", central: rw });
+    const server = { environmentId: EnvironmentId.make("server"), label: "Server" };
+    const follower = state({ role: "follower", central: server });
     expect(
-      centralRow(input({ environmentId: TORRENT, state: follower }), {
-        environmentId: TORRENT,
-        label: "Torrent",
+      centralRow(input({ environmentId: DESKTOP, state: follower }), {
+        environmentId: DESKTOP,
+        label: "Desktop",
       }).actions,
     ).toEqual([{ kind: "sync-now" }, { kind: "stop-following" }]);
   });
@@ -142,7 +146,7 @@ describe("central server rows", () => {
   it("names the central as this app does, not as the link does", () => {
     const follower = state({
       role: "follower",
-      central: { environmentId: MINI, label: "Spensers-Mac-mini" },
+      central: { environmentId: STUDIO, label: "studio.local" },
     });
     expect(centralRow(input({ state: follower }), central).status).toMatchObject({
       kind: "follower",
@@ -178,7 +182,7 @@ describe("central server rows", () => {
   });
 
   it("offers a follower to link to a central it has no link to", () => {
-    const earlier = { environmentId: EnvironmentId.make("rw"), label: "RW" };
+    const earlier = { environmentId: EnvironmentId.make("server"), label: "Server" };
     const follower = state({ role: "follower", central: earlier });
     expect(centralRow(input({ state: follower, linkedTo: new Set() }), central).actions).toEqual([
       { kind: "sync-now" },
@@ -193,7 +197,7 @@ describe("configureInput", () => {
     expect(configureInput({ kind: "become-central" })).toEqual({ action: "become-central" });
     expect(configureInput({ kind: "follow", central })).toEqual({
       action: "follow",
-      environmentId: MINI,
+      environmentId: STUDIO,
     });
     expect(configureInput({ kind: "stop-central" })).toEqual({ action: "stop" });
     expect(configureInput({ kind: "stop-following" })).toEqual({ action: "stop" });
