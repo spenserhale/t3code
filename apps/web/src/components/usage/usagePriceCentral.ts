@@ -12,7 +12,11 @@ import { msg } from "gt-react";
 import { m, type MessageResolver } from "~/i18n/messages";
 
 import { parseUsagePriceForm, USAGE_PRICE_FIELDS, usagePriceForm } from "./usagePriceForm";
-import { usagePriceTableChanges, type UsagePriceDraft } from "./usagePriceTable";
+import {
+  usagePriceTableChanges,
+  usagePriceTableErrors,
+  type UsagePriceDraft,
+} from "./usagePriceTable";
 import type { UsagePriceChange, UsagePriceTarget } from "./usagePriceTargets";
 
 const decodeDefaults = Schema.decodeUnknownOption(CentralDefaults);
@@ -156,6 +160,91 @@ export function centralPriceChanges(
 
 function own<T>(record: Readonly<Record<string, T>> | null, key: string): T | undefined {
   return record !== null && Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+/**
+ * What one save writes: central's defaults when it goes through central, then each target with
+ * the drafts merged into its own value. `errors` holds each row's error to show before Save.
+ */
+export function planUsagePriceSave(
+  input: {
+    /** Only a `central` save writes central's defaults. */
+    readonly save: AllEnvironmentsSave | null;
+    /** The machines in the dialog, which central's base starts from. */
+    readonly machines: readonly UsagePriceTarget[];
+    /** The machines this save writes, when not all of `machines`. */
+    readonly targets?: readonly UsagePriceTarget[];
+    readonly drafts: readonly UsagePriceDraft[];
+  },
+  resolve: MessageResolver = m,
+) {
+  const { save, machines, targets = machines, drafts } = input;
+  const central = save?.kind === "central" ? planCentral(save, machines, drafts, resolve) : null;
+  const errors = usagePriceTableErrors(targets, drafts, resolve);
+  // A machine's error for the same row reads better, so central only adds the rows it alone rejects.
+  for (const [id, error] of central?.errors ?? []) if (!errors.has(id)) errors.set(id, error);
+  return {
+    central,
+    machines: new Map(
+      targets.map((target) => [
+        target.environmentId,
+        usagePriceTableChanges(target, drafts, resolve),
+      ]),
+    ),
+    errors,
+  };
+}
+
+function planCentral(
+  save: Extract<AllEnvironmentsSave, { readonly kind: "central" }>,
+  machines: readonly UsagePriceTarget[],
+  drafts: readonly UsagePriceDraft[],
+  resolve: MessageResolver,
+) {
+  const { changes, errors } = centralPriceChanges(save.target, machines, drafts, resolve);
+  return {
+    label: save.central.label,
+    changes,
+    errors,
+    error: save.target.unavailable ?? [...errors.values()][0] ?? null,
+    value: applyUsagePriceChanges(save.value, changes),
+  };
+}
+
+/** The footer's note on where Save writes, or on what it waits for. */
+export function usagePriceFooterText(
+  save: AllEnvironmentsSave,
+  state: {
+    /** The last attempt's save of central's defaults, when it made one. */
+    readonly central: {
+      readonly label: string;
+      readonly result: { readonly status: string };
+    } | null;
+    readonly retrying: boolean;
+    readonly hasChanges: boolean;
+    /** Where a save that skips central applies. */
+    readonly destination: string;
+  },
+  resolve: MessageResolver = m,
+) {
+  const connect = (central: string) =>
+    resolve(msg("Connect to {central} to change prices for all environments.", { central }));
+  const changes = () =>
+    !state.hasChanges
+      ? ""
+      : save.kind === "central"
+        ? resolve(
+            msg("Changes apply to all environments, as defaults on {central}", {
+              central: save.central.label,
+            }),
+          )
+        : resolve(msg("Changes apply to {destination}", { destination: state.destination }));
+  if (state.central?.result.status === "failed")
+    return save.kind === "central" ? changes() : connect(state.central.label);
+  if (state.retrying) return resolve(msg("Retry saves to the environments that failed."));
+  if (save.kind === "unreachable") return connect(save.central.label);
+  if (save.kind === "central" && save.target.unavailable !== null) return save.target.unavailable;
+  return changes();
 }
 
 /**
