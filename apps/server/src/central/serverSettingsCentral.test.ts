@@ -181,21 +181,21 @@ it.effect("pushes nothing for the defaults it started with", () =>
 
 it.effect("pushes nothing for a pull that changes no default, or that fails", () =>
   Effect.gen(function* () {
-    const mini = { environmentId: EnvironmentId.make("environment-mini"), label: "Mini" };
+    const studio = { environmentId: EnvironmentId.make("environment-studio"), label: "Studio" };
     const store = yield* CentralStore.CentralStore;
     const settings = yield* ServerSettingsModule.ServerSettingsService;
     const pull = (namespace: string, value: Record<string, unknown>) =>
-      store.recordPull(mini.environmentId, {
+      store.recordPull(studio.environmentId, {
         [namespace]: { revision: 1, updatedAt: "2026-12-01T00:00:00.000Z", value },
       });
-    yield* store.follow(mini);
+    yield* store.follow(studio);
     yield* settings.start;
     const pushed = yield* pushes;
     yield* pull("defaults", { usageModelAliases: { x: "y" } });
     assert.deepStrictEqual((yield* Queue.take(pushed)).usageModelAliases, { x: "y" });
 
     yield* pull("plans", { a: 1 });
-    yield* store.recordPullFailure(mini.environmentId, "Mini did not answer.");
+    yield* store.recordPullFailure(studio.environmentId, "Studio did not answer.");
     // A push for either would come while this pull is still being saved.
     yield* pull("defaults", { usageModelAliases: { x: "z" } });
     assert.deepStrictEqual((yield* Queue.take(pushed)).usageModelAliases, { x: "z" });

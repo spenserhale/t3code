@@ -39,9 +39,9 @@ import * as CentralStore from "./CentralStore.ts";
 import * as CentralSync from "./CentralSync.ts";
 
 const laptop = descriptorOf("environment-laptop", "Laptop");
-const mini = descriptorOf("environment-mini", "Mini", { central: true });
-const miniRef = { environmentId: mini.environmentId, label: "Mini" };
-const rwRef = { environmentId: EnvironmentId.make("environment-rw"), label: "RW" };
+const studio = descriptorOf("environment-studio", "Studio", { central: true });
+const studioRef = { environmentId: studio.environmentId, label: "Studio" };
+const serverRef = { environmentId: EnvironmentId.make("environment-server"), label: "Server" };
 const document = (revision: number) => ({
   revision,
   updatedAt: "2026-12-01T00:00:00.000Z",
@@ -57,18 +57,18 @@ const makeStore = CentralStore.layer.pipe(
   Effect.map((context) => Context.get(context, CentralStore.CentralStore)),
 );
 
-/** Mini, a central server, and a laptop linked to it read-only that syncs over a real socket. */
+/** Studio, a central server, and a laptop linked to it read-only that syncs over a real socket. */
 const makePair = Effect.fnUntraced(function* (
   options: {
     readonly autoStart?: boolean;
-    /** Answers the laptop's pulls instead of Mini's central server. */
+    /** Answers the laptop's pulls instead of Studio's central server. */
     readonly route?: typeof CentralHttp.layer;
     readonly links?: (links: PeerLinks.PeerLinks["Service"]) => PeerLinks.PeerLinks["Service"];
   } = {},
 ) {
   const central = yield* makeStore;
   yield* central.becomeCentral;
-  const b = yield* servePeer(mini, Layer.empty, options.route ?? CentralHttp.layer).pipe(
+  const b = yield* servePeer(studio, Layer.empty, options.route ?? CentralHttp.layer).pipe(
     Effect.provideService(CentralStore.CentralStore, central),
   );
   const a = yield* layerLinkingEnvironment(laptop).pipe(Layer.build);
@@ -101,7 +101,7 @@ const makePair = Effect.fnUntraced(function* (
     b,
     link,
     links,
-    /** Mini's store, where the data is written. */
+    /** Studio's store, where the data is written. */
     central,
     /** The laptop's store, where its copy is kept. */
     store,
@@ -127,10 +127,10 @@ it.effect("pulls what the central server changed, and renews the link", () =>
       const pair = yield* makePair();
       yield* pair.central.write("plans", { a: 1 });
       yield* pair.central.write("usagePage", { b: 1 });
-      yield* pair.sync.follow(mini.environmentId);
+      yield* pair.sync.follow(studio.environmentId);
       expect(yield* pair.store.state).toEqual({
         role: "follower",
-        central: miniRef,
+        central: studioRef,
         lastPulledAt: "1970-01-01T00:00:00.000Z",
         lastError: null,
         documents: (yield* pair.central.state).documents,
@@ -150,7 +150,7 @@ it.effect("pulls what the central server changed, and renews the link", () =>
         `{"plans":${changed.revision},"usagePage":1}`,
       ]);
 
-      const link = Option.getOrThrow(yield* pair.links.get(mini.environmentId));
+      const link = Option.getOrThrow(yield* pair.links.get(studio.environmentId));
       expect(DateTime.formatIso(link.expiresAt)).toBe(
         DateTime.formatIso(DateTime.add(pair.link.expiresAt, { days: 20 })),
       );
@@ -166,7 +166,7 @@ it.effect("keeps its copy and says why when a pull fails", () =>
     Effect.gen(function* () {
       const pair = yield* makePair();
       yield* pair.central.write("plans", { a: 1 });
-      yield* pair.sync.follow(mini.environmentId);
+      yield* pair.sync.follow(studio.environmentId);
       const copy = (yield* pair.store.state).documents;
       yield* pair.central.write("plans", { a: 2 });
       /** Why a pull failed, as the machine's status says it and as its link does. */
@@ -174,7 +174,7 @@ it.effect("keeps its copy and says why when a pull fails", () =>
         yield* pair.sync.syncNow;
         const { documents, lastError } = yield* pair.store.state;
         expect(documents).toEqual(copy);
-        const link = yield* pair.links.get(mini.environmentId);
+        const link = yield* pair.links.get(studio.environmentId);
         return {
           status: lastError,
           link: Option.getOrNull(Option.map(link, (stored) => stored.lastError)),
@@ -184,14 +184,14 @@ it.effect("keeps its copy and says why when a pull fails", () =>
       yield* pair.central.stop;
       // The link itself still works.
       expect(yield* failure).toEqual({
-        status: "Mini is not a central server. Turn it on there, or stop following it.",
+        status: "Studio is not a central server. Turn it on there, or stop following it.",
         link: null,
       });
       yield* pair.central.becomeCentral;
 
       yield* pair.b.settings.updateSettings({ linkedEnvironmentsEnabled: false });
       const offThere =
-        "Mini has Linked environments turned off. Turn it on in its Settings → Labs.";
+        "Studio has Linked environments turned off. Turn it on in its Settings → Labs.";
       expect(yield* failure).toEqual({ status: offThere, link: offThere });
       yield* pair.b.settings.updateSettings({ linkedEnvironmentsEnabled: true });
 
@@ -200,19 +200,19 @@ it.effect("keeps its copy and says why when a pull fails", () =>
       expect((yield* failure).status).toBe(PeerLinks.LINKED_ENVIRONMENTS_OFF);
       yield* pair.settings.updateSettings({ linkedEnvironmentsEnabled: true });
       // A version without a central server is never asked for its data.
-      yield* Ref.set(pair.b.descriptor, descriptorOf("environment-mini", "Mini"));
+      yield* Ref.set(pair.b.descriptor, descriptorOf("environment-studio", "Studio"));
       expect((yield* failure).status).toBe(
-        "Mini runs a T3 Code version without a central server. Update it.",
+        "Studio runs a T3 Code version without a central server. Update it.",
       );
       expect(yield* Ref.get(pair.b.bearers)).toEqual([]);
-      yield* Ref.set(pair.b.descriptor, mini);
+      yield* Ref.set(pair.b.descriptor, studio);
 
       yield* pair.sync.syncNow;
       expect(yield* pair.store.state).toMatchObject({
         lastError: null,
         documents: { plans: { revision: 2 } },
       });
-      expect(Option.getOrThrow(yield* pair.links.get(mini.environmentId)).lastError).toBeNull();
+      expect(Option.getOrThrow(yield* pair.links.get(studio.environmentId)).lastError).toBeNull();
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
@@ -221,7 +221,7 @@ it.effect("says when its link no longer works", () =>
   Effect.scoped(
     Effect.gen(function* () {
       const pair = yield* makePair();
-      yield* pair.sync.follow(mini.environmentId);
+      yield* pair.sync.follow(studio.environmentId);
       const status = pair.sync.syncNow.pipe(
         Effect.andThen(pair.store.state),
         Effect.map((state) => state.lastError),
@@ -230,15 +230,15 @@ it.effect("says when its link no longer works", () =>
 
       yield* pair.b.auth.revokeSession((yield* pair.b.linkedSessions)[0]!.sessionId);
       expect(yield* status).toBe(
-        "Mini refused the sync. Its link may have been revoked there; link it again.",
+        "Studio refused the sync. Its link may have been revoked there; link it again.",
       );
       yield* TestClock.adjust("31 days");
       expect(yield* status).toBe(
-        "The link to Mini expired. Link it again with a new pairing code from Mini.",
+        "The link to Studio expired. Link it again with a new pairing code from Studio.",
       );
-      yield* pair.links.unlink(mini.environmentId);
+      yield* pair.links.unlink(studio.environmentId);
       expect(yield* status).toBe(
-        "This machine is no longer linked to Mini. Link it again, or stop following it.",
+        "This machine is no longer linked to Studio. Link it again, or stop following it.",
       );
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
@@ -263,16 +263,16 @@ it.effect("gives up on an answer that does not come, and pulls again after it", 
           Queue.offer(arrived, undefined).pipe(Effect.andThen(Ref.get(answer)), Effect.flatten),
         ),
       });
-      yield* pair.store.follow(miniRef);
+      yield* pair.store.follow(studioRef);
       const status = Effect.map(pair.store.state, (state) => state.lastError);
 
       const silent = yield* pair.sync.syncNow.pipe(Effect.forkScoped);
       yield* Queue.take(arrived);
       yield* TestClock.adjust("10 seconds");
       yield* Fiber.join(silent);
-      expect(yield* status).toBe("Mini did not answer.");
-      expect(Option.getOrThrow(yield* pair.links.get(mini.environmentId)).lastError).toBe(
-        "Mini did not answer.",
+      expect(yield* status).toBe("Studio did not answer.");
+      expect(Option.getOrThrow(yield* pair.links.get(studio.environmentId)).lastError).toBe(
+        "Studio did not answer.",
       );
 
       yield* Ref.set(answer, Effect.succeed(stalled(403)));
@@ -282,7 +282,7 @@ it.effect("gives up on an answer that does not come, and pulls again after it", 
       yield* Fiber.join(refused);
       // A refusal is known by its status, whatever becomes of its body.
       expect(yield* status).toBe(
-        "Mini refused the sync. Its link may have been revoked there; link it again.",
+        "Studio refused the sync. Its link may have been revoked there; link it again.",
       );
 
       yield* Ref.set(answer, Effect.succeed(stalled(200)));
@@ -290,12 +290,12 @@ it.effect("gives up on an answer that does not come, and pulls again after it", 
       expect(yield* Queue.take(pair.answered)).toBe(200);
       yield* TestClock.adjust("10 seconds");
       yield* Fiber.join(cut);
-      expect(yield* status).toBe("Mini did not answer.");
+      expect(yield* status).toBe("Studio did not answer.");
 
       yield* Ref.set(answer, Effect.succeed(HttpServerResponse.text("<html></html>")));
       yield* pair.sync.syncNow;
       expect(yield* status).toBe(
-        "Mini answered in a shape this version cannot read. Update both machines.",
+        "Studio answered in a shape this version cannot read. Update both machines.",
       );
       yield* Ref.set(
         answer,
@@ -317,8 +317,8 @@ it.effect("takes what it can read of an answer, and nothing of one over the limi
       const pair = yield* makePair({
         route: HttpRouter.add("GET", CENTRAL_LINK_ROUTE, Ref.get(answer)),
       });
-      yield* pair.store.follow(miniRef);
-      /** What the laptop holds, and why its pull failed, once Mini has answered with this. */
+      yield* pair.store.follow(studioRef);
+      /** What the laptop holds, and why its pull failed, once Studio has answered with this. */
       const after = Effect.fnUntraced(function* (response: HttpServerResponse.HttpServerResponse) {
         yield* Ref.set(answer, response);
         yield* pair.sync.syncNow;
@@ -355,7 +355,7 @@ it.effect("takes what it can read of an answer, and nothing of one over the limi
       ).pipe(Stream.concat(parts), Stream.concat(Stream.make('"}}}')), Stream.encodeText);
       expect(
         yield* after(HttpServerResponse.stream(tooMuch, { contentType: "application/json" })),
-      ).toEqual({ documents: held, lastError: "Mini sent more than a central server keeps." });
+      ).toEqual({ documents: held, lastError: "Studio sent more than a central server keeps." });
       expect(sent).toBeLessThan(64);
 
       // All that a central server can hold still fits.
@@ -388,11 +388,11 @@ it.effect("takes no one else's answer for the central server's", () =>
           ),
         ),
       });
-      yield* pair.sync.follow(mini.environmentId);
-      // Only the address that answered as Mini gets the link's token, and only it is believed.
+      yield* pair.sync.follow(studio.environmentId);
+      // Only the address that answered as Studio gets the link's token, and only it is believed.
       expect(yield* Ref.get(elsewhere)).toEqual([]);
       expect(yield* pair.store.state).toMatchObject({
-        lastError: "Mini answered HTTP 307.",
+        lastError: "Studio answered HTTP 307.",
         documents: {},
       });
     }),
@@ -411,20 +411,20 @@ it.effect("drops an answer from a machine it no longer follows", () =>
           Queue.offer(arrived, undefined).pipe(Effect.andThen(Queue.take(answers))),
         ),
       });
-      /** The laptop's state when it turned to RW before Mini answered. */
+      /** The laptop's state when it turned to Server before Studio answered. */
       const afterTurningAway = Effect.fnUntraced(function* (
         answer: HttpServerResponse.HttpServerResponse,
       ) {
-        yield* pair.store.follow(miniRef);
+        yield* pair.store.follow(studioRef);
         const pull = yield* pair.sync.syncNow.pipe(Effect.forkScoped);
         yield* Queue.take(arrived);
-        yield* pair.store.follow(rwRef);
+        yield* pair.store.follow(serverRef);
         yield* Queue.offer(answers, answer);
         yield* Fiber.join(pull);
         return yield* pair.store.state;
       });
 
-      const followsRw = { ...EMPTY_CENTRAL_STATE, role: "follower", central: rwRef };
+      const followsRw = { ...EMPTY_CENTRAL_STATE, role: "follower", central: serverRef };
       expect(
         yield* afterTurningAway(
           HttpServerResponse.jsonUnsafe({ documents: { plans: document(3) } }),
@@ -456,16 +456,16 @@ it.effect("follows only a machine it is linked to", () =>
             ),
         }),
       });
-      const refusal = yield* Effect.flip(pair.sync.follow(rwRef.environmentId));
+      const refusal = yield* Effect.flip(pair.sync.follow(serverRef.environmentId));
       expect(refusal.reason).toBe("not-linked");
       yield* Ref.set(broken, true);
       // Links that cannot be read say nothing about whether the machine is linked.
-      expect((yield* Effect.flip(pair.sync.follow(mini.environmentId))).reason).toBe("storage");
+      expect((yield* Effect.flip(pair.sync.follow(studio.environmentId))).reason).toBe("storage");
       expect(yield* pair.store.state).toEqual(EMPTY_CENTRAL_STATE);
 
       yield* Ref.set(broken, false);
-      yield* pair.sync.follow(mini.environmentId);
-      expect(yield* pair.store.state).toMatchObject({ central: miniRef, lastError: null });
+      yield* pair.sync.follow(studio.environmentId);
+      expect(yield* pair.store.state).toMatchObject({ central: studioRef, lastError: null });
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
@@ -488,7 +488,7 @@ it.effect("pulls 10 seconds after it starts and once a day after that", () =>
   Effect.scoped(
     Effect.gen(function* () {
       const pair = yield* makePair({ autoStart: true });
-      yield* pair.store.follow(miniRef);
+      yield* pair.store.follow(studioRef);
       let asked = 0;
       /** The pulls it started itself. Pulls take turns, so one that is due counts before these two. */
       const started = Effect.gen(function* () {
@@ -526,7 +526,7 @@ it.effect("pulls nothing by itself before the server is activated", () =>
     yield* Effect.scoped(
       Effect.gen(function* () {
         const pair = yield* makePair({ autoStart: true });
-        yield* pair.store.follow(miniRef);
+        yield* pair.store.follow(studioRef);
         yield* TestClock.adjust("1 hour");
         // Waits for any pull under way, so one that should not be would be counted.
         yield* pair.sync.syncNow;
@@ -558,7 +558,7 @@ it.effect("keeps pulling every day after a pull that broke", () =>
           ),
         }),
       });
-      yield* pair.store.follow(miniRef);
+      yield* pair.store.follow(studioRef);
       yield* TestClock.adjust("10 seconds");
       yield* Deferred.await(broke);
       // Waits its turn, so the broken pull is over and the next one is a day away.
