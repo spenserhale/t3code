@@ -59,7 +59,7 @@ it.effect("the server hands one central store to its settings and to its clients
     const refused = yield* Effect.flip(
       handlers[CENTRAL_WS_METHODS.configure]({
         action: "follow",
-        environmentId: EnvironmentId.make("environment-mini"),
+        environmentId: EnvironmentId.make("environment-studio"),
       }),
     );
     assert.strictEqual(refused._tag === "CentralError" && refused.reason, "not-linked");
