@@ -133,15 +133,26 @@ function mergedPriceForm(
   return form;
 }
 
-/**
- * The diff of drafts against central's defaults. The base can't hold the fields machines share
- * when the merged price is incomplete, so an edited row gets them from the merged form instead.
- */
+/** The diff of drafts against central's defaults. */
 export function centralPriceChanges(
   central: UsagePriceTarget,
   machines: readonly UsagePriceTarget[],
   drafts: readonly UsagePriceDraft[],
   resolve: MessageResolver = m,
+) {
+  return diffCentral(central, centralPlanTarget(central, machines), machines, drafts, resolve);
+}
+
+/**
+ * The diff against `base`, central's plan target. The base can't hold the fields machines share
+ * when the merged price is incomplete, so an edited row gets them from the merged form instead.
+ */
+function diffCentral(
+  central: UsagePriceTarget,
+  base: UsagePriceTarget,
+  machines: readonly UsagePriceTarget[],
+  drafts: readonly UsagePriceDraft[],
+  resolve: MessageResolver,
 ) {
   const readable = readableMachines(machines);
   const filled = drafts.map((draft) => {
@@ -161,7 +172,7 @@ export function centralPriceChanges(
       if (values[key] === undefined && form[key] !== "") values[key] = form[key];
     return { ...draft, values };
   });
-  return usagePriceTableChanges(centralPlanTarget(central, machines), filled, resolve);
+  return usagePriceTableChanges(base, filled, resolve);
 }
 
 function own<T>(record: Readonly<Record<string, T>> | null, key: string): T | undefined {
@@ -230,7 +241,8 @@ function planCentral(
   drafts: readonly UsagePriceDraft[],
   resolve: MessageResolver,
 ) {
-  const { changes, errors } = centralPriceChanges(save.target, machines, drafts, resolve);
+  const base = centralPlanTarget(save.target, machines);
+  const { changes, errors } = diffCentral(save.target, base, machines, drafts, resolve);
   return {
     central: {
       label: save.central.label,
@@ -239,7 +251,7 @@ function planCentral(
       error: save.target.unavailable ?? [...errors.values()][0] ?? null,
       value: applyUsagePriceChanges(save.value, changes),
     },
-    inherited: inheritedChanges(centralPlanTarget(save.target, machines), changes, drafts),
+    inherited: inheritedChanges(base, changes, drafts),
   };
 }
 
