@@ -198,6 +198,25 @@ describe("searchSettings", () => {
     );
   });
 
+  it("lists Central server only where a central-capable environment is connected", () => {
+    const availability = {
+      hasCloudPublicConfig: true,
+      hasEnvironment: true,
+      hasProviderSettingsEnvironment: true,
+      canManageLocalBackend: false,
+      localEnvironmentDisabled: true,
+      isWslSettingsRowVisible: false,
+      hasThreadAutoSettlement: false,
+    };
+    const results = (hasCentralEnvironment: boolean) =>
+      searchSettings(
+        "central server",
+        filterAvailableSettingsSearchItems({ ...availability, hasCentralEnvironment }),
+      );
+    expect(results(false).map((item) => item.id)).not.toContain("central-server");
+    expect(results(true).map((item) => item.id)).toContain("central-server");
+  });
+
   it("finds the Welcome page only where a primary computer can open it", () => {
     const availability = {
       hasCloudPublicConfig: true,
