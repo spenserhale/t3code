@@ -202,7 +202,7 @@ it.effect("keeps its copy and says why when a pull fails", () =>
       // A version without a central server is never asked for its data.
       yield* Ref.set(pair.b.descriptor, descriptorOf("environment-studio", "Studio"));
       expect((yield* failure).status).toBe(
-        "Studio runs a T3 Code version without a central server. Update it.",
+        "Studio runs a SECode version without a central server. Update it.",
       );
       expect(yield* Ref.get(pair.b.bearers)).toEqual([]);
       yield* Ref.set(pair.b.descriptor, studio);

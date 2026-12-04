@@ -72,7 +72,7 @@ const fromStatus = (status: number, code: string | undefined, label: string) => 
   // An address that stopped serving the route, as after a downgrade there.
   if (status === 404) {
     return new CentralPullError({
-      message: `${label} runs a T3 Code version without a central server. Update it.`,
+      message: `${label} runs a SECode version without a central server. Update it.`,
     });
   }
   if (status === 401 || status === 403) {
