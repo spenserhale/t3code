@@ -484,7 +484,10 @@ function emitGrokKillTaskScenario(
   promptId: string | undefined,
   shape: string,
 ): void {
-  const taskId = "call-fb9d0000-0000-0000-0000-000000000026-29";
+  const monitor = shape === "monitor";
+  const taskId = monitor
+    ? "76673395-eaa5-49ca-b35b-d4550c415447"
+    : "call-fb9d0000-0000-0000-0000-000000000026-29";
   const outcome =
     shape === "already_exited" || shape === "known_failure" ? "already_exited" : "killed";
   writeJsonRpcNotification("session/update", {
@@ -492,10 +495,10 @@ function emitGrokKillTaskScenario(
     update: {
       sessionUpdate: "tool_call_update",
       toolCallId: "kill-target-command",
-      title: "run_terminal_command",
+      title: monitor ? "Start monitor: Watch import" : "run_terminal_command",
       kind: "execute",
       status: "in_progress",
-      rawInput: { command: "sleep 40" },
+      rawInput: monitor ? { variant: "Monitor", persistent: false } : { command: "sleep 40" },
     },
   });
   writeJsonRpcNotification("session/update", {
@@ -504,14 +507,32 @@ function emitGrokKillTaskScenario(
       sessionUpdate: "tool_call_update",
       toolCallId: "kill-target-command",
       status: "completed",
-      rawOutput: {
-        type: "BackgroundTaskStarted",
-        task_id: taskId,
-        task_type: "bash",
-        command: "sleep 40",
-      },
+      rawOutput: monitor
+        ? { type: "Monitor", taskId, persistent: false }
+        : {
+            type: "BackgroundTaskStarted",
+            task_id: taskId,
+            task_type: "bash",
+            command: "sleep 40",
+          },
     },
   });
+  if (monitor) {
+    writeJsonRpcNotification("_x.ai/session/update", {
+      sessionId,
+      update: {
+        sessionUpdate: "task_completed",
+        task_snapshot: {
+          task_id: taskId,
+          kind: "monitor",
+          signal: "killed",
+          exit_code: null,
+          explicitly_killed: true,
+        },
+        will_wake: false,
+      },
+    });
+  }
   if (shape === "known_failure") {
     writeJsonRpcNotification("_x.ai/task_completed", {
       sessionId,
@@ -533,9 +554,23 @@ function emitGrokKillTaskScenario(
         task_id: taskId,
         ...(shape === "output_only" ? {} : { variant: "KillTask" }),
       },
-      ...(shape === "variant_only" ? {} : { rawOutput: { type: "KillTask", outcome } }),
+      ...(shape === "variant_only"
+        ? {}
+        : {
+            rawOutput: {
+              type: "KillTask",
+              ...(monitor ? { Result: { task_id: taskId, outcome } } : { outcome }),
+            },
+          }),
     },
   });
+  if (monitor) {
+    writeJsonRpcNotification("_x.ai/session/update", {
+      sessionId,
+      update: { sessionUpdate: "turn_completed", prompt_id: promptId, stop_reason: "end_turn" },
+    });
+    return;
+  }
   writeJsonRpcNotification("_x.ai/session/prompt_complete", {
     sessionId,
     promptId,

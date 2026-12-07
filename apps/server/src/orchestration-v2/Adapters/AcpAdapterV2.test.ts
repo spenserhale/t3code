@@ -8714,6 +8714,7 @@ describe("AcpAdapterV2", () => {
   // Command completion must release the turn even when the CLI keeps the prompt RPC and process
   // alive. Kill calls stay visible.
   it.live.each([
+    { shape: "monitor", expectedCommand: { type: "command_execution", status: "completed" } },
     { shape: "output_only", expectedCommand: { type: "command_execution", status: "completed" } },
     { shape: "variant_only", expectedCommand: { type: "command_execution", status: "completed" } },
     { shape: "killed", expectedCommand: { type: "command_execution", status: "completed" } },

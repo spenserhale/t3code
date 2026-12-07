@@ -5393,7 +5393,9 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           yield* closeTextStream(context, "user");
           const previous = context.tools.get(incoming.toolCallId);
           const merged = mergeToolCallState(previous, incoming);
-          const normalized = flavor.normalizeToolCall?.(merged) ?? merged;
+          // A projected update already carries the adapter's status; its raw output may still be a start ACK.
+          const normalized =
+            projectedStatus === undefined ? (flavor.normalizeToolCall?.(merged) ?? merged) : merged;
           const backgroundTaskId = flavor.extractBackgroundTaskId?.(normalized);
           const backgroundCommandTaskId =
             flavor.isBackgroundCommandTool?.(normalized) === true
@@ -5541,7 +5543,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                   output: toolOutputText(hydrated),
                 });
               }
-              yield* emitTool(owner, hydrated);
+              yield* emitTool(owner, hydrated, backgroundCompletion.status);
             }
           }
 
