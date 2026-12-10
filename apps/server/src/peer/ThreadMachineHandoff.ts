@@ -25,6 +25,7 @@ import {
   HANDOFF_BRANCH_QUERY,
   isHandoffDefaultBranch,
   planHandoffCode,
+  sourceHandoffBlock,
   type HandoffCodePlan,
 } from "@t3tools/shared/threadMachineHandoff";
 import { threadTranscriptHeader } from "@t3tools/shared/threadTranscript";
@@ -253,6 +254,8 @@ const make = Effect.gen(function* () {
     if (shell === null || shell.deletedAt !== null) {
       return yield* threadNotFound(threads, scope, threadId, "The thread was not found.");
     }
+    const blocked = sourceHandoffBlock(shell);
+    if (blocked) return yield* failure("invalid_request", blocked.message);
     if (shell.archivedAt !== null) {
       return yield* failure(
         "invalid_request",

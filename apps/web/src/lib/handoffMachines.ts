@@ -16,6 +16,8 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 
+import { sourceHandoffBlock } from "@t3tools/shared/threadMachineHandoff";
+
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { readProject, readProjects, readThreadShell } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
@@ -123,8 +125,8 @@ export function continueOnChoiceOf(machine: HandoffMachine): ContinueOnChoice {
 /** The other machines the thread could go to, read now for a menu that is about to open. */
 export function readContinueOnChoices(threadRef: ScopedThreadRef): ReadonlyArray<ContinueOnChoice> {
   const thread = readThreadShell(threadRef);
-  const source =
-    thread === null ? null : readProject(scopeProjectRef(thread.environmentId, thread.projectId));
+  if (thread === null || sourceHandoffBlock(thread)) return [];
+  const source = readProject(scopeProjectRef(thread.environmentId, thread.projectId));
   if (source === null) return [];
   return assessHandoffMachines({
     source,

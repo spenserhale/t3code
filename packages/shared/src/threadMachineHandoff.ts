@@ -1,4 +1,8 @@
-import type { VcsStatusResult } from "@t3tools/contracts";
+import {
+  linkOriginIsFenced,
+  type OrchestrationV2ThreadShell,
+  type VcsStatusResult,
+} from "@t3tools/contracts";
 
 import { resolveAutoFeatureBranchName, sanitizeBranchFragment } from "./git.ts";
 
@@ -33,6 +37,8 @@ export type HandoffCodePlan =
     };
 
 export type HandoffBlockReason =
+  | "thread-moved"
+  | "restricted-link"
   | "thread-running"
   | "thread-waiting"
   | "source-read-only"
@@ -50,6 +56,28 @@ export interface HandoffBlocked {
   readonly kind: "blocked";
   readonly reason: HandoffBlockReason;
   readonly message: string;
+}
+
+/** Both handoff flows honor an existing move and the access the source thread arrived with. */
+export function sourceHandoffBlock(thread: {
+  readonly handoff?: OrchestrationV2ThreadShell["handoff"] | null;
+  readonly linkOrigin?: OrchestrationV2ThreadShell["linkOrigin"] | null;
+}): HandoffBlocked | null {
+  if (thread.linkOrigin != null && linkOriginIsFenced(thread.linkOrigin)) {
+    return {
+      kind: "blocked",
+      reason: "restricted-link",
+      message: "This thread belongs to a restricted environment link.",
+    };
+  }
+  if (thread.handoff != null && thread.handoff.state !== "failed") {
+    return {
+      kind: "blocked",
+      reason: "thread-moved",
+      message: "This thread is moving or has already moved to another machine.",
+    };
+  }
+  return null;
 }
 
 /** A branch for the work to travel on, named after the thread and free on this repository. */

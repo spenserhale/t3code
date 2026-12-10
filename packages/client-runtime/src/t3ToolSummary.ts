@@ -1416,15 +1416,10 @@ export function summarizeT3ToolCalls(
       const count = countEntities(entityIds("branch"));
       label = done
         ? resolve(
-            msg("{count, plural, one {Opened {count} branch} other {Opened {count} branches}}", {
-              count,
-            }),
+            msg`${plural({ count }, { one: part`Opened ${{ count }} branch`, other: part`Opened ${{ count }} branches` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to open {count} branch} other {Tried to open {count} branches}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to open ${{ count }} branch`, other: part`Tried to open ${{ count }} branches` })}`,
           );
       break;
     }
@@ -1432,16 +1427,10 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Continued {count} thread on another machine} other {Continued {count} threads on another machine}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Continued ${{ count }} thread on another machine`, other: part`Continued ${{ count }} threads on another machine` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to continue {count} thread on another machine} other {Tried to continue {count} threads on another machine}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to continue ${{ count }} thread on another machine`, other: part`Tried to continue ${{ count }} threads on another machine` })}`,
           );
       break;
     }
