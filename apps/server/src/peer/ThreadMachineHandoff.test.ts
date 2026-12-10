@@ -182,7 +182,7 @@ const makeHarness = (initial: Options = {}) => {
     projectId: sourceProject.id,
     title: "Fix the flaky login",
     status: "idle",
-    ...options.shell,
+    ...(id === sourceThread ? options.shell : undefined),
   });
   const scope: McpInvocationScope = {
     environmentId: laptop,
@@ -694,6 +694,30 @@ describe("t3_thread_continue_on_machine", () => {
         expect((yield* waiting.failed()).message).toContain("waiting on an approval");
         expect(gitWrites(working.log)).toEqual([]);
         expect(gitWrites(waiting.log)).toEqual([]);
+      }),
+    );
+
+    it.effect("keeps pending moves and restricted links on their source machine", () =>
+      Effect.gen(function* () {
+        const moving = makeHarness({
+          shell: {
+            handoff: {
+              state: "pending",
+              handoffId: "move",
+              environmentId: linkMini,
+              label: "Target",
+            },
+          },
+        });
+        const restricted = makeHarness({
+          other: true,
+          shell: { linkOrigin: { sessionId: "restricted", label: "Peer", access: "read-only" } },
+        });
+        expect((yield* moving.failed()).message).toContain("moving");
+        expect((yield* restricted.failed()).message).toContain("restricted");
+        expect(moving.forwarded).toEqual([]);
+        expect(restricted.forwarded).toEqual([]);
+        expect(gitWrites([...moving.log, ...restricted.log])).toEqual([]);
       }),
     );
 

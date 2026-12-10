@@ -113,6 +113,7 @@ function createTargetGitIo(environmentId: EnvironmentId, cwd: string): HandoffTa
           { reportFailure: false },
         ),
       );
+      if ("omitted" in status) throw new Error("The machine did not return its branch status.");
       return {
         hasUpstream: status.hasUpstream,
         aheadCount: status.aheadCount,
