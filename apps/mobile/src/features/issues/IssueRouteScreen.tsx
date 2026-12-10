@@ -14,6 +14,7 @@ import type {
   IssueState,
   IssueSummary,
 } from "@t3tools/contracts";
+import { issueDisplayBody } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, useMessages, Var, plural, part } from "gt-react-native";
 import { useContext, useState } from "react";
@@ -740,7 +741,7 @@ function IssueRoute({ params }: { readonly params: IssueParams }) {
                 ) : (
                   <>
                     <PullRequestDescription
-                      markdown={detail.body}
+                      markdown={issueDisplayBody(detail)}
                       footer={
                         detail.reactions !== undefined ? (
                           <IssueReactions
