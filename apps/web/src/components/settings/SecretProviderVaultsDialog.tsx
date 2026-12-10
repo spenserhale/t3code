@@ -129,14 +129,8 @@ export function SecretProviderVaultsDialog({
           </DialogTitle>
           <DialogDescription>
             {isProject
-              ? gt(
-                  "Choose which vaults {provider} reads for {project}. Provider variables and requests relayed to another device use their environment's vaults.",
-                  { provider: providerLabel, project: projectLabel },
-                )
-              : gt(
-                  "Choose which vaults {provider} reads on {environment}. Recommended: allow only the vaults agents need, such as a vault set aside for them.",
-                  { provider: providerLabel, environment: environmentLabel },
-                )}
+              ? gt`Choose which vaults ${{ provider: providerLabel }} reads for ${{ project: projectLabel }}. Provider variables and requests relayed to another device use their environment's vaults.`
+              : gt`Choose which vaults ${{ provider: providerLabel }} reads on ${{ environment: environmentLabel }}. Recommended: allow only the vaults agents need, such as a vault set aside for them.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -149,19 +143,19 @@ export function SecretProviderVaultsDialog({
             }}
           >
             <RadioGroup
-              aria-label={gt("Vaults to read")}
+              aria-label={gt`Vaults to read`}
               value={draft.mode}
               onValueChange={(value) => setMode(value as VaultChoiceMode)}
             >
               {isProject ? (
                 <ModeOption
                   value="inherit"
-                  title={gt("Same as {environment}", { environment: environmentLabel })}
+                  title={gt`Same as ${{ environment: environmentLabel }}`}
                   description={summarizeVaults(entry?.vaults, messages)}
                 />
               ) : null}
-              <ModeOption value="all" title={gt("All vaults")} />
-              <ModeOption value="only" title={gt("Only these vaults")} />
+              <ModeOption value="all" title={gt`All vaults`} />
+              <ModeOption value="only" title={gt`Only these vaults`} />
             </RadioGroup>
             {draft.mode === "only" ? (
               <VaultChecklist
