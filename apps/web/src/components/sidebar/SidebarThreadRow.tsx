@@ -2155,6 +2155,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         timestampFormat={props.timestampFormat}
                         environmentId={thread.environmentId}
                         onDismissWoke={handleDismissWoke}
+                        threadId={thread.id}
                       />
                     ) : null}
                     {props.settlementSupported ? (
