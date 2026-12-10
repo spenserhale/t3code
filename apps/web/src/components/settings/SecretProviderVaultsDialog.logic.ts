@@ -124,11 +124,11 @@ export function summarizeVaults(
   vaults: ReadonlyArray<SecretProviderVault> | undefined,
   resolve: MessageResolver = m,
 ): string {
-  if (vaults === undefined) return resolve(msg("All vaults"));
-  if (vaults.length === 0) return resolve(msg("No vaults"));
+  if (vaults === undefined) return resolve(msg`All vaults`);
+  if (vaults.length === 0) return resolve(msg`No vaults`);
   const names = vaults.map((vault) => vault.name || vault.id);
   if (names.length <= LISTED_VAULT_NAMES) return names.join(", ");
-  return resolve(msg("{name} and {count} more", { name: names[0], count: names.length - 1 }));
+  return resolve(msg`${{ name: names[0] }} and ${{ count: names.length - 1 }} more`);
 }
 
 /** The one-line summary under a provider: the choice here, and where it comes from at a project. */
@@ -142,15 +142,12 @@ export function summarizeVaultChoice(
   const choice = projectChoice(entry, target.projectIds);
   return choice.own
     ? resolve(
-        msg("This project: {vaults}", {
-          vaults: summarizeVaults(choice.vaults ?? undefined, resolve),
-        }),
+        msg`This project: ${{ vaults: summarizeVaults(choice.vaults ?? undefined, resolve) }}`,
       )
     : resolve(
-        msg("Inherited from {environment}: {vaults}", {
-          environment: environmentLabel,
+        msg`Inherited from ${{ environment: environmentLabel }}: ${{
           vaults: summarizeVaults(entry?.vaults, resolve),
-        }),
+        }}`,
       );
 }
 
