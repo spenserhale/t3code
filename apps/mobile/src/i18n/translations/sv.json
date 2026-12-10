@@ -5238,6 +5238,26 @@
       }
     ]
   ],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Körde ", ["count"], " kommando med hemligheter"],
+        "other": ["Körde ", ["count"], " kommandon med hemligheter"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte köra ", ["count"], " kommando med hemligheter"],
+        "other": ["Försökte köra ", ["count"], " kommandon med hemligheter"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",

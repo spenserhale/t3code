@@ -869,6 +869,26 @@
       }
     ]
   ],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " commande exécutée avec des secrets"],
+        "other": [["count"], " commandes exécutées avec des secrets"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’exécution de ", ["count"], " commande avec des secrets"],
+        "other": ["Tentative d’exécution de ", ["count"], " commandes avec des secrets"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -17292,12 +17312,12 @@
   "973682dea38b30bc": "Ouvrez manuellement Confidentialité et sécurité → Accès complet au disque.",
   "737469f5a6831a9d": [["id"], " (indisponible)"],
   "257e675160287d79": "Ajoutez un fournisseur 1Password dans Paramètres > Secrets pour permettre aux agents de se connecter aux sites.",
-  "975bcc3fa066d84c": "Les agents peuvent connecter le navigateur intégré à des sites et remplir des formulaires d’inscription avec ce qui est enregistré ici. Ils ne voient jamais les mots de passe.",
-  "c0483ecdb05e2d27": "Les agents peuvent utiliser tous les identifiants et toutes les identités que les gestionnaires de mots de passe choisis peuvent ouvrir, c’est pourquoi un coffre réservé aux agents est recommandé.",
+  "4b84506015b94c24": "Les agents peuvent connecter le navigateur intégré à des sites, remplir des formulaires d’inscription et transmettre des secrets à des commandes avec ce qui est enregistré ici. Ils ne voient jamais les mots de passe ni les clés.",
+  "6054d9b0d540a42b": "Les agents peuvent utiliser tous les identifiants, toutes les identités et tous les secrets que les gestionnaires de mots de passe choisis peuvent ouvrir, c’est pourquoi un coffre réservé aux agents est recommandé.",
   "0038d9f22b067322": "Réinitialiser les gestionnaires de mots de passe pour les identifiants à la valeur par défaut",
   "8546e55db85eb014": "Gestionnaires de mots de passe pour les identifiants",
   "67a4d6e413eae98e": "Désactivé",
-  "25dd007a2b2255a9": "Les identifiants et les identités des coffres d’un compte de service sont utilisés sans demander. Tout le reste passe par l’app desktop T3 Code sur votre Mac, où 1Password demande Touch ID. « Refuser » convient aux machines sans surveillance.",
+  "52f4904de9768ec4": "Dans les coffres d’un compte de service, les identifiants, les identités et les secrets pour les commandes sont utilisés sans demander. Tout le reste passe par l’app desktop T3 Code sur votre Mac, où 1Password demande Touch ID. « Refuser » convient aux machines sans surveillance.",
   "83173f01b2dd607d": [
     "Mettez à jour T3 Code sur ",
     ["servers"],
@@ -21276,8 +21296,8 @@
   "d0a704131bf21945": "outils tools mcp serveur ajouter modifier retirer connexion déconnexion oauth passerelle connecteur jeton révoquer",
   "152ac21fae301582": "importer mcp serveurs claude codex grok cursor kiro antigravity configuration",
   "9218dce2812c9f0d": "autoriser désactiver activer ouvrir piloter aperçu outils sessions remplacement par projet",
-  "6fe1c42fe32528dc": "agent se connecter connexion identifiants 1password remplir site web navigateur travail personnel comptes",
-  "dbd7058f5eda7154": "connexion identité approbation demander à mon appareil refuser touch id mac app desktop relais distant sans surveillance 1password compte de service",
+  "ed705fc6e3345260": "agent se connecter connexion identifiants 1password remplir site web navigateur travail personnel comptes clé api secret commande",
+  "fc2b767794c43346": "connexion identité clé api secret commande approbation demander à mon appareil refuser touch id mac app desktop relais distant sans surveillance 1password compte de service",
   "b38317ed01633b78": "Enregistrer les nouveaux identifiants dans",
   "cd4a63272649b10f": "s’inscrire inscription nouveau compte créer identifiant mot de passe généré coffre 1password compte de service écriture",
   "81aca3de1b2118ca": "appareil hôtes ssh distant mac mini identité clé connexion eas expo cloud simlock pool passerelle simulateurs locaux",
