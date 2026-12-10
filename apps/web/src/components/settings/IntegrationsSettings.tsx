@@ -1707,7 +1707,7 @@ function BrowserLoginSettings() {
     ...providers,
     ...chosen
       .filter((id) => !providers.some((provider) => provider.id === id))
-      .map((id) => ({ id, label: gt("{id} (unavailable)", { id }) })),
+      .map((id) => ({ id, label: gt`${{ id }} (unavailable)` })),
   ];
   const off = chosen.length === 0;
   const save = (secretProviderIds: ReadonlyArray<SecretProviderId>, nextApproval = approval) =>
@@ -1726,15 +1726,13 @@ function BrowserLoginSettings() {
         {...searchableSetting("browser-login-provider")}
         description={
           providers.length === 0 && off
-            ? gt("Add a 1Password provider in Settings > Secrets to let agents sign in to sites.")
-            : gt(
-                "Agents can sign the built-in browser in to sites with logins saved here. They never see the values.",
-              )
+            ? gt`Add a 1Password provider in Settings > Secrets to let agents sign in to sites.`
+            : gt`Agents can sign the built-in browser in to sites with logins saved here. They never see the values.`
         }
         resetAction={
           !off ? (
             <SettingResetButton
-              ariaLabel={gt("Reset password managers for logins to default")}
+              ariaLabel={gt`Reset password managers for logins to default`}
               onClick={() => save([])}
             />
           ) : null
@@ -1744,11 +1742,11 @@ function BrowserLoginSettings() {
             <MenuTrigger
               render={<SelectButton size="sm" />}
               className="w-full min-w-0 sm:w-56"
-              aria-label={gt("Password managers for logins")}
+              aria-label={gt`Password managers for logins`}
               disabled={options.length === 0}
             >
               {off
-                ? gt("Off", { $context: "no password manager chosen" })
+                ? gt({ context: "no password manager chosen" })`Off`
                 : chosen
                     .map((id) => options.find((option) => option.id === id)?.label ?? id)
                     .join(", ")}
@@ -1778,20 +1776,16 @@ function BrowserLoginSettings() {
         serverScoped
         settingKeys={["browserLogins"]}
         {...searchableSetting("browser-login-approval")}
-        description={gt(
-          "Like 1Password's approval setting. Only the desktop app that runs this environment can ask.",
-        )}
+        description={gt`Like 1Password's approval setting. Only the desktop app that runs this environment can ask.`}
         status={
           approval === "never"
-            ? gt(
-                "Agents can fill any login these password managers can see, without asking. Use it with a service account limited to an agents vault.",
-              )
+            ? gt`Agents can fill any login these password managers can see, without asking. Use it with a service account limited to an agents vault.`
             : undefined
         }
         resetAction={
           approval !== DEFAULT_BROWSER_LOGIN_APPROVAL ? (
             <SettingResetButton
-              ariaLabel={gt("Reset ask before filling to default")}
+              ariaLabel={gt`Reset ask before filling to default`}
               onClick={() => save(chosen, DEFAULT_BROWSER_LOGIN_APPROVAL)}
             />
           ) : null
@@ -1805,7 +1799,7 @@ function BrowserLoginSettings() {
             <SelectTrigger
               size="sm"
               className="w-full min-w-0 sm:w-56"
-              aria-label={gt("Ask before filling")}
+              aria-label={gt`Ask before filling`}
             >
               <SelectValue>{m(LOGIN_APPROVAL_LABELS[approval])}</SelectValue>
             </SelectTrigger>
@@ -1838,7 +1832,7 @@ export function BrowserSettingsPanel() {
         <AgentBrowserAccessSetting />
       </SettingsSection>
       {hasSecretProvidersEnvironment ? (
-        <SettingsSection id="browser-logins" title={gt("Logins")}>
+        <SettingsSection id="browser-logins" title={gt`Logins`}>
           <BrowserLoginSettings />
         </SettingsSection>
       ) : null}
