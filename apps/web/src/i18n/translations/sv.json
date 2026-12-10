@@ -10783,6 +10783,9 @@
   "320889a026aa8c2a": ["Lägger till en worktree av ", ["name"], "..."],
   "e89974d6fdbe5552": "Ta bort från den här tråden",
   "562eeedc0de805fe": "Inga andra repon",
+  "068a55ca7aefc76f": ["Granska begäran från ", ["thread"]],
+  "53ba69bbc26f9ad6": "Tillåt för den här tråden",
+  "822e35b463587be2": "Tillåt för den begärande tråden",
   "261dc1d79b08bab9": ["Kunde inte vidarebefordra port ", ["port"]],
   "b59db11faa0ed7ac": "Det gick inte att öppna förhandsvisningen",
   "db2ab9179ba7afa9": "Kunde inte stoppa servern",
@@ -16270,6 +16273,7 @@
     ". Godkänn bara om enheten framför dig visar den här koden."
   ],
   "7c5eb60743d53f71": "Neka",
+  "65947ad9a6cae20d": "Tillåt en gång",
   "4fc92c62a4361578": [
     "Betrodd sedan",
     " ",

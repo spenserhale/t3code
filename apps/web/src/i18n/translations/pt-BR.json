@@ -10858,6 +10858,9 @@
   "320889a026aa8c2a": ["Adicionando um worktree de ", ["name"], "..."],
   "e89974d6fdbe5552": "Remover desta thread",
   "562eeedc0de805fe": "Nenhum outro repositório",
+  "068a55ca7aefc76f": ["Revisar solicitação de ", ["thread"]],
+  "53ba69bbc26f9ad6": "Permitir para esta thread",
+  "822e35b463587be2": "Permitir para a thread solicitante",
   "261dc1d79b08bab9": ["Não foi possível encaminhar a porta ", ["port"]],
   "b59db11faa0ed7ac": "Não foi possível abrir a pré-visualização",
   "db2ab9179ba7afa9": "Não foi possível parar o servidor",
@@ -16384,6 +16387,7 @@
     ". Aprove apenas se o dispositivo à sua frente mostrar este código."
   ],
   "7c5eb60743d53f71": "Negar",
+  "65947ad9a6cae20d": "Permitir uma vez",
   "4fc92c62a4361578": [
     "Confiável desde",
     " ",

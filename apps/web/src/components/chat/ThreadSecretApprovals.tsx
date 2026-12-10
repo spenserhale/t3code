@@ -24,7 +24,7 @@ export function ThreadSecretApprovals({ threadId }: { threadId: string }) {
             <ShieldCheckIcon aria-hidden className="mx-1 inline size-4" />
             {request.threadId === threadId
               ? request.message
-              : gt("Review request from {thread}", { thread: request.threadLabel })}
+              : gt`Review request from ${{ thread: request.threadLabel }}`}
           </summary>
           <div className="mt-2 flex flex-col gap-2">
             {request.threadId !== threadId && <p className="font-medium">{request.message}</p>}
@@ -47,8 +47,8 @@ export function ThreadSecretApprovals({ threadId }: { threadId: string }) {
               </Button>
               <Button size="sm" variant="outline" onClick={() => request.answer("thread")}>
                 {request.threadId === threadId
-                  ? gt("Allow for this thread")
-                  : gt("Allow for requesting thread")}
+                  ? gt`Allow for this thread`
+                  : gt`Allow for requesting thread`}
               </Button>
             </div>
           </div>
