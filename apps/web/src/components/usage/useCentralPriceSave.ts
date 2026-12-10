@@ -74,7 +74,7 @@ export function useCentralPriceSave(
           : await writeCentral(CENTRAL_DEFAULTS_NAMESPACE, central.value);
     const skipped = {
       status: "failed",
-      error: gt("{central} defaults did not save.", { central: central.label }),
+      error: gt`${{ central: central.label }} defaults did not save.`,
     } as const;
     return {
       result,

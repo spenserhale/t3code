@@ -54,7 +54,7 @@ export function useWriteCentral() {
         status: "failed",
         error:
           view.source === "copy"
-            ? m(msg("Connect to {central} to change this.", { central: view.central.label }))
+            ? m(msg`Connect to ${{ central: view.central.label }} to change this.`)
             : m(msg("No central server is set.")),
       };
     }
