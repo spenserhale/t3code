@@ -9,7 +9,7 @@ import {
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
 import { createThreadWaitEnvironmentAtoms } from "@t3tools/client-runtime/state/threadWaits";
-import type { ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
 import { threadWaitLabel } from "../components/threadWait.logic";
@@ -21,6 +21,14 @@ import { environmentPresentations } from "./presentation";
 export const threadWaitEnvironment = createThreadWaitEnvironmentAtoms(
   connectionAtomRuntime,
   environmentPresentations.serverConfigsAtom,
+);
+
+export const canManageThreadWaits = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make(
+    (get) =>
+      get(threadWaitEnvironment.supported(environmentId)) &&
+      get(threadWaitEnvironment.setThreadWait.permissionAtom(environmentId)),
+  ),
 );
 
 /**
@@ -54,7 +62,7 @@ export const threadWaitBlockingCountAtom = Atom.family((threadKey: string) =>
 export function readThreadWaitMenuState(
   threadRef: ScopedThreadRef,
 ): { readonly waiting: boolean } | undefined {
-  if (!appAtomRegistry.get(threadWaitEnvironment.supported(threadRef.environmentId))) {
+  if (!appAtomRegistry.get(canManageThreadWaits(threadRef.environmentId))) {
     return undefined;
   }
   const index = appAtomRegistry.get(threadWaitEnvironment.index(threadRef.environmentId));
@@ -63,7 +71,7 @@ export function readThreadWaitMenuState(
 
 export function readThreadWaits(environmentId: ScopedThreadRef["environmentId"]) {
   return {
-    supported: appAtomRegistry.get(threadWaitEnvironment.supported(environmentId)),
+    supported: appAtomRegistry.get(canManageThreadWaits(environmentId)),
     waits: appAtomRegistry.get(threadWaitEnvironment.index(environmentId)).waits,
   };
 }

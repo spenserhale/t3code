@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import { T, useGT } from "gt-react";
 import { Link2Icon } from "lucide-react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -8,7 +9,11 @@ import { createPortal } from "react-dom";
 import { pickThreadAndWait } from "../../lib/threadWaitActions";
 import { cn } from "../../lib/utils";
 import { readThreadShell, useThreadShell } from "../../state/entities";
-import { threadWaitBlockingCountAtom, threadWaitEnvironment } from "../../state/threadWaits";
+import {
+  canManageThreadWaits,
+  threadWaitBlockingCountAtom,
+  threadWaitEnvironment,
+} from "../../state/threadWaits";
 import { useThreadWaitDragBadge } from "../Sidebar.waitDrag";
 import { threadWaitBlocksLabel, threadWaitLabel } from "../threadWait.logic";
 import { MenuItem } from "../ui/menu";
@@ -56,14 +61,17 @@ export function SidebarThreadWaitLabel(props: {
 
 function BlockedThreadTitles(props: { environmentId: EnvironmentId; threadId: ThreadId }) {
   const index = useAtomValue(threadWaitEnvironment.index(props.environmentId));
+  const gt = useGT();
   const blocked = index.waits.filter((wait) => wait.blockerThreadId === props.threadId);
   return (
     <div className="flex max-w-64 flex-col">
-      <span className="text-muted-foreground">Waiting on this thread</span>
+      <span className="text-muted-foreground">
+        <T>Waiting on this thread</T>
+      </span>
       {blocked.map((wait) => (
         <span key={wait.threadId} className="truncate">
           {readThreadShell(scopeThreadRef(props.environmentId, wait.threadId))?.title.trim() ||
-            "A thread"}
+            gt`A thread`}
         </span>
       ))}
     </div>
@@ -100,8 +108,8 @@ export function ThreadWaitSnoozeMenuItem(props: {
   environmentId: EnvironmentId;
   threadId: ThreadId;
 }) {
-  const supported = useAtomValue(threadWaitEnvironment.supported(props.environmentId));
-  if (!supported) return null;
+  const canManage = useAtomValue(canManageThreadWaits(props.environmentId));
+  if (!canManage) return null;
   return (
     <MenuItem
       onClick={(event) => {
@@ -109,7 +117,7 @@ export function ThreadWaitSnoozeMenuItem(props: {
         void pickThreadAndWait(scopeThreadRef(props.environmentId, props.threadId));
       }}
     >
-      Until thread…
+      <T>Until thread…</T>
     </MenuItem>
   );
 }

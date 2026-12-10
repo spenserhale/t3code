@@ -1821,7 +1821,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ) : null}
             {multiline ? titleLineItems : null}
             {pinIndicator}
-            <SidebarThreadBlocksMarker threadKey={threadKey} environmentId={thread.environmentId} threadId={thread.id} />
+            <SidebarThreadBlocksMarker
+              threadKey={threadKey}
+              environmentId={thread.environmentId}
+              threadId={thread.id}
+            />
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
             {multiline || !shows("issues") ? null : issueBadge}
@@ -1859,7 +1863,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     <span className="text-xs">
                       <PendingSyncLabel />
                     </span>
-                  ) : variantAction === "unsnooze" && waitBlockerId !== null ? null : variantAction === "unsnooze" &&
+                  ) : variantAction === "unsnooze" &&
+                    waitBlockerId !== null ? null : variantAction === "unsnooze" &&
                     props.snoozeWakeLabelText !== null ? (
                     <span className="inline-flex items-center gap-1 text-xs text-info-foreground tabular-nums">
                       {/* The clock tells a wake time from an age at a glance. */}
@@ -1967,6 +1972,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         onSnooze={handleSnoozePreset}
                         timestampFormat={props.timestampFormat}
                         environmentId={thread.environmentId}
+                        threadId={thread.id}
                       />
                     ) : null}
                     {props.settlementSupported ? (
@@ -2069,7 +2075,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {/* Left of the status slot, the pin would slide when hover swaps the
                   label for the wider row controls. */}
               {pinIndicator}
-              <SidebarThreadBlocksMarker threadKey={threadKey} environmentId={thread.environmentId} threadId={thread.id} />
+              <SidebarThreadBlocksMarker
+                threadKey={threadKey}
+                environmentId={thread.environmentId}
+                threadId={thread.id}
+              />
               {hostPressureIcon}
               {renderLine("top", topTokens.slice(leadingTopTokens))}
             </div>

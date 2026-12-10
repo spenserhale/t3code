@@ -675,8 +675,8 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       <ThreadStatusLine
         icon={<AlarmClockIcon />}
         label={
-          waitLabel ?? (
-          snoozeWake
+          waitLabel ??
+          (snoozeWake
             ? gt`Snoozed, ${{ remaining: snoozeWake }} left`
             : gt({ context: "thread status" })`Snoozed`)
         }
