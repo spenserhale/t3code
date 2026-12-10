@@ -14179,9 +14179,9 @@
   ],
   "c868b348e6b2f4b0": "Aus Warteschlange entfernen",
   "a8edc9a3b31cf829": "Aus Warteschlange entfernen?",
-  "d6f15d862f5b1b07": "{amount} reserviert",
-  "bffdce4f6a31b056": "{amount} diesen Monat",
-  "6f833713d98f448b": [
+  "d2c9cad2ab000d6f": [["amount"], " reserviert"],
+  "4abd3c5cc3e9ed12": [["amount"], " diesen Monat"],
+  "68b1466d890b73cd": [
     "noch",
     " ",
     {
@@ -14189,17 +14189,15 @@
       "i": 1,
       "c": {
         "i": 2,
-        "k": "_gt_value_2",
         "v": "v"
       }
     }
   ],
-  "90f32dc256bc471c": [
+  "2b6d722ca477be23": [
     "Stand",
     " ",
     {
       "i": 1,
-      "k": "_gt_value_1",
       "v": "v"
     }
   ]

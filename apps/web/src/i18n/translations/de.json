@@ -23492,7 +23492,7 @@
   "f706aecb14cff5d5": ["Eingabe: ", ["tokens"], ", ", ["cached"], " im Cache"],
   "4dfea773d58f15a8": ["Eingabe: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Ausgabe: ", ["tokens"]],
-  "081dc1461c04211b": "noch {amount}",
-  "d6f15d862f5b1b07": "{amount} reserviert",
-  "bffdce4f6a31b056": "{amount} diesen Monat"
+  "b2e726ef35875612": ["noch ", ["amount"]],
+  "d2c9cad2ab000d6f": [["amount"], " reserviert"],
+  "4abd3c5cc3e9ed12": [["amount"], " diesen Monat"]
 }

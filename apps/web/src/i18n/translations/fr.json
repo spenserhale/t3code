@@ -23529,7 +23529,7 @@
   "f706aecb14cff5d5": ["Entrée : ", ["tokens"], ", ", ["cached"], " en cache"],
   "4dfea773d58f15a8": ["Entrée : ", ["tokens"]],
   "a9de1f058a7e1f55": ["Sortie : ", ["tokens"]],
-  "081dc1461c04211b": "{amount} restants",
-  "d6f15d862f5b1b07": "{amount} réservé",
-  "bffdce4f6a31b056": "{amount} ce mois-ci"
+  "b2e726ef35875612": [["amount"], " restants"],
+  "d2c9cad2ab000d6f": [["amount"], " réservé"],
+  "4abd3c5cc3e9ed12": [["amount"], " ce mois-ci"]
 }
