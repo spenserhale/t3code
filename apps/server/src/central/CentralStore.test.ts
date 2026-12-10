@@ -260,10 +260,11 @@ it.effect("holds what its files hold when its old copy cannot be removed", () =>
     const path = yield* Path.Path;
     const store = yield* CentralStore.make;
     yield* store.follow(studio);
-    // A folder where the cache file was makes removing it fail.
+    // Non-recursive removal refuses a nonempty directory.
     const cacheFile = path.join(stateDir, "central-cache.json");
     yield* fs.remove(cacheFile);
     yield* fs.makeDirectory(cacheFile);
+    yield* fs.writeFileString(path.join(cacheFile, "keep"), "occupied");
     const roles = Effect.gen(function* () {
       const restarted = yield* CentralStore.make;
       return [(yield* store.state).role, (yield* restarted.state).role];
