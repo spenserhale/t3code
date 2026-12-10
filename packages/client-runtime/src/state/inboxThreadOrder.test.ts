@@ -7,7 +7,7 @@ import {
   sortInboxThreadsByOrder,
   type InboxOrderOptions,
   type InboxOrderThreadInput,
-} from "./threadOrder.ts";
+} from "./inboxThreadOrder.ts";
 
 const environmentId = EnvironmentId.make("environment-1");
 const now = "2026-06-01T12:00:00.000Z";

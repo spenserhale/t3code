@@ -6,24 +6,27 @@ import {
 import {
   createInboxChangeTracker,
   sortInboxThreadsByOrder,
-} from "@t3tools/client-runtime/state/thread-order";
+} from "@t3tools/client-runtime/state/inbox-thread-order";
 import type { SidebarInboxThreadOrder } from "@t3tools/contracts/settings";
 import * as Schema from "effect/Schema";
 import { getLocalStorageItem, setLocalStorageItem } from "../hooks/useLocalStorage";
+import { applySidebarThreadDrop } from "./Sidebar.logic";
 import {
-  applySidebarThreadDrop,
-  resolveSidebarThreadStatus,
-  type SidebarThreadStatus,
-} from "./Sidebar.logic";
+  resolveThreadListStatus,
+  type ThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
 
 // Threads that need the user lead, then broken runs, then running work, then
 // idle threads.
-const STATUS_RANK: Record<SidebarThreadStatus, number> = {
+const STATUS_RANK: Record<ThreadListStatus, number> = {
   approval: 0,
   input: 0,
   request: 0,
   failed: 1,
   limited: 1,
+  offline: 1,
+  connecting: 2,
+  reconnecting: 2,
   preparing: 2,
   working: 2,
   waiting: 2,
@@ -69,7 +72,7 @@ export function sortSidebarInboxThreads(
 ): EnvironmentThreadShell[] {
   return sortInboxThreadsByOrder(threads, order, {
     now,
-    statusRank: (thread) => STATUS_RANK[resolveSidebarThreadStatus(thread)],
+    statusRank: (thread) => STATUS_RANK[resolveThreadListStatus(thread)],
     changedAt: inboxChanges.changedAt,
   });
 }

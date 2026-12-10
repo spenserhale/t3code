@@ -1,4 +1,4 @@
-import { sortInboxThreadsByOrder } from "@t3tools/client-runtime/state/thread-order";
+import { sortInboxThreadsByOrder } from "@t3tools/client-runtime/state/inbox-thread-order";
 import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
