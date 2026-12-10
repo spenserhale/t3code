@@ -874,7 +874,6 @@ export function resolveModelPreferences(
   };
 }
 
-type ModelFavorite = ModelPreferences["favorites"][number];
 type FavoriteCatalog = ReadonlyArray<Pick<ServerProvider, "instanceId" | "models">>;
 
 // A provider's model list is replaced, never changed, so each list is indexed once.

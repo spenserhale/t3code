@@ -151,6 +151,7 @@ function environment(
     environmentId,
     label,
     displayUrl,
+    pinned: false,
     relayManaged: false,
     entry: {
       target: new PrimaryConnectionTarget({
