@@ -138,6 +138,7 @@ describe("effort-in-name model normalization", () => {
   const driver = ProviderDriverKind.make("antigravity");
   const makeOption = (model: string, label: string): ModelOption => ({
     key: `${instanceId}:${model}`,
+    slug: model,
     providerKey: instanceId,
     providerDriver: driver,
     providerLabel: "Antigravity",
@@ -150,6 +151,21 @@ describe("effort-in-name model normalization", () => {
     canHide: true,
     selection: { instanceId, model },
     capabilities: {},
+  });
+
+  it("keeps a saved alias selected and switches effort by catalog slug", () => {
+    const low = makeOption("gemini-3.8-flash-low", "Gemini 3.8 Flash (Low)");
+    const high = makeOption("gemini-3.8-flash-high", "Gemini 3.8 Flash (High)");
+    const alias = { ...low, selection: { instanceId, model: "saved-alias" } };
+    const models = [alias, high];
+    const groups = [{ providerKey: instanceId, providerLabel: "Antigravity", models }];
+    expect(normalizeEffortProviderGroups(groups, alias.selection)[0]?.models).toMatchObject([
+      { slug: low.slug, label: "Gemini 3.8 Flash", selection: alias.selection },
+    ]);
+    expect(
+      resolveEffortVariantOptionForGroup({ models, currentModel: high.slug, targetEffort: "low" })
+        ?.selection.model,
+    ).toBe(low.slug);
   });
 
   it("collapses effort-in-name variants into one option per model and resolves concrete sibling slugs", () => {
