@@ -9,6 +9,8 @@ import { createPortal } from "react-dom";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import "~/index.css";
+
 import { OwnerWindowContext } from "../../lib/ownerWindow";
 import { act, render } from "../../../test/render";
 import { deriveProviderInstanceEntries } from "../../providerInstances";
