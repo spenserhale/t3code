@@ -23,6 +23,7 @@ import type {
 } from "@t3tools/source-control-core/server/IssueTracker";
 
 import { adfToMarkdown, hasUnwritableContent, markdownToAdf } from "./adf.ts";
+import { parseJiraIssueUrl } from "../shared/issueUrl.ts";
 import * as JiraApi from "./JiraApi.ts";
 
 const DESCRIPTOR: StandaloneIssueTrackerDescriptor = {
@@ -40,16 +41,6 @@ const DESCRIPTOR: StandaloneIssueTrackerDescriptor = {
     ],
   },
 };
-
-/** `https://<site>.atlassian.net/browse/<PROJECT>-<n>`, keeping the site as the workspace. */
-export function parseJiraIssueUrl(url: URL) {
-  const site = url.hostname.toLowerCase();
-  if (url.protocol !== "https:" || !site.endsWith(`.${DESCRIPTOR.host}`)) return null;
-  const [, resource, key] = url.pathname.split("/");
-  if (resource !== "browse" || key === undefined) return null;
-  const scope = /^([A-Z][A-Z0-9_]*)-[1-9][0-9]*$/.exec(key)?.[1];
-  return scope === undefined ? null : { host: DESCRIPTOR.host, workspace: site, scope, key };
-}
 
 /** No reactions or development panel: Jira Cloud's public API serves neither. */
 const CAPABILITIES: IssueCapabilities = {
@@ -134,7 +125,7 @@ function toSummary(
 
 /** Where the issue stands and everywhere its workflow lets this account move it, in board order. */
 function toStates(issue: JiraApi.JiraIssue): IssueState[] {
-  const transitions = issue.transitions ?? [];
+  const transitions = (issue.transitions ?? []).filter((move) => move.isAvailable !== false);
   if (transitions.length === 0) return [];
   const byName = new Map(
     [issue.fields.status, ...transitions.map((transition) => transition.to)].map((status) => [
@@ -332,16 +323,20 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, JiraApi.JiraA
         Effect.all([jira.myself(credential), jira.projects(credential)], {
           concurrency: 2,
         }).pipe(
-          Effect.map(([me, projects]) => ({
-            account: me.displayName?.trim() || me.emailAddress?.trim() || me.accountId,
-            workspace: URL.parse(JiraApi.siteOrigin(credential.fields["site"] ?? "") ?? "")
-              ?.hostname,
-            scopes: projects.flatMap((project) =>
-              project.key.trim() && project.name.trim()
-                ? [{ key: project.key, name: project.name }]
-                : [],
-            ),
-          })),
+          Effect.map(([me, projects]) => {
+            const workspace = URL.parse(
+              JiraApi.siteOrigin(credential.fields["site"] ?? "") ?? "",
+            )?.host;
+            return {
+              account: `${me.emailAddress?.trim() || credential.fields["email"]?.trim() || me.accountId} on ${workspace}`,
+              workspace,
+              scopes: projects.flatMap((project) =>
+                project.key.trim()
+                  ? [{ key: project.key, name: project.name.trim() || project.key }]
+                  : [],
+              ),
+            };
+          }),
         ),
 
       getViewer: () => jira.myself().pipe(Effect.map((me) => toActor(me).login)),
@@ -350,12 +345,24 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, JiraApi.JiraA
         const project = projectKey(input.scope);
         const origin = yield* jira.origin;
         // The filter names a person as issues do; JQL is only exact about an account id.
-        const assignee =
-          input.assignee === undefined
-            ? null
-            : ((yield* jira.findUsers(input.assignee)).find((user) =>
-                sameText(user.displayName, input.assignee!),
-              )?.accountId ?? input.assignee);
+        const assignee = input.assignee;
+        const matches =
+          assignee === undefined
+            ? undefined
+            : (yield* jira.findUsers(assignee))
+                .filter(
+                  (user) =>
+                    sameText(user.displayName, assignee) ||
+                    sameText(user.emailAddress, assignee) ||
+                    user.accountId === assignee,
+                )
+                .map((user) => user.accountId);
+        const assigneeClause =
+          matches === undefined
+            ? []
+            : matches.length > 1
+              ? [`assignee in (${matches.map(quoted).join(", ")})`]
+              : [`assignee = ${quoted(matches[0] ?? assignee!)}`];
         // `ENG-12`, `#12` or `12` also asks for that one issue of this project.
         const reference =
           input.query === undefined
@@ -368,7 +375,7 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, JiraApi.JiraA
               ? []
               : [`statusCategory ${input.state === "closed" ? "=" : "!="} Done`]),
             ...[involvementClause(input.involvement)].filter((clause) => clause !== null),
-            ...(assignee === null ? [] : [`assignee = ${quoted(assignee)}`]),
+            ...assigneeClause,
             ...(input.labels ?? []).map((label) => `labels = ${quoted(label)}`),
             ...(input.query === undefined
               ? []
@@ -395,10 +402,28 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, JiraApi.JiraA
 
       getIssue: Effect.fn("JiraIssueTracker.getIssue")(function* (input) {
         const key = yield* requireKey("getIssue", input.key);
-        const [origin, issue, page, allowed, me] = yield* Effect.all(
+        const [origin, { issue, sections }, page, allowed, me] = yield* Effect.all(
           [
             jira.origin,
-            jira.getIssue(key),
+            Effect.gen(function* () {
+              const fields = yield* jira.acceptanceFields.pipe(Effect.orElseSucceed(() => []));
+              const issue = yield* jira.getIssue(
+                key,
+                fields.map((field) => field.id),
+              );
+              const sections = fields.flatMap((field) => {
+                const value = issue.fields[field.id];
+                const markdown = Array.isArray(value)
+                  ? value
+                      .flatMap((item) =>
+                        typeof item === "string" && item.trim() ? ["- " + item.trim()] : [],
+                      )
+                      .join("\n")
+                  : adfToMarkdown(value).trim();
+                return markdown ? [`## ${field.name}\n\n${markdown}`] : [];
+              });
+              return { issue, sections };
+            }),
             jira.getComments({ key, startAt: 0, limit: COMMENTS_PAGE }),
             jira
               .permissions(key, [
@@ -416,6 +441,7 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, JiraApi.JiraA
         return {
           ...summary,
           body: adfToMarkdown(issue.fields.description),
+          ...(sections.length ? { supplementalBody: sections.join("\n\n") } : {}),
           viewer: me === null ? null : toActor(me).login,
           viewerPermissions:
             allowed === null
@@ -521,7 +547,7 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, JiraApi.JiraA
         const key = yield* requireProjectKey("setState", input);
         const issue = yield* jira.getIssue(key);
         if (issue.fields.status.name === input.state) return;
-        const transitions = issue.transitions ?? [];
+        const transitions = (issue.transitions ?? []).filter((move) => move.isAvailable !== false);
         // A move's own name picks one of several that reach the same status (Resolve, Cancel).
         const named = transitions.find((transition) => transition.name === input.state);
         const reaching = transitions.filter((transition) => transition.to.name === input.state);

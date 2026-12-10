@@ -29,6 +29,7 @@ import type {
   PullRequestRef,
   ScopedThreadRef,
 } from "@t3tools/contracts";
+import { issueDisplayBody } from "@t3tools/contracts";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -860,7 +861,11 @@ export function IssueDetailPanel({
               />
             ) : (
               <PullRequestMarkdown
-                text={detail.body.trim().length > 0 ? detail.body : gt`_No description provided._`}
+                text={
+                  issueDisplayBody(detail).trim().length > 0
+                    ? issueDisplayBody(detail)
+                    : gt`_No description provided._`
+                }
                 cwd={cwd}
                 environmentId={environmentId}
                 threadRef={threadRef}

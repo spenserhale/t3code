@@ -266,6 +266,8 @@ export const IssueDetail = Schema.Struct({
   /** The signed-in account, so a comment edit is offered only on the viewer's own remarks. */
   viewer: Schema.NullOr(TrimmedNonEmptyString),
   body: Schema.String,
+  /** Read-only tracker fields shown below the editable description. */
+  supplementalBody: Schema.optionalKey(Schema.String),
   reactions: Schema.optional(Schema.Array(IssueReaction)),
   comments: Schema.Array(IssueComment),
   /** A new comment here is an internal note unless its audience is public. */
@@ -278,6 +280,12 @@ export const IssueDetail = Schema.Struct({
   linkedPullRequests: Schema.Array(IssueLinkedPullRequest),
 });
 export type IssueDetail = typeof IssueDetail.Type;
+
+export function issueDisplayBody(detail: Pick<IssueDetail, "body" | "supplementalBody">): string {
+  return detail.supplementalBody
+    ? [detail.body, detail.supplementalBody].filter(Boolean).join("\n\n")
+    : detail.body;
+}
 
 export const IssueDetailInput = Schema.Struct({
   ...IssueRef.fields,
