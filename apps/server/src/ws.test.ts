@@ -88,6 +88,7 @@ import * as Cause from "effect/Cause";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
+import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -2001,7 +2002,8 @@ it.effect.each([
       );
       const paths = yield* Path.Path;
       const firstFolder = paths.resolve("first-projects");
-      if (discovery === "cached") yield* settings.updateSettings({newProjectsDirectory:firstFolder});
+      if (discovery === "cached")
+        yield* settings.updateSettings({ newProjectsDirectory: firstFolder });
       const requestId = RpcMessage.RequestId("config");
       const acknowledge = server.write(0, { _tag: "Ack", requestId });
       yield* server.write(0, {
@@ -2126,7 +2128,7 @@ it.effect.each([
       yield* acknowledge;
       if (discovery === "cached") {
         const movedFolder = paths.resolve("moved-projects");
-        yield* settings.updateSettings({newProjectsDirectory:movedFolder});
+        yield* settings.updateSettings({ newProjectsDirectory: movedFolder });
         const moved = yield* Queue.take(responses);
         if (moved.type !== "snapshot") return yield* Effect.die("Missing project folder snapshot");
         assert.equal(moved.config.newProjectsRoot, movedFolder);

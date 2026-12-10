@@ -17749,6 +17749,14 @@
       "c": "Mais informações"
     }
   ],
+  "6fbedaa5a2669a24": "Use an absolute path, or one starting with \"~/\".",
+  "77fdeadad83d6605": "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder.",
+  "f9a8b3f1eb35041c": [
+    "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder. Now: ",
+    ["folder"]
+  ],
+  "f8304cc5b589b7ba": "Reset new projects folder to default",
+  "3b7c187bf423cdc5": "New projects folder",
   "b98758fde5f1896b": "Alertas do sistema quando uma thread termina, falha ou precisa de uma resposta ou aprovação. Vale para este dispositivo enquanto o T3 Code está aberto.",
   "8f3543ce0f2efc8f": "As notificações exigem um navegador compatível via HTTPS ou o app desktop. A opção só som continua disponível.",
   "ef17f1556922239b": "As notificações não estão disponíveis neste navegador. A opção só som continua disponível.",
@@ -21117,6 +21125,8 @@
   "00c6864b8b2efc98": "Adicionar projeto começa em",
   "c7b97f0636ba5228": "diretório base pasta navegador caminho home",
   "3328b44c964ef58d": "ghq clonar destino host proprietário repositório raiz layout",
+  "eb5392116105d342": "New projects go in",
+  "cf8b3be39d5e7730": "new project folder directory path location clone projects home",
   "346ee1f3b271675a": "perguntar antes thread seção de fixadas",
   "0c4d2d7a98d21e38": "perguntar antes thread segundo clique ação inline",
   "897996e9c77ad677": "perguntar antes thread histórico do chat",
@@ -23046,12 +23056,5 @@
   "b04d07a7e53f477b": "O modelo do OpenRouter que transcreve seu ditado.",
   "e7099a2abf7a2773": "tts texto para fala ler em voz alta voz reprodução Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Monitorando os pull requests ", ["references"]],
-  "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente.",
-  "aa27ab32040920d0": "Use an absolute path, or one starting with \"~/\".",
-  "45e653f876181ac3": "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder.",
-  "d173ea3a87fa8961": "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder. Now: {folder}",
-  "a63b7e50dd02007c": "Reset new projects folder to default",
-  "32cd6209d2dfb91b": "New projects folder",
-  "94ef2673bd21cfa6": "New projects go in",
-  "61847eeb3c134b5f": "new project folder directory path location clone projects home"
+  "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente."
 }
