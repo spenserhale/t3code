@@ -180,6 +180,7 @@ export function createSidebarCollisionDetection(
 export function createSidebarSortingStrategy(input: {
   items: readonly SidebarListItem[];
   enabled?: boolean;
+  activeOrder?: readonly string[] | undefined;
   settledOrder: readonly string[];
   settledExpanded: boolean;
   settledVisibleCount?: number;
@@ -254,7 +255,12 @@ export function createSidebarSortingStrategy(input: {
     cardHeight ??= 82 * scale;
     slimHeight ??= 36 * scale;
     const group = groups[target.section];
-    const order = target.section === "settled" ? input.settledOrder : target.rows;
+    const order =
+      target.section === "settled"
+        ? input.settledOrder
+        : target.section === "active"
+          ? (input.activeOrder ?? target.rows)
+          : target.rows;
     const ranks = new Map(order.map((key, index) => [key, index]));
     const rank = ranks.get(active.key) ?? Number.POSITIVE_INFINITY;
     // The settled order has no headings. There, a thread that sorts first in a group goes above it.
