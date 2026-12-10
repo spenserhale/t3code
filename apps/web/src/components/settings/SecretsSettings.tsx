@@ -222,9 +222,7 @@ function EnvironmentSecretProviders({
                       ) : null}
                       {overriddenProjects.length > 0 ? (
                         <span className="block wrap-anywhere">
-                          {gt("Own vaults for: {projects}", {
-                            projects: overriddenProjects.join(", "),
-                          })}
+                          {gt`Own vaults for: ${{ projects: overriddenProjects.join(", ") }}`}
                         </span>
                       ) : null}
                     </span>

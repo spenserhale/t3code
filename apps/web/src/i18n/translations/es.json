@@ -17235,6 +17235,7 @@
   "35f668eedafbbc50": "Fuera de las cuentas de servicio de esta máquina",
   "e5fa56df1c88b3c3": "Los agentes que se registran en cuentas nuevas guardan aquí la contraseña generada antes de enviar el formulario. Una cuenta de servicio necesita acceso de escritura a esta bóveda; sus permisos no se pueden cambiar después de crearla.",
   "482164997e86d6c3": "Este gestor de contraseñas no está elegido arriba para inicios de sesión, así que los agentes no pueden crear inicios de sesión.",
+  "2f26afd6427fe078": "Esta bóveda queda fuera de las bóvedas que este gestor de contraseñas puede leer, así que los agentes no pueden guardar en ella inicios de sesión nuevos. Cámbialo en Ajustes > Secretos.",
   "561d8860f6aca72f": "Restablecer dónde se guardan los inicios de sesión nuevos al valor predeterminado",
   "e44a69ace955ec8b": "Gestor de contraseñas para inicios de sesión nuevos",
   "02e8fe8a2a1a20e4": "Bóveda para inicios de sesión nuevos",
@@ -18828,6 +18829,46 @@
   "c3d6c8494c7d4b8f": "La abreviatura de la cuenta, la dirección de inicio de sesión sin https:// o el ID que muestra op account list.",
   "df2d1feea6bdcc51": "Token de cuenta de servicio",
   "6a5ee237e8531173": "Para servidores en los que nadie desbloquea 1Password. Da a la cuenta de servicio solo las bóvedas que necesita.",
+  "a83719b6d89b3031": "Todas las bóvedas",
+  "3b4f901e1f2b80e4": "Ninguna bóveda",
+  "2b81ecb331ba1815": [["name"], " y ", ["count"], " más"],
+  "29cd163682c56be1": ["Este proyecto: ", ["vaults"]],
+  "2063af262568e49d": ["Heredado de ", ["environment"], ": ", ["vaults"]],
+  "f7d8d80ec5d82940": [
+    "Elige qué bóvedas lee ",
+    ["provider"],
+    " para ",
+    ["project"],
+    ". Las variables de proveedor y las solicitudes reenviadas a otro dispositivo usan las bóvedas de su entorno."
+  ],
+  "42c26c52c5d64991": [
+    "Elige qué bóvedas lee ",
+    ["provider"],
+    " en ",
+    ["environment"],
+    ". Recomendado: permite solo las bóvedas que necesitan los agentes, como una bóveda reservada para ellos."
+  ],
+  "c989eb86033173da": "Bóvedas que se leen",
+  "f54300d0a7c333f6": ["Igual que ", ["environment"]],
+  "35066c5bc96d0a7d": "Solo estas bóvedas",
+  "da0c049bd45ee9c5": [
+    "Bóvedas de ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "68e058a73d5b42a8": [
+    "Listando bóvedas. Puede que 1Password en ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " pida desbloquearse."
+  ],
+  "a3bc1ed87d5875d8": "Esta cuenta no tiene bóvedas que listar.",
+  "c54c401a3aef169a": "no encontrada",
+  "dbefc831ba6cbe84": "Si no eliges ninguna, este proveedor no lee ninguna bóveda aquí.",
   "455cb08bf8dff9c6": "Valor",
   "d80eb0fbe8db13df": ["Origen de ", ["label"]],
   "d9f3b43b0caae8f3": "No se pudo contactar con el servidor",
@@ -18843,6 +18884,7 @@
   "f4c41486b4a774b1": "No hay proveedores de secretos configurados.",
   "64f4418aeb64d5dc": "Añade una cuenta de 1Password y elígela como origen de una variable de proveedor.",
   "89f807b5e63060fe": "Alternar visibilidad de la cuenta",
+  "2a0cbe50e6123f7b": ["Bóvedas propias para: ", ["projects"]],
   "c65abbd37077ac5b": ["Proveedor no compatible (", ["kind"], ")"],
   "4894cdf29cd39a41": [
     "Actualiza T3 Code en ",
@@ -18854,6 +18896,7 @@
   ],
   "13d4f258e93f1dc1": "Conecta un entorno para gestionar los proveedores de secretos de los que leen sus variables de proveedor.",
   "88466f5a03be2419": "Ajuste de todo el entorno. Selecciona un entorno para cambiarlo.",
+  "9e0b74c0d81b9bba": "Bóvedas",
   "086f5a6d6476d383": [
     "¿Quitar ",
     {

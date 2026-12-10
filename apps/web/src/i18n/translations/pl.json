@@ -18658,6 +18658,7 @@
   "35f668eedafbbc50": "Outside this machine's service accounts",
   "e5fa56df1c88b3c3": "Agents signing up for new accounts save the generated password here before sending the form. A service account needs write access to this vault; its permissions cannot be changed after it is created.",
   "482164997e86d6c3": "This password manager is not chosen for logins above, so agents cannot create logins.",
+  "2f26afd6427fe078": "This vault is left out of the vaults this password manager may read, so agents cannot save new logins to it. Change it in Settings > Secrets.",
   "561d8860f6aca72f": "Reset where new logins are saved to default",
   "e44a69ace955ec8b": "Password manager for new logins",
   "02e8fe8a2a1a20e4": "Vault for new logins",
@@ -20263,6 +20264,46 @@
   "c3d6c8494c7d4b8f": "Skrót konta, adres logowania bez https:// lub identyfikator pokazywany przez op account list.",
   "df2d1feea6bdcc51": "Service account token",
   "6a5ee237e8531173": "For servers where nobody unlocks 1Password. Give the service account only the vaults it needs.",
+  "a83719b6d89b3031": "All vaults",
+  "3b4f901e1f2b80e4": "No vaults",
+  "2b81ecb331ba1815": [["name"], " and ", ["count"], " more"],
+  "29cd163682c56be1": ["This project: ", ["vaults"]],
+  "2063af262568e49d": ["Inherited from ", ["environment"], ": ", ["vaults"]],
+  "f7d8d80ec5d82940": [
+    "Choose which vaults ",
+    ["provider"],
+    " reads for ",
+    ["project"],
+    ". Provider variables and requests relayed to another device use their environment's vaults."
+  ],
+  "42c26c52c5d64991": [
+    "Choose which vaults ",
+    ["provider"],
+    " reads on ",
+    ["environment"],
+    ". Recommended: allow only the vaults agents need, such as a vault set aside for them."
+  ],
+  "c989eb86033173da": "Vaults to read",
+  "f54300d0a7c333f6": ["Same as ", ["environment"]],
+  "35066c5bc96d0a7d": "Only these vaults",
+  "da0c049bd45ee9c5": [
+    "Vaults for ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "68e058a73d5b42a8": [
+    "Listing vaults. 1Password on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " may ask to unlock."
+  ],
+  "a3bc1ed87d5875d8": "This account has no vaults to list.",
+  "c54c401a3aef169a": "not found",
+  "dbefc831ba6cbe84": "With none chosen, this provider reads no vault here.",
   "455cb08bf8dff9c6": "Wartość",
   "d80eb0fbe8db13df": ["Źródło ", ["label"]],
   "d9f3b43b0caae8f3": "Nie udało się połączyć z serwerem",
@@ -20278,6 +20319,7 @@
   "f4c41486b4a774b1": "Nie skonfigurowano żadnych dostawców sekretów.",
   "64f4418aeb64d5dc": "Dodaj konto 1Password, a następnie wybierz je jako źródło zmiennej dostawcy.",
   "89f807b5e63060fe": "Przełącz widoczność konta",
+  "2a0cbe50e6123f7b": ["Own vaults for: ", ["projects"]],
   "c65abbd37077ac5b": ["Nieobsługiwany dostawca (", ["kind"], ")"],
   "4894cdf29cd39a41": [
     "Zaktualizuj T3 Code na ",
@@ -20289,6 +20331,7 @@
   ],
   "13d4f258e93f1dc1": "Połącz środowisko, aby zarządzać dostawcami sekretów, które odczytują jego zmienne dostawcy.",
   "88466f5a03be2419": "Ustawienie dla całego środowiska. Wybierz środowisko, aby je zmienić.",
+  "9e0b74c0d81b9bba": "Vaults",
   "086f5a6d6476d383": [
     "Usunąć ",
     {
