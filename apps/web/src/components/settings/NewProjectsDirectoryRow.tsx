@@ -62,13 +62,8 @@ export function NewProjectsDirectoryRow() {
       {...setting("new-projects-folder")}
       description={
         effectiveRoot === undefined
-          ? gt(
-              'Where a new project is created, and where a link clones one. Use an absolute path, or start with "~/". Leave empty for the default folder.',
-            )
-          : gt(
-              'Where a new project is created, and where a link clones one. Use an absolute path, or start with "~/". Leave empty for the default folder. Now: {folder}',
-              { folder: effectiveRoot },
-            )
+          ? gt`Where a new project is created, and where a link clones one. Use an absolute path, or start with "~/". Leave empty for the default folder.`
+          : gt`Where a new project is created, and where a link clones one. Use an absolute path, or start with "~/". Leave empty for the default folder. Now: ${{ folder: effectiveRoot }}`
       }
       status={
         problem === null ? undefined : (
@@ -80,7 +75,7 @@ export function NewProjectsDirectoryRow() {
       resetAction={
         mixed || settings.newProjectsDirectory !== DEFAULT_UNIFIED_SETTINGS.newProjectsDirectory ? (
           <SettingResetButton
-            ariaLabel={gt("Reset new projects folder to default")}
+            ariaLabel={gt`Reset new projects folder to default`}
             onClick={() => {
               setDraft(null);
               setProblem(null);
@@ -108,11 +103,11 @@ export function NewProjectsDirectoryRow() {
               event.currentTarget.blur();
             }
           }}
-          placeholder={mixed ? gt("Mixed") : gt("Default")}
+          placeholder={mixed ? gt`Mixed` : gt`Default`}
           autoCapitalize="none"
           spellCheck={false}
           aria-invalid={problem !== null}
-          aria-label={gt("New projects folder")}
+          aria-label={gt`New projects folder`}
         />
       }
     />

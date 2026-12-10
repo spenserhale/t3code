@@ -12342,6 +12342,8 @@
   "00c6864b8b2efc98": "Начальная папка для «Добавить проект»",
   "c7b97f0636ba5228": "базовый каталог папка браузер путь домашний",
   "3328b44c964ef58d": "ghq клон назначение хост владелец репозиторий корень структура",
+  "eb5392116105d342": "New projects go in",
+  "cf8b3be39d5e7730": "new project folder directory path location clone projects home",
   "346ee1f3b271675a": "спрашивать перед тред закреплённые раздел",
   "0c4d2d7a98d21e38": "спрашивать перед тред повторное нажатие кнопка в строке",
   "897996e9c77ad677": "спрашивать перед тред история чата",
@@ -13631,13 +13633,6 @@
   "4dfea773d58f15a8": ["Ввод: ", ["tokens"]],
   "b0147a5f9ad9ba7e": ["Из кэша: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Вывод: ", ["tokens"]],
-  "aa27ab32040920d0": "Use an absolute path, or one starting with \"~/\".",
-  "45e653f876181ac3": "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder.",
-  "d173ea3a87fa8961": "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder. Now: {folder}",
-  "a63b7e50dd02007c": "Reset new projects folder to default",
-  "32cd6209d2dfb91b": "New projects folder",
-  "94ef2673bd21cfa6": "New projects go in",
-  "61847eeb3c134b5f": "new project folder directory path location clone projects home",
   "b2a0a04b4f8b6bcc": ["Сжатие при ", ["tokens"]],
   "eaf3beb8101eccd9": "Ничего не выбрано",
   "a1cf50ddc345b7f3": "Поиск архивных тредов",
@@ -13890,5 +13885,13 @@
   "bb1270b2126e33f3": ["В средах: ", ["count"]],
   "7411bdeb7cecff5d": ["Выйти на всех остальных клиентах в ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Выйти на всех остальных клиентах в средах (", ["count"], ")?"],
-  "5effc6199cade99e": ["Связи с других компьютеров перестанут работать: ", ["machines"], "."]
+  "5effc6199cade99e": ["Связи с других компьютеров перестанут работать: ", ["machines"], "."],
+  "6fbedaa5a2669a24": "Use an absolute path, or one starting with \"~/\".",
+  "77fdeadad83d6605": "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder.",
+  "f9a8b3f1eb35041c": [
+    "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder. Now: ",
+    ["folder"]
+  ],
+  "f8304cc5b589b7ba": "Reset new projects folder to default",
+  "3b7c187bf423cdc5": "New projects folder"
 }
