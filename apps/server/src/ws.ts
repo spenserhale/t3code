@@ -410,7 +410,10 @@ const withLateConfigDiscovery = <E, R>(
   directEndpoints: Pick<DirectEndpoints.DirectEndpoints["Service"], "resolve">,
   environmentLabel: Effect.Effect<string>,
   scratchRoot: Effect.Effect<Option.Option<string>>,
-  options?: { readonly discoveryDeltas?: boolean; readonly newProjectsRootFor?: (directory: string) => string },
+  options: {
+    readonly discoveryDeltas?: boolean;
+    readonly newProjectsRootFor: (directory: string) => string;
+  },
 ) => {
   const discoveryDeltas = options?.discoveryDeltas === true;
   // A settings change can rename the environment; its label rides along to the accumulator.
@@ -547,8 +550,14 @@ const withLateConfigDiscovery = <E, R>(
             return [{ ...current, providers: event.payload.providers }, [event]];
           case "settingsUpdatedWithLabel": {
             const updated = { ...current, settings: event.event.payload.settings };
-            const newProjectsRoot = options?.newProjectsRootFor?.(updated.settings.newProjectsDirectory) ?? current.newProjectsRoot;
-            if (event.label === current.environment.label && newProjectsRoot === current.newProjectsRoot) return [updated, [event.event]];
+            const newProjectsRoot = options.newProjectsRootFor(
+              updated.settings.newProjectsDirectory,
+            );
+            if (
+              event.label === current.environment.label &&
+              newProjectsRoot === current.newProjectsRoot
+            )
+              return [updated, [event.event]];
             // The environment label and project root both live outside settings.
             const next = {
               ...updated,
@@ -2805,7 +2814,10 @@ export const layerServerConfigWsRpc = (options: {
                 { resolve: () => directDiscovery.settled },
                 serverEnvironment.getDescriptor.pipe(Effect.map((descriptor) => descriptor.label)),
                 managedFolders.settledScratchRoot,
-                { discoveryDeltas: input.discoveryDeltas === true, newProjectsRootFor: yield* newProjectsRootFor() },
+                {
+                  discoveryDeltas: input.discoveryDeltas === true,
+                  newProjectsRootFor: yield* newProjectsRootFor(),
+                },
               );
               const events = Stream.concat(
                 rpcInitialItems([
