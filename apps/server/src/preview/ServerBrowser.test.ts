@@ -5325,6 +5325,7 @@ it.live("a headless tab on a server with its desktop app asks there before filli
       endpoint: () => Effect.die("The desktop does not draw this tab."),
       pointer: () => Effect.void,
       turn: () => Effect.void,
+      viewerSize: () => Effect.void,
       loginFilled: () => Effect.void,
       approveLogin: (key, _timeoutMs, prompt) =>
         Effect.sync(() => {

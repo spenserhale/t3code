@@ -552,6 +552,10 @@ const makeTestPictureInPictureWindow = (loadURL: () => Promise<void> = async () 
   return { pictureInPictureWindow, send, webContentsListeners };
 };
 
+const flushMicrotasks = function* () {
+  for (let turn = 0; turn < 30; turn++) yield* Effect.promise(() => Promise.resolve());
+};
+
 /** A server tab's guest, whose page answers what `mayShowFill` asks of it. */
 const makeServerGuest = () => {
   const page = { loaderId: "doc-1", loadedBy: "navigate", url: "https://good.test/login" };
@@ -559,6 +563,7 @@ const makeServerGuest = () => {
   const image = {
     isEmpty: () => false,
     getSize: () => ({ width: 2000, height: 1200 }),
+    toBitmap: () => Buffer.alloc(0),
     toPNG: () => Buffer.from("png"),
     toJPEG: () => Buffer.from("jpeg"),
     toDataURL: () => "data:image/png;base64,full",
