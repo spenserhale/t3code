@@ -467,16 +467,14 @@ function AccountBalanceCard({
   const m = useMessages();
   const detail = [
     balance.heldUsd !== undefined
-      ? gt("held {amount}", {
-          amount: formatUsd(balance.heldUsd),
-          $context: "prepaid money reserved by requests still running",
-        })
+      ? gt({
+          context: "prepaid money reserved by requests still running",
+        })`held ${{ amount: formatUsd(balance.heldUsd) }}`
       : null,
     balance.monthSpendUsd !== undefined
-      ? gt("{amount} this month", {
-          amount: formatUsd(balance.monthSpendUsd),
-          $context: "money spent so far this month",
-        })
+      ? gt({
+          context: "money spent so far this month",
+        })`${{ amount: formatUsd(balance.monthSpendUsd) }} this month`
       : null,
   ].filter((part) => part !== null);
   return (

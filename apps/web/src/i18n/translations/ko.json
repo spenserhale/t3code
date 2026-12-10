@@ -21854,7 +21854,7 @@
   "e7099a2abf7a2773": "tts 텍스트 음성 변환 소리 내어 읽기 음성 재생 Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["풀 리퀘스트 ", ["references"], " 감시 중"],
   "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다.",
-  "081dc1461c04211b": "{amount} 남음",
-  "d6f15d862f5b1b07": "{amount} 보류 중",
-  "bffdce4f6a31b056": "이번 달 {amount}"
+  "b2e726ef35875612": [["amount"], " 남음"],
+  "d2c9cad2ab000d6f": [["amount"], " 보류 중"],
+  "4abd3c5cc3e9ed12": ["이번 달 ", ["amount"]]
 }

@@ -23106,7 +23106,7 @@
   "e7099a2abf7a2773": "tts text to speech sprachausgabe vorlesen sprechen stimme wiedergabe Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Pull Requests ", ["references"], " werden beobachtet"],
   "8aa9ad39cfb09049": "Das Relay begrenzt Agentenaktivitäts-Updates von dieser Umgebung.",
-  "081dc1461c04211b": "noch {amount}",
-  "d6f15d862f5b1b07": "{amount} reserviert",
-  "bffdce4f6a31b056": "{amount} diesen Monat"
+  "b2e726ef35875612": ["noch ", ["amount"]],
+  "d2c9cad2ab000d6f": [["amount"], " reserviert"],
+  "4abd3c5cc3e9ed12": [["amount"], " diesen Monat"]
 }

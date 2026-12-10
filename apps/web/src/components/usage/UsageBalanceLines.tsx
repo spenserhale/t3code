@@ -41,22 +41,20 @@ export function BalanceLines({
             {rows.length > 1 && name ? (
               <span className="font-medium text-foreground">{name}: </span>
             ) : null}
-            {gt("{amount} left", { amount: formatUsd(balance.balanceUsd) })}
+            {gt`${{ amount: formatUsd(balance.balanceUsd) }} left`}
           </p>
           {balance.heldUsd !== undefined || balance.monthSpendUsd !== undefined ? (
             <p>
               {[
                 balance.heldUsd !== undefined
-                  ? gt("held {amount}", {
-                      amount: formatUsd(balance.heldUsd),
-                      $context: "prepaid money reserved by requests still running",
-                    })
+                  ? gt({
+                      context: "prepaid money reserved by requests still running",
+                    })`held ${{ amount: formatUsd(balance.heldUsd) }}`
                   : null,
                 balance.monthSpendUsd !== undefined
-                  ? gt("{amount} this month", {
-                      amount: formatUsd(balance.monthSpendUsd),
-                      $context: "money spent so far this month",
-                    })
+                  ? gt({
+                      context: "money spent so far this month",
+                    })`${{ amount: formatUsd(balance.monthSpendUsd) }} this month`
                   : null,
               ]
                 .filter((part) => part !== null)
@@ -64,9 +62,7 @@ export function BalanceLines({
             </p>
           ) : null}
           <p>
-            {gt("Checked {time}", {
-              time: formatUpcomingTimestamp(checkedAt, timestampFormat, now, undefined, m),
-            })}
+            {gt`Checked ${{ time: formatUpcomingTimestamp(checkedAt, timestampFormat, now, undefined, m) }}`}
           </p>
         </div>
       ))}

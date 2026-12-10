@@ -22880,7 +22880,7 @@
   "e7099a2abf7a2773": "tts text till tal uppläsning läs upp röst uppspelning Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Bevakar pull requests ", ["references"]],
   "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön.",
-  "081dc1461c04211b": "{amount} kvar",
-  "d6f15d862f5b1b07": "{amount} reserverat",
-  "bffdce4f6a31b056": "{amount} denna månad"
+  "b2e726ef35875612": [["amount"], " kvar"],
+  "d2c9cad2ab000d6f": [["amount"], " reserverat"],
+  "4abd3c5cc3e9ed12": [["amount"], " denna månad"]
 }

@@ -13100,7 +13100,6 @@
     },
     " % av poolen"
   ],
-  "b4c29afaea0eeb1f": "Kredit",
   "427c46cf712e8cb6": "Återställningskrediter",
   "79846f578813afa9": "Dölj kontoetikett",
   "405bf172f0f71621": "Visa kontoetikett",
@@ -13755,28 +13754,27 @@
   "3b4425712658dc07": "Tillåt T3 Code att lägga till bilder i Inställningar.",
   "9cbfb8fc9be6b579": ["Bevakar pull requests ", ["references"]],
   "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön.",
-  "d6f15d862f5b1b07": "{amount} reserverat",
-  "bffdce4f6a31b056": "{amount} denna månad",
-  "6f833713d98f448b": [
+  "d2c9cad2ab000d6f": [["amount"], " reserverat"],
+  "4abd3c5cc3e9ed12": [["amount"], " denna månad"],
+  "68b1466d890b73cd": [
     {
       "t": "Text",
       "i": 1,
       "c": {
         "i": 2,
-        "k": "_gt_value_2",
         "v": "v"
       }
     },
     " ",
     "kvar"
   ],
-  "90f32dc256bc471c": [
+  "2b6d722ca477be23": [
     "Per",
     " ",
     {
       "i": 1,
-      "k": "_gt_value_1",
       "v": "v"
     }
-  ]
+  ],
+  "b4c29afaea0eeb1f": "Kredit"
 }
