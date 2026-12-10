@@ -430,6 +430,7 @@ function EnvironmentCheckboxMenu({
   disabled: boolean;
   onChange: (next: readonly string[] | null) => void;
 }) {
+  const gt = useGT();
   const [open, setOpen] = useState(false);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const pinShortcutLabel = shortcutLabelForCommand(keybindings, "thread.pin");
@@ -437,9 +438,12 @@ function EnvironmentCheckboxMenu({
   const [draft, setDraft] = useState<ReadonlySet<string> | null>(null);
   const [query, setQuery] = useState("");
   const checked = draft ?? new Set(selected);
-  const needle = query.trim().toLowerCase();
+  const needle = query.trim().normalize("NFD").toLowerCase();
   const visible = orderedOptions.filter((option) =>
-    `${option.label} ${option.secondary ?? ""} ${option.value}`.toLowerCase().includes(needle),
+    `${option.label} ${option.secondary ?? ""} ${option.value}`
+      .normalize("NFD")
+      .toLowerCase()
+      .includes(needle),
   );
   const checkedIds = options.filter(({ value }) => checked.has(value)).map(({ value }) => value);
   const changed = checkedIds.length !== selected.length || selected.some((id) => !checked.has(id));
@@ -456,56 +460,81 @@ function EnvironmentCheckboxMenu({
       }}
     >
       <MenuTrigger
-        aria-label={`Environment scope: ${label}`}
+        aria-label={`${gt`Environment scope`}: ${label}`}
         render={<Button variant="outline" size="sm" />}
         className="min-w-0 max-w-72"
         disabled={disabled}
       >
         <ScopeTriggerLabel icon={icon} label={label} />
       </MenuTrigger>
-      <MenuPopup align="start" onKeyDown={(event) => handleHighlightedPinKeyDown(event, keybindings, orderedOptions, (option) => option.value, (option) => option.pin?.onToggle())}>
+      <MenuPopup
+        align="start"
+        onKeyDown={(event) =>
+          handleHighlightedPinKeyDown(
+            event,
+            keybindings,
+            orderedOptions,
+            (option) => option.value,
+            (option) => option.pin?.onToggle(),
+          )
+        }
+      >
         <div className="w-72 max-w-full">
           {options.length > 6 && (
             <MenuSearchInput
               autoFocus
-              aria-label="Search environments"
-              placeholder="Search environments"
+              aria-label={gt`Search environments`}
+              placeholder={gt`Search environments`}
               value={query}
               onChange={(event) => setQuery(event.currentTarget.value)}
             />
           )}
           <MenuItem closeOnClick onClick={() => onChange(null)}>
             <LayersIcon aria-hidden className="size-3.5 shrink-0" />
-            <span className="flex-1">All environments</span>
+            <span className="flex-1">
+              <T>All environments</T>
+            </span>
             {all && draft === null && <CheckIcon aria-hidden className="size-3.5" />}
           </MenuItem>
           <MenuSeparator />
-          {visible.map((option) => (
-            <MenuCheckboxItem
-              key={option.value}
-              data-pin-item-id={option.pin ? option.value : undefined}
-              checked={checked.has(option.value)}
-              closeOnClick={false}
-              onCheckedChange={(value) => {
-                const next = new Set(checked);
-                if (value) next.add(option.value);
-                else next.delete(option.value);
-                setDraft(next);
-              }}
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <ScopeOptionLabel option={option} pinShortcutLabel={pinShortcutLabel} />
-              </span>
-            </MenuCheckboxItem>
+          {visible.map((option, index) => (
+            <Fragment key={option.value}>
+              {isPinnedSectionBoundary(
+                visible,
+                index,
+                (candidate) => candidate.pin?.pinned === true,
+              ) ? (
+                <MenuSeparator />
+              ) : null}
+              <MenuCheckboxItem
+                data-pin-item-id={option.pin ? option.value : undefined}
+                checked={checked.has(option.value)}
+                closeOnClick={false}
+                onCheckedChange={(value) => {
+                  const next = new Set(checked);
+                  if (value) next.add(option.value);
+                  else next.delete(option.value);
+                  setDraft(next);
+                }}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <ScopeOptionLabel option={option} pinShortcutLabel={pinShortcutLabel} />
+                </span>
+              </MenuCheckboxItem>
+            </Fragment>
           ))}
-          {visible.length === 0 && <MenuItem disabled>No matching environments</MenuItem>}
+          {visible.length === 0 && (
+            <MenuItem disabled>
+              <T>No matching environments</T>
+            </MenuItem>
+          )}
           <MenuSeparator />
           <MenuItem
             closeOnClick
             disabled={!changed || checkedIds.length === 0}
             onClick={() => onChange(checkedIds.length === options.length ? null : checkedIds)}
           >
-            Apply
+            <T>Apply</T>
           </MenuItem>
         </div>
       </MenuPopup>
@@ -580,7 +609,11 @@ function EnvironmentScopeMenu({
         />
       ),
       offline: environment.connection.phase !== "connected",
-      pin: {name: primary, pinned: environment.pinned, onToggle: () => setEnvironmentPinned(environment.environmentId, !environment.pinned)},
+      pin: {
+        name: primary,
+        pinned: environment.pinned,
+        onToggle: () => setEnvironmentPinned(environment.environmentId, !environment.pinned),
+      },
     };
   });
   if (!singleEnvironment) {
