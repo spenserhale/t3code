@@ -1,11 +1,9 @@
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import { scopedProjectKey } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  filterSidebarV2VisibleThreads,
-  groupSidebarThreadsByProject,
-} from "./components/Sidebar.logic";
+import { groupSidebarThreadsByProject } from "./components/Sidebar.logic";
 import {
   buildSidebarEnvironmentScopes,
   resolveChosenSidebarScope,
@@ -328,7 +326,9 @@ describe("resolveChosenSidebarScope", () => {
         projectId: primaryProject.id,
       }),
     ];
-    expect(filterSidebarV2VisibleThreads(threads, scope.projectKeys, new Set())).toEqual([]);
+    expect(
+      filterVisibleThreadListThreads(threads, { scopedProjectKeys: scope.projectKeys }),
+    ).toEqual([]);
 
     const cleared = resolveSidebarScopeKeys({
       groups,
@@ -400,7 +400,7 @@ describe("sidebarScopeFolders", () => {
     });
     const scopedProjectKeys = scope.projectKeys!;
     const folders = sidebarScopeFolders({ groups, chosenGroups, scopedProjectKeys });
-    const visible = filterSidebarV2VisibleThreads(threads, scopedProjectKeys, new Set());
+    const visible = filterVisibleThreadListThreads(threads, { scopedProjectKeys });
     return Object.fromEntries(
       groupSidebarThreadsByProject(folders.groups, visible, folders.keepEmpty).map((folder) => [
         folder.group.displayName,
