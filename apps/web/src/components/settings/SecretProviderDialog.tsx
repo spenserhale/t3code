@@ -168,7 +168,7 @@ export function SecretProviderDialog({
                     id="secret-provider-token"
                     className="min-w-0 flex-1"
                     configured={draft.savedServiceAccountToken !== ""}
-                    placeholder={gt("Optional")}
+                    placeholder={gt`Optional`}
                     value={draft.serviceAccountToken}
                     onChange={(event) => update({ serviceAccountToken: event.target.value })}
                     aria-describedby="secret-provider-token-description"
@@ -185,7 +185,7 @@ export function SecretProviderDialog({
                           clearServiceAccountToken: true,
                         })
                       }
-                      aria-label={gt("Clear service account token")}
+                      aria-label={gt`Clear service account token`}
                     >
                       <XIcon className="size-3.5" />
                     </Button>
