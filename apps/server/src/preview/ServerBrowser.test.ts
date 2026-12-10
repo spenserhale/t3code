@@ -5464,6 +5464,7 @@ const approvingDesktop = (
     endpoint: () => Effect.die("The desktop does not draw this tab."),
     pointer: () => Effect.void,
     turn: () => Effect.void,
+    viewerSize: () => Effect.void,
     loginFilled: () => Effect.void,
     approveLogin: (key, _timeoutMs, prompt) =>
       Effect.sync(() => {
