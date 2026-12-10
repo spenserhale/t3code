@@ -39,6 +39,7 @@ import * as Scope from "effect/Scope";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as PubSub from "effect/PubSub";
@@ -6156,6 +6157,7 @@ it.live("cancelling a call closes this machine's dialog before anything is read"
     endpoint: () => Effect.die("The desktop does not draw this tab."),
     pointer: () => Effect.void,
     turn: () => Effect.void,
+    viewerSize: () => Effect.void,
     loginFilled: () => Effect.void,
     approveLogin: () =>
       Deferred.succeed(opened, undefined).pipe(
@@ -6423,6 +6425,7 @@ it.live("a desktop that draws the tab is told of a login before it is written th
       endpoint: () => Effect.succeed("ws://desktop/tab"),
       pointer: () => Effect.void,
       turn: () => Effect.void,
+      viewerSize: () => Effect.void,
       approveLogin: () => Effect.succeed(false),
       // What the page shows and holds as the desktop hears of the fill; the page may then reload.
       loginFilled: (key, document) =>

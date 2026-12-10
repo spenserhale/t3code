@@ -4855,16 +4855,16 @@ export const layer = Layer.unwrap(
               Layer.provide(Layer.succeed(ThreadHandoff.ThreadHandoff, threadHandoff)),
               // Server-wide, so a device's answer reaches the call waiting on another socket.
               Layer.provide(
-                Option.match(secretRelay, {
-                  onNone: () => Layer.empty,
-                  onSome: (relay) => Layer.succeed(SecretRelay.SecretRelay, relay),
-                }),
-              ),
-              Layer.provide(
-                Option.match(secretRelayDevice, {
-                  onNone: () => Layer.empty,
-                  onSome: (device) => Layer.succeed(SecretRelayDevice.SecretRelayDevice, device),
-                }),
+                Layer.mergeAll(
+                  Option.match(secretRelay, {
+                    onNone: () => Layer.empty,
+                    onSome: (relay) => Layer.succeed(SecretRelay.SecretRelay, relay),
+                  }),
+                  Option.match(secretRelayDevice, {
+                    onNone: () => Layer.empty,
+                    onSome: (device) => Layer.succeed(SecretRelayDevice.SecretRelayDevice, device),
+                  }),
+                ),
               ),
               Layer.provide(
                 SourceControlDiscovery.layer.pipe(
