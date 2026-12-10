@@ -55,16 +55,14 @@ export function allEnvironmentsSave(
     value,
     target: {
       environmentId: central.environmentId,
-      label: resolve(msg("{central} defaults", { central: central.label })),
+      label: resolve(msg`${{ central: central.label }} defaults`),
       prices: defaults.usagePriceOverrides ?? {},
       aliases: defaults.usageModelAliases ?? {},
       unavailable:
         isUnreadable(value.usagePriceOverrides, defaults.usagePriceOverrides) ||
         isUnreadable(value.usageModelAliases, defaults.usageModelAliases)
           ? resolve(
-              msg("This version cannot read some prices saved on {central}.", {
-                central: central.label,
-              }),
+              msg`This version cannot read some prices saved on ${{ central: central.label }}.`,
             )
           : null,
     },
@@ -295,17 +293,15 @@ export function usagePriceFooterText(
   resolve: MessageResolver = m,
 ) {
   const connect = (central: string) =>
-    resolve(msg("Connect to {central} to change prices for all environments.", { central }));
+    resolve(msg`Connect to ${{ central }} to change prices for all environments.`);
   const changes = () =>
     !state.hasChanges
       ? ""
       : save.kind === "central"
         ? resolve(
-            msg("Changes apply to all environments, as defaults on {central}", {
-              central: save.central.label,
-            }),
+            msg`Changes apply to all environments, as defaults on ${{ central: save.central.label }}`,
           )
-        : resolve(msg("Changes apply to {destination}", { destination: state.destination }));
+        : resolve(msg`Changes apply to ${{ destination: state.destination }}`);
   if (state.central?.result.status === "failed")
     return save.kind === "central" ? changes() : connect(state.central.label);
   if (state.retrying) return resolve(msg("Retry saves to the environments that failed."));

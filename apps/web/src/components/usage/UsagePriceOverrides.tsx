@@ -676,10 +676,10 @@ export function UsagePriceOverrides({
                       }
                     >
                       {result?.status === "failed"
-                        ? gt("Not saved · {error}", { error: result.error })
+                        ? gt`Not saved · ${{ error: result.error }}`
                         : result?.status === "saved"
-                          ? gt("Saved")
-                          : gt("Saving…")}
+                          ? gt`Saved`
+                          : gt`Saving…`}
                     </span>
                   </div>
                 );
@@ -693,7 +693,7 @@ export function UsagePriceOverrides({
           <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto">
             {hasChanges ? (
               <Button variant="ghost" disabled={pending} onClick={discard}>
-                {retrying ? gt("Discard pending changes") : gt("Discard changes")}
+                {retrying ? gt`Discard pending changes` : gt`Discard changes`}
               </Button>
             ) : null}
             <Button
@@ -709,7 +709,7 @@ export function UsagePriceOverrides({
               }
               onClick={() => void save(retrying)}
             >
-              {pending ? gt("Saving…") : retrying ? gt("Retry failed saves") : gt("Save changes")}
+              {pending ? gt`Saving…` : retrying ? gt`Retry failed saves` : gt`Save changes`}
             </Button>
           </div>
         </DialogFooter>

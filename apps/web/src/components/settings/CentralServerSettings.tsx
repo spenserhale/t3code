@@ -123,8 +123,8 @@ function CentralServerEnvironment({
         type: "error",
         title:
           action.kind === "sync-now"
-            ? gt("Could not sync with the central server")
-            : gt("Could not change the central server"),
+            ? gt`Could not sync with the central server`
+            : gt`Could not change the central server`,
         description: thrownErrorMessage(error, messages) ?? String(error),
       }),
     );
@@ -179,9 +179,7 @@ export function CentralServerRow({
           ) : null}
           {row.linksOff ? (
             <p className="text-xs text-warning">
-              {gt(
-                "Turn on Settings → Labs → Linked environments here. The central server and every machine that follows it need it.",
-              )}
+              {gt`Turn on Settings → Labs → Linked environments here. The central server and every machine that follows it need it.`}
             </p>
           ) : null}
         </div>
@@ -214,55 +212,52 @@ export function CentralServerRow({
 function statusText(status: CentralRowStatus, gt: GT, ago: (iso: string) => string): string {
   switch (status.kind) {
     case "offline":
-      return gt("Not connected");
+      return gt`Not connected`;
     case "unsupported":
-      return gt("Cannot use a central server");
+      return gt`Cannot use a central server`;
     case "checking":
-      return gt("Checking…");
+      return gt`Checking…`;
     case "central":
-      return gt("Central server");
+      return gt`Central server`;
     case "none":
-      return gt("Not following a central server");
+      return gt`Not following a central server`;
     case "follower":
       return status.lastPulledAt === null
-        ? gt("Follows {central} · not synced yet", { central: status.central.label })
-        : gt("Follows {central} · synced {ago}", {
-            central: status.central.label,
-            ago: ago(status.lastPulledAt),
-          });
+        ? gt`Follows ${{ central: status.central.label }} · not synced yet`
+        : gt`Follows ${{ central: status.central.label }} · synced ${{ ago: ago(status.lastPulledAt) }}`;
   }
 }
 
 function actionText(action: CentralRowAction, status: CentralRowStatus, gt: GT): string {
   switch (action.kind) {
     case "become-central":
-      return gt("Make central");
+      return gt`Make central`;
     case "stop-central":
-      return gt("Stop being central");
+      return gt`Stop being central`;
     case "follow":
-      return gt("Follow {central}", { central: action.central.label });
+      return gt`Follow ${{ central: action.central.label }}`;
     case "link":
       return status.kind === "follower" &&
         status.central.environmentId === action.central.environmentId
-        ? gt("Link again")
-        : gt("Link to {central}", { central: action.central.label });
+        ? gt`Link again`
+        : gt`Link to ${{ central: action.central.label }}`;
     case "sync-now":
-      return gt("Sync now");
+      return gt`Sync now`;
     case "stop-following":
-      return gt("Stop following");
+      return gt`Stop following`;
   }
 }
 
 function runningText(kind: RunningKind, gt: GT): string {
   switch (kind) {
     case "become-central":
-      return gt("Making central…");
+      return gt`Making central…`;
     case "stop-central":
     case "stop-following":
-      return gt("Stopping…");
+      return gt`Stopping…`;
     case "follow":
-      return gt("Following…");
+      return gt`Following…`;
     case "sync-now":
-      return gt("Syncing…");
+      return gt`Syncing…`;
   }
 }
