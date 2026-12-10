@@ -34,15 +34,10 @@ const addsWorktree = (args: ReadonlyArray<string>) =>
   args.includes("add") &&
   args.some((arg) => arg.startsWith("checkout.workers="));
 
-/** The branch's t3.json, which the driver reads after naming the folder and before making it. */
-const readsProjectFile = (args: ReadonlyArray<string>) =>
-  args.includes("show") && args.some((arg) => arg.endsWith(":t3.json"));
-
 /**
- * A moment for another operation to act in: just before the driver spawns the git command `at`
- * matches. What was set runs there, once.
+ * A moment for another operation to act in: just before the driver spawns git worktree add. What was set runs there, once.
  */
-const makeGap = (at: (args: ReadonlyArray<string>) => boolean = addsWorktree) => {
+const makeGap = () => {
   let pending: Effect.Effect<void> | undefined;
   const spawner = Layer.effect(
     ChildProcessSpawner.ChildProcessSpawner,
@@ -50,7 +45,8 @@ const makeGap = (at: (args: ReadonlyArray<string>) => boolean = addsWorktree) =>
       const base = yield* ChildProcessSpawner.ChildProcessSpawner;
       return ChildProcessSpawner.make((command) =>
         Effect.suspend(() => {
-          const matches = command._tag === "StandardCommand" && at(command.args.map(String));
+          const matches =
+            command._tag === "StandardCommand" && addsWorktree(command.args.map(String));
           const act = matches ? pending : undefined;
           if (act !== undefined) pending = undefined;
           return (act ?? Effect.void).pipe(Effect.andThen(base.spawn(command)));
@@ -417,20 +413,34 @@ it.effect("leaves a folder another operation puts where this call's was", () => 
 });
 
 it.effect("does not use a folder another operation made first, not even an empty one", () => {
-  const gap = makeGap(readsProjectFile);
+  let competingPath: string | undefined;
+  const layer = driverLayer.pipe(
+    Layer.updateService(FileSystem.FileSystem, (fs) => ({
+      ...fs,
+      exists: (path) =>
+        fs.exists(path).pipe(
+          Effect.tap((exists) => {
+            if (exists || path !== competingPath) return Effect.void;
+            competingPath = undefined;
+            return fs.makeDirectory(path, { recursive: true });
+          }),
+        ),
+    })),
+    Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  );
   return Effect.gen(function* () {
     const { run, fileSystem, box } = yield* makeRepositories;
 
     // Git would take an empty folder, and the folder would then look like this call's own. It
     // appears after the driver named the folder, so the driver cannot step around it.
     const theirs = yield* featureFolder(box);
-    gap.set(fileSystem.makeDirectory(theirs, { recursive: true }).pipe(Effect.orDie));
+    competingPath = theirs;
     const failed = yield* open(box).pipe(Effect.flip);
     expect(failed.message).toContain("left as it was");
     expect(yield* fileSystem.readDirectory(theirs)).toEqual([]);
     expect(yield* run(box, "worktree", "list", "--porcelain")).not.toContain(theirs);
     expect(yield* run(box, "branch", "--list", "feature")).toBe("");
-  }).pipe(Effect.scoped, Effect.provide(gap.layer));
+  }).pipe(Effect.scoped, Effect.provide(layer));
 });
 
 it.effect("keeps a worktree its hook left changes in, with its branch, and says so", () =>

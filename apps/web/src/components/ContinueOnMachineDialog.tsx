@@ -17,12 +17,15 @@ import { type EnvironmentId, type VcsStatusResult } from "@t3tools/contracts";
 import { formatThreadLink } from "@t3tools/shared/threadLinks";
 import {
   collectHandoffBranchNames,
+  sourceHandoffBlock,
   explainNoHandoffCode,
   HANDOFF_BRANCH_QUERY,
   isHandoffDefaultBranch,
   type HandoffGitStatus,
 } from "@t3tools/shared/threadMachineHandoff";
 import { CheckIcon, CircleAlertIcon, CircleIcon } from "lucide-react";
+import { msg, part, plural, T, useGT, Var } from "gt-react";
+import { m } from "../i18n/messages";
 import { useEffect, useState } from "react";
 
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
@@ -121,17 +124,20 @@ async function readGit(environmentId: EnvironmentId, cwd: string): Promise<GitLo
   if (refreshed._tag !== "Success") {
     return {
       kind: "failed",
-      message: failureText(refreshed, "Could not read the repository's status."),
+      message: failureText(refreshed, m(msg("Could not read the repository's status."))),
     };
   }
   const status = refreshed.value;
+  if ("omitted" in status) {
+    return { kind: "failed", message: m(msg("The machine did not return its repository status.")) };
+  }
   // The server lists the current branch first and the default second, so a few refs show whether
   // the repository names one.
   const leading = await readRefs({ limit: 5 });
   if (leading._tag !== "Success") {
     return {
       kind: "failed",
-      message: failureText(leading, "Could not read the repository's branches."),
+      message: failureText(leading, m(msg("Could not read the repository's branches."))),
     };
   }
   const defaultBranchKnown = leading.value.refs.some((ref) => ref.isDefault);
@@ -146,7 +152,7 @@ async function readGit(environmentId: EnvironmentId, cwd: string): Promise<GitLo
         ...(cursor === undefined ? {} : { cursor }),
       });
       if (page._tag !== "Success") {
-        throw new Error(failureText(page, "Could not read the repository's branches."));
+        throw new Error(failureText(page, m(msg("Could not read the repository's branches."))));
       }
       return page.value;
     });
@@ -159,7 +165,10 @@ async function readGit(environmentId: EnvironmentId, cwd: string): Promise<GitLo
   } catch (error) {
     return {
       kind: "failed",
-      message: error instanceof Error ? error.message : "Could not read the repository's branches.",
+      message:
+        error instanceof Error
+          ? error.message
+          : m(msg("Could not read the repository's branches.")),
     };
   }
 }
@@ -171,52 +180,64 @@ function handoffGitOf(git: GitLoad): HandoffGitStatus | null {
 }
 
 function filesText(count: number) {
-  return `${count} changed ${count === 1 ? "file" : "files"}`;
+  return m(
+    msg`${plural({ count }, { one: part`${{ count }} changed file`, other: part`${{ count }} changed files` })}`,
+  );
 }
 
 /** What the WIP commit will push, so a file that should not leave the machine is seen first. */
 function summarizePaths(paths: ReadonlyArray<string>): string {
   const shown = paths.slice(0, 5).join(", ");
-  return paths.length > 5 ? `${shown} and ${paths.length - 5} more` : shown;
+  return paths.length > 5 ? m(msg`${{ shown }} and ${{ count: paths.length - 5 }} more`) : shown;
 }
 
 function stepLabel(step: HandoffStep, plan: HandoffReady, projectTitle: string | null): string {
   const { code, target } = plan;
+  const branch = code.kind === "carry" ? code.branch : m(msg("the branch"));
+  const machine = target.label;
   switch (step) {
     case "conversation":
-      return "Attach this conversation to the new draft";
+      return m(msg("Attach this conversation to the new draft"));
     case "branch":
-      return `Create the branch ${code.kind === "carry" ? code.branch : ""} here and switch to it`;
+      return m(msg`Create the branch ${{ branch }} here and switch to it`);
     case "commit":
       return code.kind === "carry" && code.commit !== null
-        ? `Commit ${filesText(code.commit.fileCount)} as “${code.commit.message}”`
-        : "Commit";
+        ? m(
+            msg`Commit ${{ files: filesText(code.commit.fileCount) }} as “${{ message: code.commit.message }}”`,
+          )
+        : m(msg("Commit"));
     case "push":
-      return `Push ${code.kind === "carry" ? code.branch : "the branch"} to the remote`;
+      return m(msg`Push ${{ branch }} to the remote`);
     case "fetch":
-      return `Check that ${target.label} can see ${code.kind === "carry" ? code.branch : "the branch"}`;
+      return m(msg`Check that ${{ machine }} can see ${{ branch }}`);
     case "worktree":
-      return `Put ${code.kind === "carry" ? code.branch : "the branch"} on a worktree on ${target.label} and check it has the pushed commit`;
+      return m(
+        msg`Put ${{ branch }} on a worktree on ${{ machine }} and check it has the pushed commit`,
+      );
     case "draft":
-      return target.project === null
-        ? `Open a thread without a project on ${target.label}`
-        : `Open a draft on ${target.label}${projectTitle === null ? "" : ` in ${projectTitle}`}${
-            code.kind === "carry" ? ", in that worktree" : ""
-          }`;
+      if (target.project === null) return m(msg`Open a thread without a project on ${{ machine }}`);
+      if (projectTitle === null)
+        return code.kind === "carry"
+          ? m(msg`Open a draft on ${{ machine }}, in that worktree`)
+          : m(msg`Open a draft on ${{ machine }}`);
+      return code.kind === "carry"
+        ? m(msg`Open a draft on ${{ machine }} in ${{ projectTitle }}, in that worktree`)
+        : m(msg`Open a draft on ${{ machine }} in ${{ projectTitle }}`);
   }
 }
 
 function StepIcon({ state, failed }: { state: HandoffStepState | undefined; failed: boolean }) {
+  const gt = useGT();
   if (failed) {
     return (
       <CircleAlertIcon
-        aria-label="Failed"
+        aria-label={gt`Failed`}
         className="mt-0.5 size-3.5 text-destructive-foreground"
       />
     );
   }
   if (state === "done")
-    return <CheckIcon aria-label="Done" className="mt-0.5 size-3.5 text-success" />;
+    return <CheckIcon aria-label={gt`Done`} className="mt-0.5 size-3.5 text-success" />;
   if (state === "running") return <Spinner size="sm" tone="muted" className="mt-0.5" />;
   return <CircleIcon aria-hidden className="mt-0.5 size-3.5 text-muted-foreground/50" />;
 }
@@ -227,6 +248,7 @@ function projectOptionLabel(project: { readonly title: string; readonly workspac
 }
 
 function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineRequest }) {
+  const gt = useGT();
   const { threadRef } = request;
   const thread = useQuietThreadShell(threadRef);
   const projects = useProjects();
@@ -245,7 +267,7 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
 
   const sourceLabel =
     environments.find((environment) => environment.environmentId === threadRef.environmentId)
-      ?.label ?? "the other machine";
+      ?.label ?? gt`the other machine`;
   const machines = source === null ? [] : assessHandoffMachines({ source, projects, environments });
   const [chosenId, setChosenId] = useState(request.targetEnvironmentId);
   const [chosenProjectId, setChosenProjectId] = useState<string | null>(null);
@@ -288,6 +310,7 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
     on: HandoffMachine,
     read: GitLoad,
   ) =>
+    sourceHandoffBlock(shell) ??
     planThreadMachineHandoff({
       thread: {
         title: shell.title,
@@ -344,7 +367,7 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
         // Read again at the moment of the change: the checkout may have moved since it was read.
         replan: async () => {
           const shell = readThreadShell(threadRef);
-          if (shell === null) throw new Error("This thread is no longer available.");
+          if (shell === null) throw new Error(m(msg("This thread is no longer available.")));
           const fresh = readsGit ? await readGit(threadRef.environmentId, cwd) : git;
           if (fresh.kind === "failed") throw new Error(fresh.message);
           setGit(fresh);
@@ -385,17 +408,19 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
           }}
         >
           <DialogHeader>
-            <DialogTitle>Continue on another machine</DialogTitle>
+            <DialogTitle>
+              <T>Continue on another machine</T>
+            </DialogTitle>
             <DialogDescription>
               <span className="line-clamp-2 break-words">
-                {thread?.title ?? "This thread is not available."}
+                {thread?.title ?? gt`This thread is not available.`}
               </span>
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
             {machines.length === 0 ? (
               <p className="text-muted-foreground text-sm">
-                Connect another machine to continue this thread there.
+                <T>Connect another machine to continue this thread there.</T>
               </p>
             ) : (
               <div className="flex flex-col gap-4">
@@ -410,7 +435,7 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
                   }))}
                   disabled={running}
                 >
-                  <SelectTrigger size="sm" aria-label="Machine to continue on">
+                  <SelectTrigger size="sm" aria-label={gt`Machine to continue on`}>
                     {machine ? (
                       <EnvironmentMachineIcon
                         kind={machineKinds.get(machine.environment.environmentId) ?? "server"}
@@ -451,8 +476,8 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
                     }))}
                     disabled={running}
                   >
-                    <SelectTrigger size="sm" aria-label="Project to continue in">
-                      <SelectValue placeholder="Choose a project" />
+                    <SelectTrigger size="sm" aria-label={gt`Project to continue in`}>
+                      <SelectValue placeholder={gt`Choose a project`} />
                     </SelectTrigger>
                     <SelectPopup>
                       {assessed.status.projects.map((project) => (
@@ -500,20 +525,24 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
                     ) : null}
                     {plan.code.kind === "none" ? (
                       <p className="text-muted-foreground text-xs">
-                        No code travels: {explainNoHandoffCode(plan.code.reason)}.
+                        <T>
+                          No code travels: <Var>{explainNoHandoffCode(plan.code.reason)}</Var>.
+                        </T>
                       </p>
                     ) : null}
                     {!plan.transcript.attach ? (
                       <p className="text-muted-foreground text-xs">
-                        {plan.target.label} takes no file attachments, so only a note about this
-                        thread comes along.
+                        <T>
+                          <Var>{plan.target.label}</Var> takes no file attachments, so only a note
+                          about this thread comes along.
+                        </T>
                       </p>
                     ) : null}
                     <p className="text-muted-foreground text-xs">
                       {plan.modelSelection === null
-                        ? `The draft uses ${plan.target.label}'s default model; this thread's is not available there.`
-                        : "The draft uses this thread's model."}{" "}
-                      This thread is settled when you send the first message there.
+                        ? gt`The draft uses ${{ machine: plan.target.label }}'s default model; this thread's is not available there.`
+                        : gt`The draft uses this thread's model.`}{" "}
+                      <T>This thread is settled when you send the first message there.</T>
                     </p>
                   </div>
                 ) : null}
@@ -523,8 +552,14 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
                     <p>{failure.message}</p>
                     {failure.leftLocalCommit ? (
                       <p>
-                        The changes are committed in this checkout but were not pushed. Nothing was
-                        sent to {plan?.kind === "ready" ? plan.target.label : "the other machine"}.
+                        <T>
+                          The changes are committed in this checkout but were not pushed. Nothing
+                          was sent to{" "}
+                          <Var>
+                            {plan?.kind === "ready" ? plan.target.label : gt`the other machine`}
+                          </Var>
+                          .
+                        </T>
                       </p>
                     ) : null}
                   </div>
@@ -539,7 +574,7 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
               onClick={closeContinueOnMachine}
               disabled={running}
             >
-              Cancel
+              <T>Cancel</T>
             </Button>
             {needsProject && machine !== null && source !== null ? (
               <Button
@@ -552,13 +587,17 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
                   });
                 }}
               >
-                Add project to {machine.environment.label}…
+                <T>
+                  Add project to <Var>{machine.environment.label}</Var>…
+                </T>
               </Button>
             ) : (
               <Button type="submit" disabled={plan?.kind !== "ready" || running}>
                 {running
-                  ? "Handing off…"
-                  : `Hand off to ${machine?.environment.label ?? "machine"}`}
+                  ? gt`Handing off…`
+                  : machine
+                    ? gt`Hand off to ${{ machine: machine.environment.label }}`
+                    : gt`Hand off to machine`}
               </Button>
             )}
           </DialogFooter>
