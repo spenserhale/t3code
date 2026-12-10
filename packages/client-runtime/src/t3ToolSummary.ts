@@ -605,16 +605,22 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Ran {count} command with secrets} other {Ran {count} commands with secrets}}",
+            msg`${plural(
               { count },
-            ),
+              {
+                one: part`Ran ${{ count }} command with secrets`,
+                other: part`Ran ${{ count }} commands with secrets`,
+              },
+            )}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to run {count} command with secrets} other {Tried to run {count} commands with secrets}}",
+            msg`${plural(
               { count },
-            ),
+              {
+                one: part`Tried to run ${{ count }} command with secrets`,
+                other: part`Tried to run ${{ count }} commands with secrets`,
+              },
+            )}`,
           );
       break;
     }
