@@ -3427,6 +3427,26 @@
   ],
   "f3b26c9b5a357a8a": [["count", "plural", { "few": ["Zapytano o ", ["count"], " sekrety"], "many": ["Zapytano o ", ["count"], " sekretów"], "one": ["Zapytano o ", ["count"], " sekret"], "other": ["Zapytano o ", ["count"], " sekretów"] }]],
   "adf26ff82af9d40a": [["count", "plural", { "few": ["Próbowano zapytać o ", ["count"], " sekrety"], "many": ["Próbowano zapytać o ", ["count"], " sekretów"], "one": ["Próbowano zapytać o ", ["count"], " sekret"], "other": ["Próbowano zapytać o ", ["count"], " sekretów"] }]],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Ran ", ["count"], " command with secrets"],
+        "other": ["Ran ", ["count"], " commands with secrets"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to run ", ["count"], " command with secrets"],
+        "other": ["Tried to run ", ["count"], " commands with secrets"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [["count", "plural", { "few": ["Przekazano do ", ["count"], " worktreeów"], "many": ["Przekazano do ", ["count"], " worktreeów"], "one": ["Przekazano do ", ["count"], " worktree"], "other": ["Przekazano do ", ["count"], " worktreeów"] }]],
   "c8b79ab24381d15e": [["count", "plural", { "few": ["Próbowano przekazać do ", ["count"], " worktreeów"], "many": ["Próbowano przekazać do ", ["count"], " worktreeów"], "one": ["Próbowano przekazać do ", ["count"], " worktree"], "other": ["Próbowano przekazać do ", ["count"], " worktreeów"] }]],
   "2a9e02e3cc09dd32": [["count", "plural", { "few": ["Przeczytano ", ["count"], " projekty"], "many": ["Przeczytano ", ["count"], " projektów"], "one": ["Przeczytano ", ["count"], " projekt"], "other": ["Przeczytano ", ["count"], " projektów"] }]],

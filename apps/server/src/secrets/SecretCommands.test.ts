@@ -106,6 +106,7 @@ const fakeSpawner = (answer: (spawned: Spawned) => FakeRun) => {
         return ChildProcessSpawner.makeHandle({
           pid: ChildProcessSpawner.ProcessId(1),
           exitCode: Deferred.await(exited),
+          exitStatus: Effect.map(Deferred.await(exited), (code) => ({ _tag: "Exited", code })),
           isRunning: Effect.map(Deferred.isDone(exited), (done) => !done),
           kill: (options) =>
             Effect.sync(() => {
@@ -203,6 +204,7 @@ const setup = (
     endpoint: () => Effect.die("No tab is drawn here."),
     pointer: () => Effect.void,
     turn: () => Effect.void,
+    viewerSize: () => Effect.void,
     loginFilled: () => Effect.void,
     approveLogin: (key, timeoutMs, prompt) =>
       Effect.suspend(() => {
