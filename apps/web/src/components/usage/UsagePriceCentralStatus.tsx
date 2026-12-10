@@ -10,7 +10,7 @@ export function UsagePriceCentralRow({ central }: { readonly central: CentralSav
   return (
     <div className="flex justify-between gap-3">
       <span className="truncate text-muted-foreground">
-        {gt("{central} defaults", { central: central.label })}
+        {gt`${{ central: central.label }} defaults`}
       </span>
       <span
         className={
@@ -18,10 +18,10 @@ export function UsagePriceCentralRow({ central }: { readonly central: CentralSav
         }
       >
         {result.status === "failed"
-          ? gt("Not saved · {error}", { error: result.error })
+          ? gt`Not saved · ${{ error: result.error }}`
           : result.status === "saved"
-            ? gt("Saved")
-            : gt("Saving…")}
+            ? gt`Saved`
+            : gt`Saving…`}
       </span>
     </div>
   );
@@ -39,10 +39,7 @@ export function UsagePriceCentralNote({
   if (central?.result.status !== "saved" || !retrying) return null;
   return (
     <p className="text-muted-foreground">
-      {gt(
-        "Machines that follow {central} get the new prices at their next sync, unless they have their own.",
-        { central: central.label },
-      )}
+      {gt`Machines that follow ${{ central: central.label }} get the new prices at their next sync, unless they have their own.`}
     </p>
   );
 }
