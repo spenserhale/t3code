@@ -24,7 +24,7 @@ import { normalizeModelSlug } from "@t3tools/shared/model";
 import * as DateTime from "effect/DateTime";
 
 import type { UsageRates } from "./UsageService.ts";
-import { makeDayFormatter } from "./usageAggregation.ts";
+import { makeUsageDayFormatter } from "./usageAggregation.ts";
 import { lookupRate, priceUsage } from "./usagePricing.ts";
 import { totalTokens } from "@t3tools/provider-core/server/usage";
 
@@ -300,7 +300,7 @@ export function usageWindow(input: UsageSummaryInput): UsageWindow | null {
   const sinceMs = Date.parse(`${input.sinceDay}T00:00:00Z`);
   const untilMs = Date.parse(`${input.untilDay}T00:00:00Z`);
   if (Number.isNaN(sinceMs) || Number.isNaN(untilMs)) return null;
-  const toDay = makeDayFormatter(input.timeZone);
+  const toDay = makeUsageDayFormatter(input.timeZone);
   return {
     // A zone is at most 14 hours from UTC, so a day either side covers every
     // turn the day comparison can admit.
