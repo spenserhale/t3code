@@ -12,17 +12,10 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { UsageLimitsGlance } from "../usage/UsageLimitsGlance";
 import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usagePagePreferences";
 
-/**
- * The sidebar's Usage button. Pressing it opens Usage. While a subscription
- * reports limits, resting the pointer on it or focusing it with the keyboard
- * shows what is left on each one in place of the button's name, from what the
- * servers last pushed: showing it never asks them to check again. The button
- * stays mounted either way, so focus and a press under way survive an account
- * starting or stopping to report.
- */
+// Keep one button mounted so keyboard focus survives changes in reported limits.
 export function SidebarUsageItem({ onClick }: { readonly onClick: () => void }) {
   const gt = useGT();
-  const usageLabel = gt("Usage");
+  const usageLabel = gt`Usage`;
   const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
   const accounts = collectLimitAccounts(presentations);
   const showGlance = accounts.length > 0;
@@ -31,6 +24,7 @@ export function SidebarUsageItem({ onClick }: { readonly onClick: () => void }) 
   const glancePopupRef = useRef<HTMLDivElement>(null);
   const triggerId = useId();
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keep the popover handle in step with reported limits and keyboard focus.
   useEffect(() => {
     if (!showGlance) {
       glanceHandle.close();
@@ -126,7 +120,7 @@ export function SidebarUsageItem({ onClick }: { readonly onClick: () => void }) 
         {showGlance ? (
           <PopoverPopup
             align="start"
-            aria-label="Limits"
+            aria-label={gt`Limits`}
             initialFocus={false}
             onKeyDownCapture={(event) => {
               if (
