@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
 import {
   EventId,
@@ -52,6 +53,7 @@ const TestLayer = ThreadUsage.layer.pipe(
   Layer.provide(usageLayer),
   Layer.provideMerge(ProjectionStoreV2.layer),
   Layer.provideMerge(SqlitePersistence.layerMemory),
+  Layer.provide(NodeCrypto.layer),
 );
 
 const createThread = Effect.fn("createThread")(function* (threadId: ThreadId, model: string) {

@@ -522,6 +522,7 @@ describe("usageWindow", () => {
 
   it("admits turns by day in the window's zone", () => {
     const window = usageWindow({ sinceDay: day, untilDay: day, timeZone: "America/Los_Angeles" })!;
+    expect(window.contains(Number.POSITIVE_INFINITY)).toBe(false);
     // 06:30 UTC on the 5th is still the 4th in Los Angeles.
     expect(window.contains(Date.parse("2026-10-05T06:30:00.000Z"))).toBe(false);
     expect(window.contains(Date.parse("2026-10-05T07:30:00.000Z"))).toBe(true);
