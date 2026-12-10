@@ -6,7 +6,9 @@ import { finishThreadWaitPicker, useThreadWaitPickerRequest } from "./threadWait
 import { DialogWindow } from "./DialogWindow";
 import { mcpAppDialogRequestAtom } from "./mcp/useInAnotherAppDialogStore";
 
-const LazyThreadWaitPickerDialog = lazy(() => import("./ThreadWaitPickerDialog").then((module) => ({ default: module.ThreadWaitPickerDialog })));
+const LazyThreadWaitPickerDialog = lazy(() =>
+  import("./ThreadWaitPickerDialog").then((module) => ({ default: module.ThreadWaitPickerDialog })),
+);
 const LazyCustomSnoozeDialog = lazy(() =>
   import("./CustomSnoozeDialog").then((module) => ({ default: module.CustomSnoozeDialog })),
 );
