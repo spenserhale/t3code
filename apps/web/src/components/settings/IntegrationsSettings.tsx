@@ -1908,20 +1908,16 @@ function BrowserLoginSettings() {
         serverScoped
         settingKeys={["browserLogins"]}
         {...searchableSetting("browser-new-logins")}
-        description={gt(
-          "Agents signing up for new accounts save the generated password here before sending the form. A service account needs write access to this vault; its permissions cannot be changed after it is created.",
-        )}
+        description={gt`Agents signing up for new accounts save the generated password here before sending the form. A service account needs write access to this vault; its permissions cannot be changed after it is created.`}
         status={
           newLogins !== undefined && !chosen.includes(newLogins.secretProviderId)
-            ? gt(
-                "This password manager is not chosen for logins above, so agents cannot create logins.",
-              )
+            ? gt`This password manager is not chosen for logins above, so agents cannot create logins.`
             : undefined
         }
         resetAction={
           newLogins !== undefined ? (
             <SettingResetButton
-              ariaLabel={gt("Reset where new logins are saved to default")}
+              ariaLabel={gt`Reset where new logins are saved to default`}
               onClick={() => save({ newLogins: null })}
             />
           ) : null
@@ -1947,18 +1943,18 @@ function BrowserLoginSettings() {
               <SelectTrigger
                 size="sm"
                 className="w-full min-w-0 sm:w-44"
-                aria-label={gt("Password manager for new logins")}
+                aria-label={gt`Password manager for new logins`}
               >
                 <SelectValue>
                   {newLogins === undefined
-                    ? gt("Off", { $context: "no password manager chosen" })
+                    ? gt({ context: "no password manager chosen" })`Off`
                     : (options.find((option) => option.id === newLogins.secretProviderId)?.label ??
                       newLogins.secretProviderId)}
                 </SelectValue>
               </SelectTrigger>
               <SelectPopup align="end" alignItemWithTrigger={false}>
                 <SelectItem value="">
-                  {gt("Off", { $context: "no password manager chosen" })}
+                  {gt({ context: "no password manager chosen" })`Off`}
                 </SelectItem>
                 {options
                   .filter((option) => chosen.includes(option.id))
@@ -1973,8 +1969,8 @@ function BrowserLoginSettings() {
               nativeInput
               size="sm"
               className="w-full sm:w-44"
-              aria-label={gt("Vault for new logins")}
-              placeholder={gt("Vault", { $context: "password manager vault name" })}
+              aria-label={gt`Vault for new logins`}
+              placeholder={gt({ context: "password manager vault name" })`Vault`}
               autoCapitalize="none"
               spellCheck={false}
               maxLength={BROWSER_NEW_LOGIN_VAULT_MAX_LENGTH}

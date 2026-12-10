@@ -5748,6 +5748,7 @@ it.live("a desktop that draws the tab is told of a new password before it is wri
       endpoint: () => Effect.succeed("ws://desktop/tab"),
       pointer: () => Effect.void,
       turn: () => Effect.void,
+      viewerSize: () => Effect.void,
       approveLogin: () => Effect.succeed(false),
       // What the page shows and holds as the desktop hears of the fill; the page may then reload.
       loginFilled: (key, document) =>
