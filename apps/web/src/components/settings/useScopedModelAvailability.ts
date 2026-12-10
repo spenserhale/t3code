@@ -6,6 +6,9 @@ import {
   type UnifiedSettings,
 } from "@t3tools/contracts";
 
+import { msg, useGT } from "gt-react";
+
+import { m } from "../../i18n/messages";
 import { mergeEnvironmentSettings } from "../../hooks/useSettings";
 import {
   getCustomModelOptionsByInstance,
@@ -110,7 +113,7 @@ export function useScopedModelUnavailableEnvironments(
 
 export function scopedModelDisabledReason(unavailable: ReadonlyMap<EnvironmentId, string>) {
   return unavailable.size > 0
-    ? `This model is unavailable on ${[...unavailable.values()].join(", ")}.`
+    ? m(msg`This model is unavailable on ${{ environment: [...unavailable.values()].join(", ") }}.`)
     : null;
 }
 
@@ -124,6 +127,13 @@ export function useScopedModelDisabledReason(
     entries,
     textGeneration,
   );
-  return (instanceId: ProviderInstanceId, model: string) =>
-    scopedModelDisabledReason(unavailableEnvironments(instanceId, model));
+  const gt = useGT();
+  return (instanceId: ProviderInstanceId, model: string) => {
+    const unavailable = unavailableEnvironments(instanceId, model);
+    if (unavailable.size === 0) return null;
+    const environment = [...unavailable.values()].join(", ");
+    return environment
+      ? gt`This model is unavailable on ${{ environment }}. Select that environment to choose its model separately.`
+      : gt`This model is unavailable on a selected environment. Select that environment to choose its model separately.`;
+  };
 }
