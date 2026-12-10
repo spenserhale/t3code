@@ -14348,9 +14348,9 @@
   ],
   "c868b348e6b2f4b0": "Quitar de la cola",
   "a8edc9a3b31cf829": "¿Quitar de la cola?",
-  "d6f15d862f5b1b07": "{amount} retenido",
-  "bffdce4f6a31b056": "{amount} este mes",
-  "6f833713d98f448b": [
+  "d2c9cad2ab000d6f": [["amount"], " retenido"],
+  "4abd3c5cc3e9ed12": [["amount"], " este mes"],
+  "68b1466d890b73cd": [
     "Quedan",
     " ",
     {
@@ -14358,17 +14358,15 @@
       "i": 1,
       "c": {
         "i": 2,
-        "k": "_gt_value_2",
         "v": "v"
       }
     }
   ],
-  "90f32dc256bc471c": [
+  "2b6d722ca477be23": [
     "Al",
     " ",
     {
       "i": 1,
-      "k": "_gt_value_1",
       "v": "v"
     }
   ],
