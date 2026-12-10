@@ -14,8 +14,9 @@ import {
   type UnifiedSettings,
 } from "@t3tools/contracts/settings";
 import * as Equal from "effect/Equal";
-import { useGT } from "gt-react";
+import { msg, useGT } from "gt-react";
 
+import { m } from "../../i18n/messages";
 import { getClientSettings, mergeEnvironmentSettings } from "../../hooks/useSettings";
 import {
   getCustomModelOptionsByInstance,
@@ -187,6 +188,6 @@ export function useScopedModelUnavailableEnvironments(
 
 export function scopedModelDisabledReason(unavailable: ReadonlyMap<EnvironmentId, string>) {
   return unavailable.size > 0
-    ? `This model is unavailable on ${[...unavailable.values()].join(", ")}.`
+    ? m(msg`This model is unavailable on ${{ environment: [...unavailable.values()].join(", ") }}.`)
     : null;
 }
