@@ -1691,8 +1691,8 @@ const LOGIN_APPROVAL_LABELS: Readonly<Record<BrowserLoginApproval, string>> = {
   never: msg("Don't ask"),
 };
 
-const IDENTITY_READ_LABELS: Readonly<Record<BrowserIdentityReadApproval, string>> = {
-  off: msg("Off", { $context: "agents cannot read identities" }),
+const IDENTITY_READ_LABELS: Readonly<Record<BrowserIdentityReadApproval, string | Msg>> = {
+  off: msg({ context: "agents cannot read identities" })`Off`,
   request: msg("Ask every time"),
   thread: msg("Once per thread"),
   application: msg("Once until restart"),
