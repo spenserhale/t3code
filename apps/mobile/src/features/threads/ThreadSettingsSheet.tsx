@@ -332,6 +332,7 @@ type ThreadSettingsSessionValue = {
   readonly environmentId: EnvironmentId | null;
   readonly providerInstanceId?: ProviderInstanceId;
   readonly providerGroups: ReadonlyArray<ProviderGroup>;
+  readonly rawProviderGroups: ReadonlyArray<ProviderGroup>;
   readonly favoriteKeys: ReadonlySet<string>;
   readonly favoritesLoaded: boolean;
   readonly toggleFavorite: (option: ModelOption) => void;
@@ -539,9 +540,10 @@ function ThreadSettingsSessionProvider(
     stagedPrompt !== null && stagedPrompt.source === props.prompt ? stagedPrompt.prompt : null;
   const displayedPrompt = pendingModel ? (pendingPrompt ?? props.prompt) : props.prompt;
   const displayedModelSelection = pendingModel?.selection ?? props.selectedModel;
-  const providerGroups = manageHidden
-    ? rawProviderGroups
-    : normalizeEffortProviderGroups(rawProviderGroups, displayedModelSelection);
+  const providerGroups =
+    manageHidden || favoritesOnly
+      ? rawProviderGroups
+      : normalizeEffortProviderGroups(rawProviderGroups, displayedModelSelection);
 
   const isApplied = (option: ModelOption) =>
     option.selection.instanceId === props.selectedModel?.instanceId &&
@@ -553,13 +555,15 @@ function ThreadSettingsSessionProvider(
     ? (rawProviderGroups.find((group) => group.providerKey === displayedModelSelection.instanceId)
         ?.models ?? [])
     : [];
+  const displayedSlug =
+    activeRawProviderModels.find(isDisplayed)?.slug ?? displayedModelSelection?.model;
   const displayedDescriptors = (() => {
     if (pendingModel) {
       return resolveProviderOptionDescriptors({
         capabilities: pendingModel.capabilities,
         selections: pendingModel.selection.options,
         models: activeRawProviderModels.map(toEffortModelOption),
-        model: pendingModel.selection.model,
+        model: pendingModel.slug,
       });
     }
     if (
@@ -570,7 +574,7 @@ function ThreadSettingsSessionProvider(
     }
     const effortMatch = resolveEffortModelVariant(
       activeRawProviderModels.map(toEffortModelOption),
-      displayedModelSelection.model,
+      displayedSlug,
     );
     if (!effortMatch) {
       return props.optionDescriptors;
@@ -650,7 +654,7 @@ function ThreadSettingsSessionProvider(
     if (id === EFFORT_VARIANT_OPTION_ID && typeof value === "string" && displayedModelSelection) {
       const targetOption = resolveEffortVariantOptionForGroup({
         models: activeRawProviderModels,
-        currentModel: displayedModelSelection.model,
+        currentModel: displayedSlug ?? displayedModelSelection.model,
         targetEffort: value,
       });
       if (!targetOption) {
@@ -738,6 +742,7 @@ function ThreadSettingsSessionProvider(
     environmentId,
     providerInstanceId: props.providerInstanceId,
     providerGroups,
+    rawProviderGroups,
     manageHidden,
     setManageHidden,
     toggleHidden,
@@ -1029,7 +1034,7 @@ function buildThreadSettingsCatalogItems(
     session.providerFilter === null &&
     session.searchQuery.trim().length === 0;
   const favoriteModels = isUnfiltered
-    ? favoriteCatalogModels(session.providerGroups, session.favoriteKeys)
+    ? favoriteCatalogModels(session.rawProviderGroups, session.favoriteKeys)
     : [];
   const favoritesCollapsed = providerSectionIsCollapsed({
     defaultExpanded: true,

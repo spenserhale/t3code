@@ -29,15 +29,16 @@ export function ComposerModelControl(props: {
 }) {
   const gt = useGT();
   const m = useMessages();
+  const modelSlug = props.modelOption?.slug ?? props.selection?.model;
   const effortMatch =
-    props.providerModels && props.selection?.model
-      ? resolveEffortModelVariant(props.providerModels, props.selection.model)
+    props.providerModels && modelSlug
+      ? resolveEffortModelVariant(props.providerModels, modelSlug)
       : null;
   const descriptors = resolveProviderOptionDescriptors({
     capabilities: props.modelOption?.capabilities,
     selections: props.selection?.options,
     models: props.providerModels,
-    model: props.selection?.model,
+    model: modelSlug,
   });
   const promptTraits = getPromptControlledTraits(descriptors, props.prompt);
   const summary = props.provider

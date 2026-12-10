@@ -28,7 +28,7 @@ export type EffortModelOption = EffortModelLike & {
 
 export function toEffortModelOption(option: ModelOption): EffortModelOption {
   return {
-    slug: option.selection.model,
+    slug: option.slug,
     name: option.label,
     ...(option.shortName ? { shortName: option.shortName } : {}),
     ...(option.subtitle ? { subProvider: option.subtitle } : {}),
@@ -52,7 +52,9 @@ export function resolveEffortVariantOptionForGroup(input: {
   if (!match) return null;
   const targetSlug = resolveEffortVariantSlug(match.group, input.targetEffort);
   if (!targetSlug) return null;
-  return input.models.find((option) => option.selection.model === targetSlug) ?? null;
+  const target = input.models.find((option) => option.slug === targetSlug);
+  if (!target || target.selection.model === targetSlug) return target ?? null;
+  return { ...target, selection: { ...target.selection, model: targetSlug } };
 }
 
 export function normalizeEffortProviderGroups(
@@ -73,7 +75,11 @@ export function normalizeEffortProviderGroups(
       const { group: effortGroup } = entry;
       const activeMember =
         activeSelection && activeSelection.instanceId === group.providerKey
-          ? effortGroup.variants.find((variant) => variant.slug === activeSelection.model)
+          ? effortGroup.variants.find(
+              (variant) =>
+                variant.slug === activeSelection.model ||
+                variant.model.option.selection.model === activeSelection.model,
+            )
           : undefined;
       const representative =
         activeMember ??
