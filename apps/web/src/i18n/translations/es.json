@@ -18768,6 +18768,7 @@
   "96f46fc6fb6f61f4": ["Editar ", ["label"]],
   "a6163bffd6001d73": "Añadir un proveedor de 1Password",
   "bb3d45845cb2f870": "Personal",
+  "0564af0ec5ae6f6f": "Borrar token de cuenta de servicio",
   "bfea440b9c1f4c9d": "Guardar cambios",
   "8fce5b783b71ed3f": [
     "Las variables de proveedor de ",
@@ -18779,6 +18780,8 @@
   ],
   "daf8daec701f0863": "Cuenta",
   "c3d6c8494c7d4b8f": "La abreviatura de la cuenta, la dirección de inicio de sesión sin https:// o el ID que muestra op account list.",
+  "df2d1feea6bdcc51": "Token de cuenta de servicio",
+  "6a5ee237e8531173": "Para servidores en los que nadie desbloquea 1Password. Da a la cuenta de servicio solo las bóvedas que necesita.",
   "455cb08bf8dff9c6": "Valor",
   "d80eb0fbe8db13df": ["Origen de ", ["label"]],
   "d9f3b43b0caae8f3": "No se pudo contactar con el servidor",

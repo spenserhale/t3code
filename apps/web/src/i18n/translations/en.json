@@ -18548,6 +18548,7 @@
   "96f46fc6fb6f61f4": ["Edit ", ["label"]],
   "a6163bffd6001d73": "Add a 1Password provider",
   "bb3d45845cb2f870": "Personal",
+  "0564af0ec5ae6f6f": "Clear service account token",
   "bfea440b9c1f4c9d": "Save changes",
   "8fce5b783b71ed3f": [
     "Provider variables on ",
@@ -18559,6 +18560,8 @@
   ],
   "daf8daec701f0863": "Account",
   "c3d6c8494c7d4b8f": "The account shorthand, sign-in address without https://, or ID that op account list shows.",
+  "df2d1feea6bdcc51": "Service account token",
+  "6a5ee237e8531173": "For servers where nobody unlocks 1Password. Give the service account only the vaults it needs.",
   "455cb08bf8dff9c6": "Value",
   "d80eb0fbe8db13df": [["label"], " source"],
   "d9f3b43b0caae8f3": "Could not reach the server",

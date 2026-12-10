@@ -18868,6 +18868,7 @@
   "96f46fc6fb6f61f4": ["Modifier ", ["label"]],
   "a6163bffd6001d73": "Ajouter un fournisseur 1Password",
   "bb3d45845cb2f870": "Personnel",
+  "0564af0ec5ae6f6f": "Effacer le jeton de compte de service",
   "bfea440b9c1f4c9d": "Enregistrer les modifications",
   "8fce5b783b71ed3f": [
     "Les variables de fournisseur sur ",
@@ -18879,6 +18880,8 @@
   ],
   "daf8daec701f0863": "Compte",
   "c3d6c8494c7d4b8f": "Le raccourci du compte, l’adresse de connexion sans https://, ou l’ID affiché par op account list.",
+  "df2d1feea6bdcc51": "Jeton de compte de service",
+  "6a5ee237e8531173": "Pour les serveurs où personne ne déverrouille 1Password. N’accordez au compte de service que les coffres dont il a besoin.",
   "455cb08bf8dff9c6": "Valeur",
   "d80eb0fbe8db13df": ["Source de ", ["label"]],
   "d9f3b43b0caae8f3": "Impossible de joindre le serveur",

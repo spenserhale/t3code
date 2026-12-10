@@ -18834,6 +18834,7 @@
   "96f46fc6fb6f61f4": [["label"], " bearbeiten"],
   "a6163bffd6001d73": "1Password-Anbieter hinzufügen",
   "bb3d45845cb2f870": "Persönlich",
+  "0564af0ec5ae6f6f": "Dienstkonto-Token entfernen",
   "bfea440b9c1f4c9d": "Änderungen speichern",
   "8fce5b783b71ed3f": [
     "Anbietervariablen auf ",
@@ -18845,6 +18846,8 @@
   ],
   "daf8daec701f0863": "Konto",
   "c3d6c8494c7d4b8f": "Das Konto-Kürzel, die Anmeldeadresse ohne https:// oder die ID, die op account list anzeigt.",
+  "df2d1feea6bdcc51": "Dienstkonto-Token",
+  "6a5ee237e8531173": "Für Server, auf denen niemand 1Password entsperrt. Gib dem Dienstkonto nur die Tresore, die es braucht.",
   "455cb08bf8dff9c6": "Wert",
   "d80eb0fbe8db13df": ["Quelle für ", ["label"]],
   "d9f3b43b0caae8f3": "Server nicht erreichbar",

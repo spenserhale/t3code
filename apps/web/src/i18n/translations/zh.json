@@ -17470,6 +17470,7 @@
   "96f46fc6fb6f61f4": ["编辑 ", ["label"]],
   "a6163bffd6001d73": "添加 1Password 提供方",
   "bb3d45845cb2f870": "个人",
+  "0564af0ec5ae6f6f": "清空服务账户 token",
   "bfea440b9c1f4c9d": "保存更改",
   "8fce5b783b71ed3f": [
     {
@@ -17480,6 +17481,8 @@
   ],
   "daf8daec701f0863": "账户",
   "c3d6c8494c7d4b8f": "填写 op account list 显示的账户简称、登录地址（不含 https://）或 ID。",
+  "df2d1feea6bdcc51": "服务账户 token",
+  "6a5ee237e8531173": "适用于无人解锁 1Password 的服务器。只授予服务账户所需保管库的访问权限。",
   "455cb08bf8dff9c6": "值",
   "d80eb0fbe8db13df": [["label"], " 来源"],
   "d9f3b43b0caae8f3": "无法连接服务器",

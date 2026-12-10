@@ -18663,6 +18663,7 @@
   "96f46fc6fb6f61f4": ["Redigera ", ["label"]],
   "a6163bffd6001d73": "Lägg till en 1Password-leverantör",
   "bb3d45845cb2f870": "Personlig",
+  "0564af0ec5ae6f6f": "Rensa tjänstekontotoken",
   "bfea440b9c1f4c9d": "Spara ändringar",
   "8fce5b783b71ed3f": [
     "Leverantörsvariabler på ",
@@ -18674,6 +18675,8 @@
   ],
   "daf8daec701f0863": "Konto",
   "c3d6c8494c7d4b8f": "Kontots kortnamn, inloggningsadressen utan https:// eller id:t som op account list visar.",
+  "df2d1feea6bdcc51": "Tjänstekontotoken",
+  "6a5ee237e8531173": "För servrar där ingen låser upp 1Password. Ge tjänstekontot bara de valv det behöver.",
   "455cb08bf8dff9c6": "Värde",
   "d80eb0fbe8db13df": ["Källa för ", ["label"]],
   "d9f3b43b0caae8f3": "Kunde inte nå servern",

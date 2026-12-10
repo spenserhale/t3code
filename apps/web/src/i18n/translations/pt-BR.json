@@ -18798,6 +18798,7 @@
   "96f46fc6fb6f61f4": ["Editar ", ["label"]],
   "a6163bffd6001d73": "Adicionar um provedor 1Password",
   "bb3d45845cb2f870": "Pessoal",
+  "0564af0ec5ae6f6f": "Limpar token de conta de serviço",
   "bfea440b9c1f4c9d": "Salvar alterações",
   "8fce5b783b71ed3f": [
     "As variáveis de provedor em ",
@@ -18809,6 +18810,8 @@
   ],
   "daf8daec701f0863": "Conta",
   "c3d6c8494c7d4b8f": "O atalho da conta, o endereço de login sem https:// ou o ID que op account list mostra.",
+  "df2d1feea6bdcc51": "Token de conta de serviço",
+  "6a5ee237e8531173": "Para servidores em que ninguém desbloqueia o 1Password. Dê à conta de serviço apenas os cofres de que ela precisa.",
   "455cb08bf8dff9c6": "Valor",
   "d80eb0fbe8db13df": ["Origem de ", ["label"]],
   "d9f3b43b0caae8f3": "Não foi possível acessar o servidor",
