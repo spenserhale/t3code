@@ -200,11 +200,10 @@ export function reminderItems(batches: readonly ReminderBatch[]): readonly UseIt
 }
 
 /**
- * A short name for one notice, from the windows in it. A notice with other
- * windows has another name, so it stands beside an earlier one and does not
- * replace it.
+ * A short name for one notice, from the items in it. A different set of items
+ * stands beside an earlier notice instead of replacing it.
  */
-export function reminderNotificationTag(items: readonly UseItItem[]): string {
+export function reminderNotificationTag(items: readonly Pick<UseItItem, "tag">[]): string {
   let hash = 0x811c9dc5;
   for (const character of items
     .map((item) => item.tag)
