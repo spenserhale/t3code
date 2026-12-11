@@ -36,6 +36,7 @@ import {
   deriveLockedProvider,
   makeModelDisabledReason,
 } from "../ChatView.logic";
+
 interface ComposerSelectionInput {
   readonly environmentId: EnvironmentId;
   readonly composerDraftTarget: ComposerThreadTarget;
@@ -64,8 +65,13 @@ interface ComposerSelectionInput {
 
 export interface ProviderModelSelectOptions {
   readonly focusComposer?: boolean;
-  /** Options to open the model with (a favorite's or slider step's effort), over what was last used. */
+  /** Options to open the model with (a favorite's, slider step's, or provider default's effort), over what was last used. */
   readonly modelOptions?: ReadonlyArray<ProviderOptionSelection>;
+  /**
+   * A provider default with no effort of its own. Use only this model's remembered
+   * options, so the switch does not inherit another model's.
+   */
+  readonly useRememberedOptionsOnly?: boolean;
 }
 
 /**
@@ -223,10 +229,21 @@ export function useComposerSelection(input: ComposerSelectionInput) {
             )
           ? threadSelection.options
           : undefined;
-    const pickOptions =
-      options?.modelOptions === undefined
-        ? carriedOptions
-        : resolveFavoritePickOptions(carriedOptions, { options: options.modelOptions });
+    const stickyOptions =
+      rememberedOptions !== undefined && rememberedOptions.length > 0
+        ? rememberedOptions
+        : undefined;
+    const namedOptions = options?.modelOptions;
+    // A provider default with no effort of its own keeps only this model's remembered
+    // options. A named list overlays them: a favorite, a slider step, or a saved default.
+    let pickOptions: ReadonlyArray<ProviderOptionSelection> | undefined;
+    if (options?.useRememberedOptionsOnly) {
+      pickOptions = stickyOptions;
+    } else if (namedOptions !== undefined) {
+      pickOptions = resolveFavoritePickOptions(carriedOptions, { options: namedOptions });
+    } else {
+      pickOptions = carriedOptions;
+    }
     const nextModelSelection: ModelSelection =
       pickOptions !== undefined && pickOptions.length > 0
         ? { instanceId, model: resolvedModel, options: [...pickOptions] }

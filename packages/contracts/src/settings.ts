@@ -423,11 +423,18 @@ export const EffortSliderSteps = StoredEffortSliderSteps.check(
   Schema.isMaxLength(MAX_EFFORT_SLIDER_STEPS),
 );
 const ProviderEffortSliders = Schema.Record(ProviderDriverKind, StoredEffortSliderSteps);
+/** Model and effort selected when a thread switches to this provider. */
+export const ProviderDefaultModelSelection = Schema.Struct({
+  model: TrimmedNonEmptyString,
+  options: Schema.optionalKey(ProviderOptionSelections),
+});
+export type ProviderDefaultModelSelection = typeof ProviderDefaultModelSelection.Type;
 export const ProviderModelPreferences = Schema.Record(
   ProviderInstanceId,
   Schema.Struct({
     hiddenModels: Schema.Array(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
     modelOrder: Schema.Array(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+    defaultModelSelection: Schema.optionalKey(Schema.NullOr(ProviderDefaultModelSelection)),
   }),
 );
 export type ModelPreferences = {
@@ -2224,6 +2231,12 @@ export const ServerSettingsPatch = Schema.Struct({
   // Moves the favorites it names into that order; the ones it does not name keep their place after
   // them, so a favorite another client added in the meantime is not lost.
   reorderModelFavorites: Schema.optionalKey(Schema.Array(ModelReference)),
+  setProviderDefaultModel: Schema.optionalKey(
+    Schema.Struct({
+      provider: ProviderInstanceId,
+      selection: Schema.NullOr(ProviderDefaultModelSelection),
+    }),
+  ),
   favorites: Schema.optionalKey(ModelFavorites),
   effortSlider: Schema.optionalKey(EffortSliderSteps),
   setProviderEffortSliders: Schema.optionalKey(

@@ -613,6 +613,43 @@ describe("synchronized model preferences", () => {
     ).toEqual({ hiddenModels: ["luna", "sol"], modelOrder: [] });
   });
 
+  it("stores a provider default model and effort without dropping visibility", () => {
+    const otherProvider = ProviderInstanceId.make("claude_work");
+    const withHidden = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+      setModelsHidden: [{ provider, model: "astra", hidden: true }],
+      providerModelPreferences: {
+        [otherProvider]: { hiddenModels: ["opus"], modelOrder: ["sonnet"] },
+      },
+    });
+    const saved = applyServerSettingsPatch(withHidden, {
+      setProviderDefaultModel: {
+        provider,
+        selection: { model: "ember-1.1", options: [{ id: "effort", value: "high" }] },
+      },
+    });
+    expect(saved.providerModelPreferences?.[provider]).toEqual({
+      hiddenModels: ["astra"],
+      modelOrder: [],
+      defaultModelSelection: { model: "ember-1.1", options: [{ id: "effort", value: "high" }] },
+    });
+    expect(saved.providerModelPreferences?.[otherProvider]).toEqual({
+      hiddenModels: ["opus"],
+      modelOrder: ["sonnet"],
+    });
+    const cleared = applyServerSettingsPatch(saved, {
+      setProviderDefaultModel: { provider, selection: null },
+    });
+    expect(cleared.providerModelPreferences?.[provider]).toEqual({
+      hiddenModels: ["astra"],
+      modelOrder: [],
+    });
+    expect(
+      applyServerSettingsPatch(cleared, {
+        setProviderModelOrder: { provider, modelOrder: ["ember-1.1"] },
+      }).providerModelPreferences?.[provider],
+    ).toEqual({ hiddenModels: ["astra"], modelOrder: ["ember-1.1"] });
+  });
+
   it("migrates saved lists independently without claiming empty legacy lists", () => {
     expect(modelPreferencesMigrationPatch(DEFAULT_SERVER_SETTINGS, {})).toBeNull();
     const patch = modelPreferencesMigrationPatch(DEFAULT_SERVER_SETTINGS, legacy)!;

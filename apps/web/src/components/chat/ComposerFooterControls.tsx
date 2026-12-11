@@ -347,6 +347,15 @@ export function ComposerModelPicker({
         onMultipleModelSelectionsChange(null);
         onProviderModelSelect(instanceId, model, pick ? { modelOptions: pick.options } : undefined);
       }}
+      onApplyProviderDefault={(selection) => {
+        onProviderModelSelect(
+          selection.instanceId,
+          selection.model,
+          selection.options !== undefined && selection.options.length > 0
+            ? { focusComposer: false, modelOptions: selection.options }
+            : { focusComposer: false, useRememberedOptionsOnly: true },
+        );
+      }}
     />
   );
 }

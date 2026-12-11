@@ -1,5 +1,6 @@
 import {
   ANTIGRAVITY_DEFAULT_MODEL,
+  type ModelSelection,
   type ProviderInstanceId,
   type EnvironmentId,
   type ProjectId,
@@ -140,6 +141,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    * along it, and pressing or dragging a stop applies it, all without taking focus from the search.
    */
   effortSliderForTab?: ComposerEffortSliderForTab;
+  /** Selects a provider's saved default. The settings picker leaves this unset. */
+  onApplyProviderDefault?: (selection: ModelSelection) => void;
   /** Shown after the model name inside the same trigger, such as the effort level. */
   triggerSuffix?: ReactNode;
   /** Names the suffix for the tooltip and screen readers. */
@@ -410,6 +413,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
       }
       onInstanceModelChange={handleInstanceModelChange}
       normalizeEffortVariants={normalizeEffortVariants}
+      {...(props.onApplyProviderDefault
+        ? { onApplyProviderDefault: props.onApplyProviderDefault }
+        : {})}
       {...(docked
         ? {
             renderDockedLayout,

@@ -2,6 +2,7 @@ import { T, useGT, useLocale, useMessages, plural, part } from "gt-react";
 import { useLegendListRef } from "~/hooks/useLegendListRef";
 import {
   ANTIGRAVITY_DEFAULT_MODEL,
+  type ModelSelection,
   type ProviderInstanceId,
   type EnvironmentId,
   type ProjectId,
@@ -39,6 +40,7 @@ import type { ComposerEffortSliderForTab, EffortSliderActions } from "./useCompo
 import { ModelListRow, type ModelDisabledAction } from "./ModelListRow";
 import type { ModelPick } from "./ProviderModelPicker";
 import { ModelPickerSidebar } from "./ModelPickerSidebar";
+import { providerDefaultForSwitch } from "./providerDefaultSelection";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
 import { getProviderStatusMessage, hasProviderSetup } from "./ProviderStatusBanner";
 import {
@@ -67,6 +69,7 @@ import {
   shortcutLabelForCommand,
 } from "../../keybindings";
 import { useEnvironmentModelShortcuts, useToggleModelFavorite } from "~/hooks/useModelShortcuts";
+import { useEnvironmentModelPreferences } from "~/hooks/useSettings";
 import { announce } from "~/lib/announce";
 import { cn } from "~/lib/utils";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
@@ -377,6 +380,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   preferActiveProvider?: boolean;
   scopedInstanceId?: ProviderInstanceId | undefined;
   effortSliderForTab?: ComposerEffortSliderForTab;
+  /** Selects a provider's saved default when the sidebar switches onto that provider. */
+  onApplyProviderDefault?: (selection: ModelSelection) => void;
   /** The owning popup moves focus here when it opens (its `initialFocus`). */
   searchInputRef: RefObject<HTMLInputElement | null>;
   renderDockedLayout?: (
@@ -403,6 +408,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     getModelDisabledReason,
     onInstanceModelChange,
     onToggleModel,
+    onApplyProviderDefault,
     onRequestClose,
     onOpenProviderSetup,
     normalizeEffortVariants = false,
@@ -414,10 +420,14 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes this picker's mount to global keydown handlers
   useLayoutEffect(() => registerModelPickerContent(), []);
   const highlightedModelKeyRef = useRef<string | null>(null);
+  const pendingScrollKeyRef = useRef<string | null>(null);
   const { favorites, effortSliderSupported } = useEnvironmentModelShortcuts(
     props.environmentId,
     props.projectId ?? null,
   );
+  const { providerModelPreferences } = useEnvironmentModelPreferences(props.environmentId);
+  // Bumped when a provider default is applied so the list remounts and highlights that model.
+  const [highlightEpoch, setHighlightEpoch] = useState(0);
   const entryByInstanceId = new Map(instanceEntries.map((entry) => [entry.instanceId, entry]));
   const activeEntry = entryByInstanceId.get(props.activeInstanceId);
   const activeModel = resolveModelPickerSelectedModel({
@@ -609,6 +619,61 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   };
 
   const handleSelectInstance = (instanceId: ProviderInstanceId | "favorites") => {
+    const selection =
+      onToggleModel || !onApplyProviderDefault
+        ? null
+        : providerDefaultForSwitch({
+            nextInstanceId: instanceId,
+            activeInstanceId: props.activeInstanceId,
+            preferences: providerModelPreferences,
+            isSelectable: (nextInstanceId, model) => {
+              const entry = instanceEntries.find(
+                (candidate) => candidate.instanceId === nextInstanceId,
+              );
+              const option = (modelOptionsByInstance.get(nextInstanceId) ?? []).find(
+                (candidate) => candidate.slug === model,
+              );
+              if (!entry || !option) return false;
+              if (
+                !shouldIncludeModelPickerOption({
+                  entry,
+                  option,
+                  activeInstanceId: props.activeInstanceId,
+                  activeModel: activeModelSlug,
+                })
+              ) {
+                return false;
+              }
+              return !getModelDisabledReason?.(nextInstanceId, model);
+            },
+          });
+    if (selection) {
+      const option = (modelOptionsByInstance.get(selection.instanceId) ?? []).find(
+        (candidate) => candidate.slug === selection.model,
+      );
+      if (option?.isLegacy) {
+        setExpandedLegacyInstances((expanded) => {
+          if (expanded.has(selection.instanceId)) return expanded;
+          const next = new Set(expanded);
+          next.add(selection.instanceId);
+          return next;
+        });
+      }
+      if (option?.subProvider) {
+        const key = modelPickerSubProviderSectionKey(selection.instanceId, option.subProvider);
+        setExpandedSubProviderKeys((expanded) => {
+          if (expanded.has(key)) return expanded;
+          const next = new Set(expanded);
+          next.add(key);
+          return next;
+        });
+      }
+      pendingScrollKeyRef.current = modelPickerModelKey(selection.instanceId, selection.model);
+      // Enter follows the highlighted row. Pin it until the remounted list highlights the default.
+      highlightedModelKeyRef.current = pendingScrollKeyRef.current;
+      setHighlightEpoch((epoch) => epoch + 1);
+      onApplyProviderDefault?.(selection);
+    }
     setSelectedInstanceId(instanceId);
     // Focusing the search on touch raises the on-screen keyboard on every provider tap.
     if (window.matchMedia("(pointer: coarse)").matches) return;
@@ -1040,6 +1105,15 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         (model) => [modelPickerModelKey(model.instanceId, model.slug), model] as const,
       ),
     ))();
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the provider default into the virtualized list once that provider's tab renders it
+  useEffect(() => {
+    const key = pendingScrollKeyRef.current;
+    if (key === null) return;
+    const index = filteredItemKeys.indexOf(key);
+    pendingScrollKeyRef.current = null;
+    if (index < 0) return;
+    void modelListRef.current?.scrollIndexIntoView?.({ index, animated: false });
+  }, [filteredItemKeys, modelListRef, pendingScrollKeyRef]);
 
   const modelJumpLabelByKey = modelJumpLabelsByKey(
     modelJumpModelKeys,
@@ -1174,6 +1248,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         )}
 
         <Combobox<string, boolean>
+          key={highlightEpoch}
           inline
           items={allItemKeys}
           filteredItems={filteredItemKeys}
