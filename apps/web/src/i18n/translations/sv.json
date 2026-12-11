@@ -22879,5 +22879,35 @@
   "b04d07a7e53f477b": "OpenRouter-modellen som transkriberar din diktering.",
   "e7099a2abf7a2773": "tts text till tal uppläsning läs upp röst uppspelning Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Bevakar pull requests ", ["references"]],
-  "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön."
+  "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön.",
+  "f183da07961eb6d8": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [["environments"], " är offline. Ändringar här når inte dit."],
+        "other": [["environments"], " är offline. Ändringar här når inte dit."]
+      }
+    ]
+  ],
+  "152eb1afbdca9647": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [["environments"], " är offline och ändrades inte."],
+        "other": [["environments"], " är offline och ändrades inte."]
+      }
+    ]
+  ],
+  "bd205da6bdcb35e1": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": ["Inte sparat på ", ["environments"]],
+        "other": ["Inte sparat i ", ["count"], " miljöer"]
+      }
+    ]
+  ]
 }

@@ -23141,5 +23141,41 @@
   "b04d07a7e53f477b": "Le modèle OpenRouter qui transcrit votre dictée.",
   "e7099a2abf7a2773": "tts synthèse vocale parler lecture à voix haute voix lecture Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Suivi des demandes de fusion ", ["references"]],
-  "8aa9ad39cfb09049": "Le relais limite les mises à jour d'activité de l'agent provenant de cet environnement."
+  "8aa9ad39cfb09049": "Le relais limite les mises à jour d'activité de l'agent provenant de cet environnement.",
+  "f183da07961eb6d8": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [
+          ["environments"],
+          " est hors ligne. Les modifications faites ici ne l’atteindront pas."
+        ],
+        "other": [
+          ["environments"],
+          " sont hors ligne. Les modifications faites ici ne les atteindront pas."
+        ]
+      }
+    ]
+  ],
+  "152eb1afbdca9647": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [["environments"], " est hors ligne et n’a pas été modifié."],
+        "other": [["environments"], " sont hors ligne et n’ont pas été modifiés."]
+      }
+    ]
+  ],
+  "bd205da6bdcb35e1": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": ["Non enregistré sur ", ["environments"]],
+        "other": ["Non enregistré sur ", ["count"], " environnements"]
+      }
+    ]
+  ]
 }
