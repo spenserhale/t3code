@@ -1,5 +1,6 @@
 import {
   ANTIGRAVITY_DEFAULT_MODEL,
+  type ModelSelection,
   type ProviderInstanceId,
   type EnvironmentId,
   type ProviderDriverKind,
@@ -116,6 +117,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   onOpenProviderSetup?: (instanceId: ProviderInstanceId) => void;
   getModelDisabledReason?: (instanceId: ProviderInstanceId, model: string) => string | null;
   onInstanceModelChange: (instanceId: ProviderInstanceId, model: string) => void;
+  /** Selects a provider's saved default. The settings picker leaves this unset. */
+  onApplyProviderDefault?: (selection: ModelSelection) => void;
   /** Shown after the model name inside the same trigger, such as the effort level. */
   triggerSuffix?: ReactNode;
   /** Names the suffix for the tooltip and screen readers. */
@@ -329,6 +332,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
           : (props.getModelDisabledReason?.(instanceId, model) ?? null)
       }
       onInstanceModelChange={handleInstanceModelChange}
+      {...(props.onApplyProviderDefault
+        ? { onApplyProviderDefault: props.onApplyProviderDefault }
+        : {})}
       {...(docked
         ? {
             docked,

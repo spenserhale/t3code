@@ -389,11 +389,18 @@ export const ModelFavorite = Schema.Struct({
   model: TrimmedNonEmptyString,
 });
 export const ModelFavorites = Schema.Array(ModelFavorite);
+/** Model and effort selected when a thread switches to this provider. */
+export const ProviderDefaultModelSelection = Schema.Struct({
+  model: TrimmedNonEmptyString,
+  options: Schema.optionalKey(ProviderOptionSelections),
+});
+export type ProviderDefaultModelSelection = typeof ProviderDefaultModelSelection.Type;
 export const ProviderModelPreferences = Schema.Record(
   ProviderInstanceId,
   Schema.Struct({
     hiddenModels: Schema.Array(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
     modelOrder: Schema.Array(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+    defaultModelSelection: Schema.optionalKey(Schema.NullOr(ProviderDefaultModelSelection)),
   }),
 );
 export type ModelPreferences = {
@@ -2156,6 +2163,12 @@ export const ServerSettingsPatch = Schema.Struct({
   ),
   setProviderModelOrder: Schema.optionalKey(
     Schema.Struct({ provider: ProviderInstanceId, modelOrder: Schema.Array(TrimmedString) }),
+  ),
+  setProviderDefaultModel: Schema.optionalKey(
+    Schema.Struct({
+      provider: ProviderInstanceId,
+      selection: Schema.NullOr(ProviderDefaultModelSelection),
+    }),
   ),
   favorites: Schema.optionalKey(ModelFavorites),
   providerModelPreferences: Schema.optionalKey(ProviderModelPreferences),
