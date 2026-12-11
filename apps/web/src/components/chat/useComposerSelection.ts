@@ -1,5 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderOptionSelection } from "@t3tools/contracts/model";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { RuntimeMode } from "@t3tools/contracts/providerPolicy";
@@ -33,6 +34,7 @@ import {
   deriveLockedProvider,
   makeModelDisabledReason,
 } from "../ChatView.logic";
+
 interface ComposerSelectionInput {
   readonly environmentId: EnvironmentId;
   readonly composerDraftTarget: ComposerThreadTarget;
@@ -61,6 +63,21 @@ interface ComposerSelectionInput {
 
 export function rememberedModelOptions(instanceId: ProviderInstanceId, model: string) {
   return useComposerDraftStore.getState().stickyOptionsByModelByProvider[instanceId]?.[model];
+}
+
+export interface ProviderModelSelectOptions {
+  readonly focusComposer?: boolean;
+  /**
+   * Effort for this pick. An array is used as given, and an empty array clears it.
+   * Omit it for a manual pick, which keeps the remembered effort, then the thread's
+   * when it is the same model.
+   */
+  readonly modelOptions?: ReadonlyArray<ProviderOptionSelection>;
+  /**
+   * A provider default with no effort of its own. Use only this model's remembered
+   * options, so the switch does not inherit another model's.
+   */
+  readonly useRememberedOptionsOnly?: boolean;
 }
 
 /**
@@ -136,7 +153,7 @@ export function useComposerSelection(input: ComposerSelectionInput) {
   const onProviderModelSelect = (
     instanceId: ProviderInstanceId,
     model: string,
-    options?: { focusComposer?: boolean },
+    options?: ProviderModelSelectOptions,
   ) => {
     if (!activeThread) return;
     cancelHeldComposerSend(composerTargetKey(composerDraftTarget));
@@ -204,20 +221,33 @@ export function useComposerSelection(input: ComposerSelectionInput) {
       return;
     }
     const rememberedOptions = rememberedModelOptions(instanceId, resolvedModel);
-    const threadSelection = activeThread.modelSelection;
-    // This pick replaces the stored options, so the thread's own model carries them over.
-    const pickOptions =
+    const stickyOptions =
       rememberedOptions !== undefined && rememberedOptions.length > 0
         ? rememberedOptions
-        : threadSelection.instanceId === instanceId &&
-            entry !== undefined &&
-            isSameModel(
-              { providers: providerStatuses, selectedProvider: entry.driver, settings },
-              threadSelection,
-              { instanceId, model: resolvedModel },
-            )
-          ? threadSelection.options
-          : undefined;
+        : undefined;
+    const threadSelection = activeThread.modelSelection;
+    const namedOptions = options?.modelOptions;
+    // A named list is the provider default's effort. A default with no effort of its own
+    // keeps only this model's remembered options. A manual pick still carries the thread's
+    // options when it is the same model.
+    let pickOptions: ReadonlyArray<ProviderOptionSelection> | undefined;
+    if (options?.useRememberedOptionsOnly) {
+      pickOptions = stickyOptions;
+    } else if (namedOptions !== undefined) {
+      pickOptions = namedOptions;
+    } else if (stickyOptions !== undefined) {
+      pickOptions = stickyOptions;
+    } else if (
+      threadSelection.instanceId === instanceId &&
+      entry !== undefined &&
+      isSameModel(
+        { providers: providerStatuses, selectedProvider: entry.driver, settings },
+        threadSelection,
+        { instanceId, model: resolvedModel },
+      )
+    ) {
+      pickOptions = threadSelection.options;
+    }
     const nextModelSelection = normalizeSelectionOptions(
       createModelSelection(instanceId, resolvedModel, pickOptions),
       entry?.driver,
