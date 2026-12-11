@@ -1,3 +1,4 @@
+import * as CheckoutPool from "./CheckoutPool.ts";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
@@ -103,6 +104,7 @@ export interface ThreadLaunchInitialMessage {
 }
 
 export interface ThreadLaunchInput {
+  readonly checkoutPoolRoot?: string;
   readonly commandId: CommandId;
   readonly threadId?: ThreadId;
   readonly reuseExistingThread?: boolean;
@@ -164,6 +166,7 @@ export class ThreadLaunchError extends Schema.TaggedError<ThreadLaunchError>()(
   "ThreadLaunchError",
   {
     operation: Schema.Literals([
+      "reserve-checkout",
       "resolve-project",
       "read-receipt",
       "generate-metadata",
@@ -258,6 +261,7 @@ export class ThreadLaunchRepositoryUnusableError extends Schema.TaggedError<Thre
 export class ThreadLaunchService extends Context.Service<
   ThreadLaunchService,
   {
+    readonly reserveCheckout: Effect.Success<typeof CheckoutPool.make>["reserve"];
     readonly launch: (
       input: ThreadLaunchInput,
     ) => Effect.Effect<
@@ -319,6 +323,7 @@ function failureDetail(error: unknown): string {
 }
 
 const make = Effect.gen(function* () {
+  const checkoutPool = yield* CheckoutPool.make;
   const projects = yield* ProjectService.ProjectService;
   const setupTracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
   const cloneTracker = yield* ProjectCloneTracker.ProjectCloneTracker;
@@ -1548,6 +1553,21 @@ const make = Effect.gen(function* () {
         commandId: input.commandId,
         instanceId: input.modelSelection.instanceId,
       });
+      if (input.checkoutPoolRoot !== undefined && Option.isNone(launchReceipt)) {
+        const fail = mapError(input, "reserve-checkout", input.threadId);
+        if (
+          !input.threadId ||
+          input.reuseExistingThread ||
+          input.workspaceStrategy.type !== "root" ||
+          input.checkoutPoolRoot !== project.workspaceRoot
+        )
+          return yield* fail("Checkout changed.");
+        const release = yield* checkoutPool
+          .claim(input.projectId, input.threadId, input.checkoutPoolRoot)
+          .pipe(Effect.mapError(fail));
+        if (!release) return yield* fail("Checkout unavailable.");
+        yield* Effect.addFinalizer(() => release);
+      }
       // Recover ids from accepted launch receipts before allocating; retries have no client id and new ids collide with receipts.
       const reusableLaunchReceipt =
         input.threadId === undefined &&
@@ -1845,6 +1865,7 @@ const make = Effect.gen(function* () {
         ...(messageSequence === undefined ? {} : { sequence: messageSequence }),
       };
     },
+    Effect.scoped,
     // The message commits a preparing run that only this call schedules, so a
     // caller that goes away must not stop the launch between the two.
     Effect.uninterruptible,
@@ -1979,6 +2000,7 @@ const make = Effect.gen(function* () {
     });
 
   return ThreadLaunchService.of({
+    reserveCheckout: checkoutPool.reserve,
     launch,
     checkWorktreeBase,
     isNonGitProject,
