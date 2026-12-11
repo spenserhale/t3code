@@ -864,6 +864,26 @@
       }
     ]
   ],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se ejecutó ", ["count"], " comando con secretos"],
+        "other": ["Se ejecutaron ", ["count"], " comandos con secretos"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó ejecutar ", ["count"], " comando con secretos"],
+        "other": ["Intentó ejecutar ", ["count"], " comandos con secretos"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -17200,12 +17220,12 @@
   "973682dea38b30bc": "Abre manualmente Privacidad y seguridad → Acceso total al disco.",
   "737469f5a6831a9d": [["id"], " (no disponible)"],
   "257e675160287d79": "Añade un proveedor de 1Password en Ajustes > Secretos para que los agentes puedan iniciar sesión en sitios.",
-  "975bcc3fa066d84c": "Los agentes pueden iniciar sesión en sitios desde el navegador integrado y rellenar formularios de registro con lo que se guarda aquí. Nunca ven las contraseñas.",
-  "c0483ecdb05e2d27": "Los agentes pueden usar cualquier inicio de sesión e identidad que puedan abrir los gestores de contraseñas elegidos, por lo que se recomienda una bóveda solo para agentes.",
+  "4b84506015b94c24": "Los agentes pueden iniciar sesión en sitios desde el navegador integrado, rellenar formularios de registro y pasar secretos a comandos con lo que se guarda aquí. Nunca ven las contraseñas ni las claves.",
+  "6054d9b0d540a42b": "Los agentes pueden usar cualquier inicio de sesión, identidad o secreto que puedan abrir los gestores de contraseñas elegidos, por lo que se recomienda una bóveda solo para agentes.",
   "0038d9f22b067322": "Restablecer los gestores de contraseñas para inicios de sesión al valor predeterminado",
   "8546e55db85eb014": "Gestores de contraseñas para inicios de sesión",
   "67a4d6e413eae98e": "Desactivado",
-  "25dd007a2b2255a9": "Los inicios de sesión y las identidades de las bóvedas de una cuenta de servicio se usan sin preguntar. Para todo lo demás se pregunta a la app de escritorio de T3 Code en tu Mac, donde 1Password pide Touch ID. «Rechazar» conviene en máquinas desatendidas.",
+  "52f4904de9768ec4": "En las bóvedas de una cuenta de servicio, los inicios de sesión, las identidades y los secretos para comandos se usan sin preguntar. Para todo lo demás se pregunta a la app de escritorio de T3 Code en tu Mac, donde 1Password pide Touch ID. «Rechazar» conviene en máquinas desatendidas.",
   "83173f01b2dd607d": [
     "Actualiza T3 Code en ",
     ["servers"],
@@ -21156,8 +21176,8 @@
   "d0a704131bf21945": "herramientas tools mcp servidor añadir editar quitar iniciar sesión cerrar sesión oauth gateway conector token revocar",
   "152ac21fae301582": "importar mcp servidores claude codex grok cursor kiro antigravity configuración",
   "9218dce2812c9f0d": "permitir desactivar activar abrir controlar herramientas de vista previa sesiones proyecto anulación",
-  "6fe1c42fe32528dc": "agente iniciar sesión acceder credenciales 1password rellenar sitio web navegador trabajo personal cuentas",
-  "dbd7058f5eda7154": "inicio de sesión identidad aprobación preguntar a mi dispositivo rechazar touch id mac app de escritorio retransmisión remoto desatendido 1password cuenta de servicio",
+  "ed705fc6e3345260": "agente iniciar sesión acceder credenciales 1password rellenar sitio web navegador trabajo personal cuentas clave de api secreto comando",
+  "fc2b767794c43346": "inicio de sesión identidad clave de api secreto comando aprobación preguntar a mi dispositivo rechazar touch id mac app de escritorio retransmisión remoto desatendido 1password cuenta de servicio",
   "b38317ed01633b78": "Guardar inicios de sesión nuevos en",
   "cd4a63272649b10f": "registrarse registro cuenta nueva crear inicio de sesión contraseña generada bóveda 1password cuenta de servicio escritura",
   "81aca3de1b2118ca": "hosts de dispositivos ssh remoto mac mini identidad clave conexión eas expo nube simlock grupo gateway simuladores locales",

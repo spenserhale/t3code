@@ -869,6 +869,26 @@
       }
     ]
   ],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Befehl mit Geheimnissen ausgeführt"],
+        "other": [["count"], " Befehle mit Geheimnissen ausgeführt"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Befehl mit Geheimnissen auszuführen"],
+        "other": ["Versucht, ", ["count"], " Befehle mit Geheimnissen auszuführen"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -17291,12 +17311,12 @@
   "973682dea38b30bc": "Öffne „Datenschutz & Sicherheit → Festplattenvollzugriff“ manuell.",
   "737469f5a6831a9d": [["id"], " (nicht verfügbar)"],
   "257e675160287d79": "Füge unter Einstellungen > Geheimnisse einen 1Password-Anbieter hinzu, damit Agenten sich bei Websites anmelden können.",
-  "975bcc3fa066d84c": "Agenten können den integrierten Browser mit den hier gespeicherten Daten bei Websites anmelden und Registrierungsformulare ausfüllen. Passwörter sehen sie nie.",
-  "c0483ecdb05e2d27": "Agenten können alle Anmeldedaten und Identitäten verwenden, die die gewählten Passwortmanager öffnen können. Daher wird ein eigener Tresor nur für Agenten empfohlen.",
+  "4b84506015b94c24": "Agenten können den integrierten Browser mit den hier gespeicherten Daten bei Websites anmelden, Registrierungsformulare ausfüllen und Befehlen Geheimnisse übergeben. Passwörter und Schlüssel sehen sie nie.",
+  "6054d9b0d540a42b": "Agenten können alle Anmeldedaten, Identitäten und Geheimnisse verwenden, die die gewählten Passwortmanager öffnen können. Daher wird ein eigener Tresor nur für Agenten empfohlen.",
   "0038d9f22b067322": "Passwortmanager für Anmeldedaten auf Standard zurücksetzen",
   "8546e55db85eb014": "Passwortmanager für Anmeldedaten",
   "67a4d6e413eae98e": "Aus",
-  "25dd007a2b2255a9": "Anmeldedaten und Identitäten in den Tresoren eines Dienstkontos werden ohne Nachfrage verwendet. Für alles andere wird die T3-Code-Desktop-App auf deinem Mac gefragt, wo 1Password Touch ID verlangt. „Ablehnen“ eignet sich für unbeaufsichtigte Rechner.",
+  "52f4904de9768ec4": "In den Tresoren eines Dienstkontos werden Anmeldedaten, Identitäten und Geheimnisse für Befehle ohne Nachfrage verwendet. Für alles andere wird die T3-Code-Desktop-App auf deinem Mac gefragt, wo 1Password Touch ID verlangt. „Ablehnen“ eignet sich für unbeaufsichtigte Rechner.",
   "83173f01b2dd607d": [
     "Aktualisiere T3 Code auf ",
     ["servers"],
@@ -21244,8 +21264,8 @@
   "d0a704131bf21945": "werkzeuge tools mcp server hinzufügen bearbeiten entfernen anmelden abmelden oauth gateway connector token widerrufen",
   "152ac21fae301582": "importieren übernehmen mcp server claude codex grok cursor kiro antigravity konfiguration",
   "9218dce2812c9f0d": "erlauben deaktivieren aktivieren öffnen steuern vorschau tools sitzungen projekt überschreiben",
-  "6fe1c42fe32528dc": "agent anmelden einloggen zugangsdaten 1password ausfüllen website browser arbeit privat konten",
-  "dbd7058f5eda7154": "anmeldung identität genehmigung mein gerät fragen ablehnen touch id mac desktop-app weiterleitung remote unbeaufsichtigt 1password dienstkonto",
+  "ed705fc6e3345260": "agent anmelden einloggen zugangsdaten 1password ausfüllen website browser arbeit privat konten api-schlüssel geheimnis befehl",
+  "fc2b767794c43346": "anmeldung identität api-schlüssel geheimnis befehl genehmigung mein gerät fragen ablehnen touch id mac desktop-app weiterleitung remote unbeaufsichtigt 1password dienstkonto",
   "b38317ed01633b78": "Neue Anmeldedaten speichern in",
   "cd4a63272649b10f": "registrieren registrierung neues konto erstellen anmeldedaten generiertes passwort tresor 1password dienstkonto schreiben",
   "81aca3de1b2118ca": "gerät hosts ssh remote mac mini identität schlüssel verbindung eas expo cloud simlock pool gateway lokale simulatoren",

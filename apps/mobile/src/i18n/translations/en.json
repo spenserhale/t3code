@@ -5185,6 +5185,26 @@
       }
     ]
   ],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Ran ", ["count"], " command with secrets"],
+        "other": ["Ran ", ["count"], " commands with secrets"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to run ", ["count"], " command with secrets"],
+        "other": ["Tried to run ", ["count"], " commands with secrets"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",

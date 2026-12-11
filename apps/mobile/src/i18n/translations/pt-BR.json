@@ -5269,6 +5269,26 @@
       }
     ]
   ],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Executou ", ["count"], " comando com segredos"],
+        "other": ["Executou ", ["count"], " comandos com segredos"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou executar ", ["count"], " comando com segredos"],
+        "other": ["Tentou executar ", ["count"], " comandos com segredos"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",

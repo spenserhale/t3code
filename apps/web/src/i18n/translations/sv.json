@@ -859,6 +859,26 @@
       }
     ]
   ],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Körde ", ["count"], " kommando med hemligheter"],
+        "other": ["Körde ", ["count"], " kommandon med hemligheter"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte köra ", ["count"], " kommando med hemligheter"],
+        "other": ["Försökte köra ", ["count"], " kommandon med hemligheter"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -17116,12 +17136,12 @@
   "973682dea38b30bc": "Öppna Integritet och säkerhet → Full skivåtkomst manuellt.",
   "737469f5a6831a9d": [["id"], " (inte tillgänglig)"],
   "257e675160287d79": "Lägg till en 1Password-leverantör under Inställningar > Hemligheter så att agenter kan logga in på webbplatser.",
-  "975bcc3fa066d84c": "Agenter kan logga in den inbyggda webbläsaren på webbplatser och fylla i registreringsformulär med det som sparats här. De ser aldrig lösenord.",
-  "c0483ecdb05e2d27": "Agenter kan använda alla inloggningar och identiteter som de valda lösenordshanterarna kan öppna, så ett valv bara för agenter rekommenderas.",
+  "4b84506015b94c24": "Agenter kan logga in den inbyggda webbläsaren på webbplatser, fylla i registreringsformulär och skicka hemligheter till kommandon med det som sparats här. De ser aldrig lösenord eller nycklar.",
+  "6054d9b0d540a42b": "Agenter kan använda alla inloggningar, identiteter och hemligheter som de valda lösenordshanterarna kan öppna, så ett valv bara för agenter rekommenderas.",
   "0038d9f22b067322": "Återställ lösenordshanterare för inloggningar till standard",
   "8546e55db85eb014": "Lösenordshanterare för inloggningar",
   "67a4d6e413eae98e": "Av",
-  "25dd007a2b2255a9": "Inloggningar och identiteter i ett tjänstekontos valv används utan att fråga. För allt annat frågar skrivbordsappen T3 Code på din Mac, där 1Password kräver Touch ID. ”Neka” passar datorer som lämnas obevakade.",
+  "52f4904de9768ec4": "I ett tjänstekontos valv används inloggningar, identiteter och hemligheter för kommandon utan att fråga. För allt annat frågar skrivbordsappen T3 Code på din Mac, där 1Password kräver Touch ID. ”Neka” passar datorer som lämnas obevakade.",
   "83173f01b2dd607d": [
     "Uppdatera T3 Code på ",
     ["servers"],
@@ -21061,8 +21081,8 @@
   "d0a704131bf21945": "verktyg tools mcp server lägg till redigera ta bort logga in logga ut oauth gateway koppling token återkalla",
   "152ac21fae301582": "importera mcp servrar claude codex grok cursor kiro antigravity konfiguration",
   "9218dce2812c9f0d": "tillåt inaktivera aktivera öppna styr förhandsvisning verktyg sessioner projekt åsidosätt",
-  "6fe1c42fe32528dc": "agent logga in inloggning autentiseringsuppgifter 1password fyll i webbplats webbläsare jobb privat konton",
-  "dbd7058f5eda7154": "inloggning identitet godkännande fråga min enhet neka touch id mac skrivbordsapp vidarebefordran fjärr obevakad 1password tjänstekonto",
+  "ed705fc6e3345260": "agent logga in inloggning autentiseringsuppgifter 1password fyll i webbplats webbläsare jobb privat konton api-nyckel hemlighet kommando",
+  "fc2b767794c43346": "inloggning identitet api-nyckel hemlighet kommando godkännande fråga min enhet neka touch id mac skrivbordsapp vidarebefordran fjärr obevakad 1password tjänstekonto",
   "b38317ed01633b78": "Spara nya inloggningar i",
   "cd4a63272649b10f": "registrera registrering nytt konto skapa inloggning genererat lösenord valv 1password tjänstekonto skriva",
   "81aca3de1b2118ca": "enhetsvärdar ssh fjärr mac mini identitet nyckel anslutning eas expo moln simlock pool gateway lokala simulatorer",

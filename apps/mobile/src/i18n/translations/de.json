@@ -5258,6 +5258,26 @@
       }
     ]
   ],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Befehl mit Geheimnissen ausgeführt"],
+        "other": [["count"], " Befehle mit Geheimnissen ausgeführt"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Befehl mit Geheimnissen auszuführen"],
+        "other": ["Versucht, ", ["count"], " Befehle mit Geheimnissen auszuführen"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",

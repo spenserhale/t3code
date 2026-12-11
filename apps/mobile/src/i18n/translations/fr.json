@@ -5302,6 +5302,26 @@
       }
     ]
   ],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " commande exécutée avec des secrets"],
+        "other": [["count"], " commandes exécutées avec des secrets"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’exécution de ", ["count"], " commande avec des secrets"],
+        "other": ["Tentative d’exécution de ", ["count"], " commandes avec des secrets"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",

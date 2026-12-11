@@ -864,6 +864,26 @@
       }
     ]
   ],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Executou ", ["count"], " comando com segredos"],
+        "other": ["Executou ", ["count"], " comandos com segredos"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou executar ", ["count"], " comando com segredos"],
+        "other": ["Tentou executar ", ["count"], " comandos com segredos"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -17243,12 +17263,12 @@
   "973682dea38b30bc": "Abra Privacidade e Segurança → Acesso Total ao Disco manualmente.",
   "737469f5a6831a9d": [["id"], " (indisponível)"],
   "257e675160287d79": "Adicione um provedor do 1Password em Configurações > Segredos para que os agentes possam entrar em sites.",
-  "975bcc3fa066d84c": "Os agentes podem entrar em sites pelo navegador integrado e preencher formulários de cadastro com o que está salvo aqui. Eles nunca veem as senhas.",
-  "c0483ecdb05e2d27": "Os agentes podem usar qualquer login e identidade que os gerenciadores de senhas escolhidos consigam abrir, por isso é recomendado um cofre só para agentes.",
+  "4b84506015b94c24": "Os agentes podem entrar em sites pelo navegador integrado, preencher formulários de cadastro e passar segredos para comandos com o que está salvo aqui. Eles nunca veem as senhas nem as chaves.",
+  "6054d9b0d540a42b": "Os agentes podem usar qualquer login, identidade ou segredo que os gerenciadores de senhas escolhidos consigam abrir, por isso é recomendado um cofre só para agentes.",
   "0038d9f22b067322": "Redefinir os gerenciadores de senhas para logins para o padrão",
   "8546e55db85eb014": "Gerenciadores de senhas para logins",
   "67a4d6e413eae98e": "Desativadas",
-  "25dd007a2b2255a9": "Logins e identidades nos cofres de uma conta de serviço são usados sem perguntar. Todo o resto é perguntado no app para desktop do T3 Code no seu Mac, onde o 1Password pede Touch ID. “Recusar” é indicado para máquinas sem supervisão.",
+  "52f4904de9768ec4": "Nos cofres de uma conta de serviço, logins, identidades e segredos para comandos são usados sem perguntar. Todo o resto é perguntado no app para desktop do T3 Code no seu Mac, onde o 1Password pede Touch ID. “Recusar” é indicado para máquinas sem supervisão.",
   "83173f01b2dd607d": [
     "Atualize o T3 Code em ",
     ["servers"],
@@ -21194,8 +21214,8 @@
   "d0a704131bf21945": "ferramentas tools mcp servidor adicionar editar remover entrar sair oauth gateway conector token revogar",
   "152ac21fae301582": "importar mcp servidores claude codex grok cursor kiro antigravity configuração",
   "9218dce2812c9f0d": "permitir desativar ativar abrir controlar ferramentas de pré-visualização sessões substituição por projeto",
-  "6fe1c42fe32528dc": "agente entrar login credenciais 1password preencher site navegador trabalho pessoal contas",
-  "dbd7058f5eda7154": "login identidade aprovação perguntar ao meu dispositivo recusar touch id mac app para desktop retransmissão remoto sem supervisão 1password conta de serviço",
+  "ed705fc6e3345260": "agente entrar login credenciais 1password preencher site navegador trabalho pessoal contas chave de api segredo comando",
+  "fc2b767794c43346": "login identidade chave de api segredo comando aprovação perguntar ao meu dispositivo recusar touch id mac app para desktop retransmissão remoto sem supervisão 1password conta de serviço",
   "b38317ed01633b78": "Salvar novos logins em",
   "cd4a63272649b10f": "cadastrar cadastro registrar nova conta criar login senha gerada cofre 1password conta de serviço gravação",
   "81aca3de1b2118ca": "dispositivo hosts ssh remoto mac mini identidade chave conexão eas expo nuvem simlock pool gateway simuladores locais",
