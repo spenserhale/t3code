@@ -14990,5 +14990,26 @@
   "ee904ce2d9eb12e8": "Nie udało się wczytać tego obrazu.",
   "3b4425712658dc07": "Zezwól aplikacji T3 Code na dodawanie zdjęć w Ustawieniach.",
   "9cbfb8fc9be6b579": ["Obserwowanie pull requestów ", ["references"]],
-  "8aa9ad39cfb09049": "Relay ogranicza aktualizacje aktywności agenta z tego środowiska."
+  "8aa9ad39cfb09049": "Relay ogranicza aktualizacje aktywności agenta z tego środowiska.",
+  "d2c9cad2ab000d6f": ["Zarezerwowano ", ["amount"]],
+  "4abd3c5cc3e9ed12": [["amount"], " w tym miesiącu"],
+  "68b1466d890b73cd": [
+    "Pozostało ",
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "2b6d722ca477be23": [
+    "Stan na ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b4c29afaea0eeb1f": "Środki"
 }

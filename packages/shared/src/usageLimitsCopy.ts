@@ -7,7 +7,11 @@ import type {
 import { mFallback, msg, plural, part, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
-import { readableSubscriptions, subscriptionFailures } from "./usageLimitSubscriptions.ts";
+import {
+  hasDrawableLimits,
+  readableSubscriptions,
+  subscriptionFailures,
+} from "./usageLimitSubscriptions.ts";
 import {
   collectExternalUsageLinks as collectExternalUsageLinksWith,
   cursorUsageWindowDetails as cursorUsageWindowDetailsBase,
@@ -76,7 +80,7 @@ export function limitsNotice(
   if (limits.unavailable?.reason === "probeFailed") {
     return limits.unavailable.message ?? resolve(msg("Could not read limits."));
   }
-  return limits.windows.length === 0 ? resolve(msg("No limits reported.")) : null;
+  return hasDrawableLimits(limits) ? null : resolve(msg("No limits reported."));
 }
 
 /** @public */

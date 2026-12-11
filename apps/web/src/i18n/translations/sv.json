@@ -22909,5 +22909,23 @@
         "other": ["Inte sparat i ", ["count"], " miljöer"]
       }
     ]
+  ],
+  "b2e726ef35875612": [
+    [
+      "amount"
+    ],
+    " kvar"
+  ],
+  "d2c9cad2ab000d6f": [
+    [
+      "amount"
+    ],
+    " reserverat"
+  ],
+  "4abd3c5cc3e9ed12": [
+    [
+      "amount"
+    ],
+    " denna månad"
   ]
 }

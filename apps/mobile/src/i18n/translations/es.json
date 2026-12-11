@@ -13217,7 +13217,6 @@
     },
     "% del total"
   ],
-  "b4c29afaea0eeb1f": "Crédito",
   "427c46cf712e8cb6": "Créditos de restablecimiento",
   "79846f578813afa9": "Ocultar la etiqueta de la cuenta",
   "405bf172f0f71621": "Mostrar la etiqueta de la cuenta",
@@ -13904,5 +13903,28 @@
   "ee904ce2d9eb12e8": "No se pudo cargar esta imagen.",
   "3b4425712658dc07": "Permite que T3 Code añada fotos en Ajustes.",
   "9cbfb8fc9be6b579": ["Siguiendo las solicitudes de incorporación ", ["references"]],
-  "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno."
+  "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno.",
+  "d2c9cad2ab000d6f": [["amount"], " retenido"],
+  "4abd3c5cc3e9ed12": [["amount"], " este mes"],
+  "68b1466d890b73cd": [
+    "Quedan",
+    " ",
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "2b6d722ca477be23": [
+    "Al",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b4c29afaea0eeb1f": "Crédito"
 }

@@ -13252,7 +13252,6 @@
     },
     " % des Kontingents wieder her"
   ],
-  "b4c29afaea0eeb1f": "Guthaben",
   "427c46cf712e8cb6": "Reset-Guthaben",
   "79846f578813afa9": "Kontobezeichnung ausblenden",
   "405bf172f0f71621": "Kontobezeichnung anzeigen",
@@ -13942,5 +13941,28 @@
   "ee904ce2d9eb12e8": "Dieses Bild konnte nicht geladen werden.",
   "3b4425712658dc07": "Erlaube T3 Code in den Einstellungen, Fotos hinzuzufügen.",
   "9cbfb8fc9be6b579": ["Pull Requests ", ["references"], " werden beobachtet"],
-  "8aa9ad39cfb09049": "Das Relay begrenzt Agentenaktivitäts-Updates von dieser Umgebung."
+  "8aa9ad39cfb09049": "Das Relay begrenzt Agentenaktivitäts-Updates von dieser Umgebung.",
+  "d2c9cad2ab000d6f": [["amount"], " reserviert"],
+  "4abd3c5cc3e9ed12": [["amount"], " diesen Monat"],
+  "68b1466d890b73cd": [
+    "noch",
+    " ",
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "2b6d722ca477be23": [
+    "Stand",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b4c29afaea0eeb1f": "Guthaben"
 }

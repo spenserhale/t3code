@@ -23063,5 +23063,23 @@
         "other": ["No se guardó en ", ["count"], " entornos"]
       }
     ]
+  ],
+  "b2e726ef35875612": [
+    "Quedan ",
+    [
+      "amount"
+    ]
+  ],
+  "d2c9cad2ab000d6f": [
+    [
+      "amount"
+    ],
+    " retenido"
+  ],
+  "4abd3c5cc3e9ed12": [
+    [
+      "amount"
+    ],
+    " este mes"
   ]
 }
