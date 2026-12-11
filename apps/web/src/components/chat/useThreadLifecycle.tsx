@@ -82,6 +82,7 @@ import {
 } from "./ThreadActivityBanners";
 import { useForceStopThread } from "./useForceStopThread";
 import { useAtomValue } from "@effect/atom-react";
+import { useThreadWaitLabel } from "../../state/threadWaits";
 import type { RunStopPresentation } from "@t3tools/client-runtime/state/thread-execution";
 import { Atom } from "effect/reactivity";
 import { environmentThreadDetails } from "../../state/threads";
@@ -668,14 +669,16 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     Date.parse(snoozedUntil) > Date.parse(snoozeNow)
       ? snoozeWakeLabel(snoozedUntil, { now: snoozeNow }, messages)
       : null;
+  const waitLabel = useThreadWaitLabel(activeThreadShell);
   const threadStatusLine = activeThreadSnoozed ? (
     limitRecoveryHoldsSnooze ? null : (
       <ThreadStatusLine
         icon={<AlarmClockIcon />}
         label={
-          snoozeWake
+          waitLabel ??
+          (snoozeWake
             ? gt`Snoozed, ${{ remaining: snoozeWake }} left`
-            : gt({ context: "thread status" })`Snoozed`
+            : gt({ context: "thread status" })`Snoozed`)
         }
         clockMinute={nowMinute}
         actionLabel={isUnsnoozing ? gt`Waking...` : gt`Wake now`}
