@@ -2,7 +2,6 @@ import type { ModelStatRow } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  defaultModelStatRows,
   formatModelStatCost,
   formatModelStatRange,
   indexModelStats,
@@ -145,17 +144,8 @@ describe("display", () => {
 });
 
 describe("chart rows", () => {
-  it("keeps one row per harness and model, the source's default first", () => {
-    const defaults = defaultModelStatRows(CODING);
-    expect(defaults).toHaveLength(10);
-    expect(defaults.find((entry) => entry.model === "GPT-6.2 Sol")?.effort).toBe("xhigh");
-    expect(
-      defaultModelStatRows([row("Codex", "A", "low", 10), row("Codex", "A", "high", 30)]),
-    ).toEqual([row("Codex", "A", "high", 30)]);
-  });
-
   it("draws the frontier through rows no cheaper row matches, skipping unpriced ones", () => {
-    const frontier = modelStatsParetoFrontier(defaultModelStatRows(CODING));
+    const frontier = modelStatsParetoFrontier(CODING);
     expect(frontier.map((entry) => entry.model)).toEqual([
       "Muse Ember 1.1",
       "GPT-6.2 Sol",

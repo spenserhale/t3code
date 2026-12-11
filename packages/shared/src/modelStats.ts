@@ -179,19 +179,6 @@ export function modelStatLabel(row: ModelStatRow): string {
   return row.agent === undefined ? model : `${row.agent} · ${model}`;
 }
 
-/** One row per harness and model: the source's default effort, else the best-scoring one. */
-export function defaultModelStatRows(rows: ReadonlyArray<ModelStatRow>): Array<ModelStatRow> {
-  const picked = new Map<string, ModelStatRow>();
-  for (const row of rows) {
-    const key = `${words(row.agent ?? "")}\n${modelStatsKey(row.model)}`;
-    const current = picked.get(key);
-    const better =
-      !current || (!current.isDefault && (row.isDefault === true || row.score > current.score));
-    if (better) picked.set(key, row);
-  }
-  return [...picked.values()];
-}
-
 /**
  * The rows nothing beats on both axes, cheapest first: each scores higher than every cheaper row.
  * Rows without a cost are left out.

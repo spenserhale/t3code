@@ -12,6 +12,7 @@ import {
   formatCostTick,
   LABEL_FONT_SIZE,
   LABEL_LINE_HEIGHT,
+  modelStatHeadRow,
   modelStatLabelLines,
   modelStatPointKey,
   modelStatsScales,
@@ -41,21 +42,10 @@ interface ChartPoint {
   readonly row: PricedModelStatRow;
   readonly x: number;
   readonly y: number;
-  /** Null for a model none of the user's providers runs. */
-  readonly color: string | null;
+  readonly color: string;
   readonly hollow: boolean;
   readonly faded: boolean;
-  readonly ownership: ModelStatsOwnership | undefined;
-}
-
-function headRow(rows: ReadonlyArray<ModelStatRow>): ModelStatRow | undefined {
-  return (
-    rows.find((row) => row.isDefault) ??
-    rows.reduce<ModelStatRow | undefined>(
-      (best, row) => (best === undefined || row.score > best.score ? row : best),
-      undefined,
-    )
-  );
+  readonly ownership: ModelStatsOwnership;
 }
 
 export function ModelStatsChart({
@@ -80,15 +70,15 @@ export function ModelStatsChart({
 
   const toPoint = (
     row: PricedModelStatRow,
-    ownership: ModelStatsOwnership | undefined,
+    ownership: ModelStatsOwnership,
     faded: boolean,
   ): ChartPoint => ({
     key: modelStatPointKey(row),
     row,
     x: scales.x(row.costPerTaskUsd),
     y: scales.y(row.score),
-    color: ownership?.instance.color ?? null,
-    hollow: ownership?.borrowedAgent !== undefined,
+    color: ownership.instance.color,
+    hollow: ownership.borrowedAgent !== undefined,
     faded,
     ownership,
   });
@@ -96,8 +86,8 @@ export function ModelStatsChart({
   const lines = highlight === null ? [] : (data.linesByInstance.get(highlight.id) ?? []);
   const highlightedRows = new Set(lines.flatMap((line) => line.rows));
   const basePoints = data.basePoints
-    .filter((row) => !highlightedRows.has(row))
-    .map((row) => toPoint(row, data.ownerByRow.get(row), highlight !== null));
+    .filter((point) => !highlightedRows.has(point.row))
+    .map((point) => toPoint(point.row, point.ownership, highlight !== null));
   const linePoints =
     highlight === null
       ? []
@@ -122,15 +112,16 @@ export function ModelStatsChart({
     if (point) labelRequests.push({ key: point.key, x: point.x, y: point.y, lines });
   };
   if (highlight === null) {
-    // The user's own models keep their labels where the chart is crowded, then the frontier.
-    const frontierKeys = new Set(data.frontier.map(modelStatPointKey));
-    const rank = (row: ModelStatRow) =>
-      data.ownerByRow.has(row) ? 0 : frontierKeys.has(modelStatPointKey(row)) ? 1 : 2;
-    for (const row of data.basePoints.toSorted((a, b) => rank(a) - rank(b) || b.score - a.score)) {
+    // The frontier keeps its labels where the chart is crowded.
+    const frontier = new Set<ModelStatRow>(data.frontier);
+    const rank = (row: ModelStatRow) => (frontier.has(row) ? 0 : 1);
+    for (const { row } of data.basePoints.toSorted(
+      (a, b) => rank(a.row) - rank(b.row) || b.row.score - a.row.score,
+    )) {
       request(row, modelStatLabelLines(modelStatLabel(row)));
     }
   } else {
-    const heads = lines.map((line) => headRow(line.rows));
+    const heads = lines.map((line) => modelStatHeadRow(line.rows));
     for (const head of heads) if (head) request(head, modelStatLabelLines(modelStatLabel(head)));
     for (const row of lines
       .flatMap((line) => line.rows.filter((row) => !heads.includes(row)))
@@ -267,32 +258,26 @@ export function ModelStatsChart({
           <ChartMark key={point.key} point={point} />
         ))}
 
-        {labels.map((label) => {
-          const point = pointByKey.get(label.key);
-          return (
-            <text
-              key={label.key}
-              x={label.x}
-              y={label.y}
-              textAnchor={label.anchor}
-              fontSize={LABEL_FONT_SIZE}
-              className={cn(
-                "pointer-events-none stroke-popover [paint-order:stroke]",
-                point?.color === null ? "fill-muted-foreground" : "fill-foreground",
-              )}
-              strokeWidth={3}
-              strokeLinejoin="round"
-              data-model-stats-label=""
-              aria-hidden
-            >
-              {label.lines.map((line) => (
-                <tspan key={line} x={label.x} dy={line === label.lines[0] ? 0 : LABEL_LINE_HEIGHT}>
-                  {line}
-                </tspan>
-              ))}
-            </text>
-          );
-        })}
+        {labels.map((label) => (
+          <text
+            key={label.key}
+            x={label.x}
+            y={label.y}
+            textAnchor={label.anchor}
+            fontSize={LABEL_FONT_SIZE}
+            className="pointer-events-none fill-foreground stroke-popover [paint-order:stroke]"
+            strokeWidth={3}
+            strokeLinejoin="round"
+            data-model-stats-label=""
+            aria-hidden
+          >
+            {label.lines.map((line) => (
+              <tspan key={line} x={label.x} dy={line === label.lines[0] ? 0 : LABEL_LINE_HEIGHT}>
+                {line}
+              </tspan>
+            ))}
+          </text>
+        ))}
 
         {navigable.map((point, index) => (
           <circle
@@ -335,16 +320,15 @@ export function ModelStatsChart({
 }
 
 function ChartMark({ point }: { readonly point: ChartPoint }) {
-  const color = point.color ?? "var(--muted-foreground)";
   return (
     <circle
       cx={point.x}
       cy={point.y}
-      r={point.color === null ? POINT_RADIUS - 0.5 : POINT_RADIUS}
+      r={POINT_RADIUS}
       className={point.hollow ? "fill-popover" : "stroke-popover"}
-      style={point.hollow ? { stroke: color } : { fill: color }}
+      style={point.hollow ? { stroke: point.color } : { fill: point.color }}
       strokeWidth={point.hollow ? 1.75 : 1.5}
-      opacity={point.faded ? FADED_OPACITY : point.color === null ? 0.6 : 1}
+      opacity={point.faded ? FADED_OPACITY : 1}
       data-model-stats-point=""
       data-faded={point.faded ? "" : undefined}
       data-hollow={point.hollow ? "" : undefined}
@@ -363,7 +347,7 @@ function ChartTooltip({
   const top = (point.y / MODEL_STATS_VIEW_HEIGHT) * 100;
   const translateX = left > 60 ? "calc(-100% - 12px)" : "12px";
   const translateY = top < 30 ? "-8px" : top > 70 ? "calc(-100% + 8px)" : "-50%";
-  const borrowedAgent = point.ownership?.borrowedAgent;
+  const borrowedAgent = point.ownership.borrowedAgent;
   return (
     <div
       role="tooltip"
@@ -387,14 +371,14 @@ function ChartTooltip({
           {formatModelStatCost(point.row.costPerTaskUsd)}
         </span>
       </div>
-      {borrowedAgent !== undefined && point.ownership ? (
+      {borrowedAgent === undefined ? null : (
         <div className="mt-1 border-t border-border pt-1 text-muted-foreground">
           <T>
             Measured in <Var>{borrowedAgent}</Var>, not in{" "}
             <Var>{point.ownership.instance.name}</Var>
           </T>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }
