@@ -23030,5 +23030,20 @@
   "b04d07a7e53f477b": "El modelo de OpenRouter que transcribe tu dictado.",
   "e7099a2abf7a2773": "tts texto a voz hablar leer en voz alta voz reproducción Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Siguiendo las solicitudes de incorporación ", ["references"]],
-  "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno."
+  "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno.",
+  "593eeec2c18fb1ba": [["ready"], "/", ["total"], " disponibles"],
+  "e3dfb215efc911a6": ["No hay copias disponibles para ", ["project"]],
+  "259a7bcf24cf24f2": "Reservada por un borrador",
+  "97ed2cc610abfa55": "Finaliza o archiva los hilos terminados y vuelve a intentarlo. Si compartes una copia ocupada, ambos hilos podrán modificar los mismos archivos.",
+  "aeb07e8097b743c2": "No hay copias conectadas al grupo. Revisa los ajustes del proyecto.",
+  "8793c7b287a7e5a6": "Compartir copia",
+  "89f18385c6a3aae4": "No se pudo comprobar la disponibilidad. Conéctate a un servidor que admita grupos de copias.",
+  "fb5813f8f46acdca": "Antes de enviar, vuelve a conectarte a un servidor que admita grupos de copias.",
+  "84ab024ce49027e3": "No se pudo guardar el grupo de copias",
+  "bfde7399f740b75a": "Destino de los nuevos hilos",
+  "f1241da5ab8c3cbb": "La rotación elige la siguiente copia seleccionada sin hilos abiertos ni ejecuciones activas. Los borradores reservan una copia durante cinco minutos. Este ajuste se aplica en este dispositivo.",
+  "80cb885ac53c208e": ["Por turnos · ", ["machine"]],
+  "53fc01add924421d": ["Incluir ", ["path"], " en el grupo de copias"],
+  "bc2af5b5d23bc58c": "Copia actual",
+  "a1cec310e8d9e10c": "Grupo"
 }

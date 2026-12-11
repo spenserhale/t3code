@@ -22879,5 +22879,20 @@
   "b04d07a7e53f477b": "OpenRouter-modellen som transkriberar din diktering.",
   "e7099a2abf7a2773": "tts text till tal uppläsning läs upp röst uppspelning Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Bevakar pull requests ", ["references"]],
-  "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön."
+  "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön.",
+  "593eeec2c18fb1ba": [["ready"], "/", ["total"], " lediga"],
+  "e3dfb215efc911a6": ["Inga lediga utcheckningar för ", ["project"]],
+  "259a7bcf24cf24f2": "Reserverad av ett utkast",
+  "97ed2cc610abfa55": "Avsluta eller arkivera färdiga trådar och försök igen. Om du delar en upptagen utcheckning kan båda trådarna ändra samma filer.",
+  "aeb07e8097b743c2": "Inga utcheckningar i poolen är anslutna. Kontrollera projektinställningarna.",
+  "8793c7b287a7e5a6": "Dela utcheckning",
+  "89f18385c6a3aae4": "Det gick inte att kontrollera tillgängligheten. Anslut till en server med stöd för utcheckningspooler.",
+  "fb5813f8f46acdca": "Anslut igen till en server med stöd för utcheckningspooler innan du skickar.",
+  "84ab024ce49027e3": "Det gick inte att spara utcheckningspoolen",
+  "bfde7399f740b75a": "Placering av nya trådar",
+  "f1241da5ab8c3cbb": "Rotation använder nästa valda utcheckning utan öppna trådar eller aktiva körningar. Utkast reserverar en utcheckning i fem minuter. Inställningen gäller på den här enheten.",
+  "80cb885ac53c208e": ["Rotation · ", ["machine"]],
+  "53fc01add924421d": ["Ta med ", ["path"], " i utcheckningspoolen"],
+  "bc2af5b5d23bc58c": "Aktuell utcheckning",
+  "a1cec310e8d9e10c": "Pool"
 }

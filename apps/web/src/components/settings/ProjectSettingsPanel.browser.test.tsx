@@ -32,6 +32,12 @@ import type { Project } from "../../types";
 
 type SessionResult = AsyncResult.AsyncResult<AuthSessionState, Error>;
 const state = vi.hoisted(() => ({
+  persist:
+    vi.fn<
+      (
+        update: (current: typeof DEFAULT_CLIENT_SETTINGS) => typeof DEFAULT_CLIENT_SETTINGS,
+      ) => Promise<typeof DEFAULT_CLIENT_SETTINGS>
+    >(),
   sessions: new Map<EnvironmentId, Atom.Writable<SessionResult>>(),
   projects: [] as Project[],
   update:
@@ -101,6 +107,7 @@ vi.mock(import("~/state/use-atom-command"), async (original) => ({
 }));
 vi.mock(import("~/hooks/useSettings"), async (original) => ({
   ...(await original()),
+  persistClientSettingsUpdate: state.persist,
   useClientSettings: ((selector?: (settings: typeof DEFAULT_CLIENT_SETTINGS) => unknown) =>
     selector ? selector(DEFAULT_CLIENT_SETTINGS) : DEFAULT_CLIENT_SETTINGS) as never,
 }));
@@ -150,6 +157,7 @@ const environments = [primaryId, remoteId].map((environmentId) => ({
   label: environmentId,
   connection: { phase: "connected" },
   serverConfig: {
+    checkoutPools: true,
     keybindings: DEFAULT_RESOLVED_KEYBINDINGS,
     settings: DEFAULT_SERVER_SETTINGS,
     environment: { platform: { machine: "server" }, capabilities: { projectOrganization: true } },
@@ -536,6 +544,26 @@ describe("project settings scope", () => {
         machine: primaryId,
       }),
     );
+  });
+
+  it("opts only the selected machine's checkouts into round robin", async () => {
+    setup();
+    state.persist.mockResolvedValueOnce(DEFAULT_CLIENT_SETTINGS);
+    const [first] = state.projects;
+    state.projects.push({
+      ...first!,
+      id: ProjectId.make("clone-b"),
+      workspaceRoot: "/work/clone-b",
+    });
+    const key = projectKey();
+    await using screen = await mountSettings({ project: key });
+    await userEvent.click(screen.getByRole("combobox", { name: "New thread placement" }));
+    await userEvent.click(page.getByRole("option", { name: "Round robin · primary" }));
+    const next = state.persist.mock.calls[0]![0](DEFAULT_CLIENT_SETTINGS);
+    expect(next.checkoutPools?.[key]).toEqual({
+      environmentId: primaryId,
+      roots: ["/work/primary", "/work/clone-b"],
+    });
   });
 
   it("reaches each checkout on one environment and returns to all of them", async () => {
