@@ -18838,7 +18838,6 @@
     " pueden leer valores de él por nombre. Los valores se leen con la CLI op en ese servidor cuando se inicia un proveedor."
   ],
   "daf8daec701f0863": "Cuenta",
-  "c3d6c8494c7d4b8f": "La abreviatura de la cuenta, la dirección de inicio de sesión sin https:// o el ID que muestra op account list.",
   "df2d1feea6bdcc51": "Token de cuenta de servicio",
   "6a5ee237e8531173": "Para servidores en los que nadie desbloquea 1Password. Da a la cuenta de servicio solo las bóvedas que necesita.",
   "a83719b6d89b3031": "Todas las bóvedas",
@@ -23201,5 +23200,6 @@
       "environment"
     ],
     "."
-  ]
+  ],
+  "3ebc2f4ed9937d77": "Pega la dirección de inicio de sesión o introduce la abreviatura de la cuenta o el ID de op account list."
 }

@@ -18938,7 +18938,6 @@
     " peuvent y lire des valeurs par nom. Les valeurs sont lues avec la CLI op sur ce serveur au démarrage d’un fournisseur."
   ],
   "daf8daec701f0863": "Compte",
-  "c3d6c8494c7d4b8f": "Le raccourci du compte, l’adresse de connexion sans https://, ou l’ID affiché par op account list.",
   "df2d1feea6bdcc51": "Jeton de compte de service",
   "6a5ee237e8531173": "Pour les serveurs où personne ne déverrouille 1Password. N’accordez au compte de service que les coffres dont il a besoin.",
   "a83719b6d89b3031": "Tous les coffres",
@@ -23315,5 +23314,6 @@
       "environment"
     ],
     "."
-  ]
+  ],
+  "3ebc2f4ed9937d77": "Collez l’adresse de connexion ou saisissez le raccourci du compte ou l’ID affiché par op account list."
 }
