@@ -12,6 +12,7 @@ import { ComposerPrimaryActions, type ComposerStopHandle } from "./ComposerPrima
 import { resolveModelPickerSelectedModel } from "./ModelPickerContent";
 import { ProviderModelPicker } from "./ProviderModelPicker";
 import { resolveRuntimeModeOption } from "./runtimeModeConfig";
+import type { ProviderModelSelectOptions } from "./useComposerSelection";
 import { useComposerMenuState } from "./useComposerMenuState";
 import {
   RuntimeModeLimitsTargetContext,
@@ -295,7 +296,7 @@ export function ComposerModelPicker({
   readonly onProviderModelSelect: (
     instanceId: ProviderInstanceId,
     model: string,
-    options?: { focusComposer?: boolean },
+    options?: ProviderModelSelectOptions,
   ) => void;
 }) {
   const { instanceEntries, modelOptionsByInstance } = pickerProps;
@@ -339,6 +340,15 @@ export function ComposerModelPicker({
       onInstanceModelChange={(instanceId, model) => {
         onMultipleModelSelectionsChange(null);
         onProviderModelSelect(instanceId, model);
+      }}
+      onApplyProviderDefault={(selection) => {
+        onProviderModelSelect(
+          selection.instanceId,
+          selection.model,
+          selection.options !== undefined && selection.options.length > 0
+            ? { focusComposer: false, modelOptions: selection.options }
+            : { focusComposer: false, useRememberedOptionsOnly: true },
+        );
       }}
     />
   );
