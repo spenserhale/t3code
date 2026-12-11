@@ -10657,6 +10657,9 @@
   "320889a026aa8c2a": ["Adding a worktree of ", ["name"], "..."],
   "e89974d6fdbe5552": "Remove from this thread",
   "562eeedc0de805fe": "No other repositories",
+  "068a55ca7aefc76f": ["Review request from ", ["thread"]],
+  "53ba69bbc26f9ad6": "Allow for this thread",
+  "822e35b463587be2": "Allow for requesting thread",
   "261dc1d79b08bab9": ["Could not forward port ", ["port"]],
   "b59db11faa0ed7ac": "Unable to open preview",
   "db2ab9179ba7afa9": "Could not stop server",
@@ -16154,6 +16157,7 @@
     ". Approve only if the device in front of you shows this code."
   ],
   "7c5eb60743d53f71": "Deny",
+  "65947ad9a6cae20d": "Allow once",
   "4fc92c62a4361578": [
     "Trusted since",
     " ",

@@ -10953,6 +10953,9 @@
   "320889a026aa8c2a": ["Worktree von ", ["name"], " wird hinzugefügt..."],
   "e89974d6fdbe5552": "Aus diesem Thread entfernen",
   "562eeedc0de805fe": "Keine weiteren Repositorys",
+  "068a55ca7aefc76f": ["Anfrage von ", ["thread"], " prüfen"],
+  "53ba69bbc26f9ad6": "Für diesen Thread erlauben",
+  "822e35b463587be2": "Für den anfragenden Thread erlauben",
   "261dc1d79b08bab9": ["Port ", ["port"], " konnte nicht weitergeleitet werden"],
   "b59db11faa0ed7ac": "Vorschau kann nicht geöffnet werden",
   "db2ab9179ba7afa9": "Server konnte nicht gestoppt werden",
@@ -16424,6 +16427,7 @@
     ". Genehmige nur, wenn das Gerät vor dir diesen Code anzeigt."
   ],
   "7c5eb60743d53f71": "Ablehnen",
+  "65947ad9a6cae20d": "Einmal erlauben",
   "4fc92c62a4361578": [
     "Vertrauenswürdig seit",
     " ",

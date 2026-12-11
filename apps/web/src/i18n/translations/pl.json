@@ -11819,6 +11819,9 @@
   "320889a026aa8c2a": ["Dodawanie worktree repozytorium ", ["name"], "..."],
   "e89974d6fdbe5552": "Usuń z tego wątku",
   "562eeedc0de805fe": "Brak innych repozytoriów",
+  "068a55ca7aefc76f": ["Review request from ", ["thread"]],
+  "53ba69bbc26f9ad6": "Allow for this thread",
+  "822e35b463587be2": "Allow for requesting thread",
   "261dc1d79b08bab9": ["Nie udało się przekierować portu ", ["port"]],
   "b59db11faa0ed7ac": "Nie można otworzyć podglądu",
   "db2ab9179ba7afa9": "Nie udało się zatrzymać serwera",
@@ -17731,6 +17734,7 @@
     ". Zatwierdź tylko wtedy, gdy urządzenie przed Tobą pokazuje ten kod."
   ],
   "7c5eb60743d53f71": "Odrzuć",
+  "65947ad9a6cae20d": "Allow once",
   "4fc92c62a4361578": [
     "Zaufane od",
     " ",
