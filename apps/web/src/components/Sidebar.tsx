@@ -156,6 +156,13 @@ import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { registerAdvanceToNextThread } from "../advanceToNextThread";
 import { registerSettleAndAdvance } from "../settleAndAdvance";
 import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
+import type { SidebarInboxThreadOrder } from "@t3tools/contracts/settings";
+import {
+  inboxChanges,
+  isSidebarInboxStatusOrdered,
+  projectSidebarInboxDrop,
+  sortSidebarInboxThreads,
+} from "./Sidebar.inboxOrder";
 import { useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -404,6 +411,7 @@ interface SidebarThreadPartitionInput {
   readonly optimisticDrop: SidebarOptimisticDrop | null;
   readonly workingShelfEnabled: boolean;
   /** Boring mode: folders list active threads by the user's latest message. */
+  readonly inboxOrder: SidebarInboxThreadOrder;
   readonly sortActiveBySend: boolean;
   // Snooze wakes, the queued-turn grace and the Working shelf's exit grace depend
   // on the clock, so the minute tick, the precise snooze-wake tick and the inbox
@@ -475,6 +483,8 @@ function useSidebarThreads(input: {
   // Folders already separate the work, so boring mode has no Working shelf.
   const workingShelfEnabled =
     useClientSettings((s) => s.sidebarWorkingShelfEnabled) && folderGroups === null;
+  const chosenInboxOrder = useClientSettings((s) => s.sidebarInboxThreadOrder);
+  const inboxOrder = folderGroups === null ? chosenInboxOrder : "default";
   const inboxReturnsVersion = useSyncExternalStore(
     inboxReturns.subscribe,
     inboxReturns.getSnapshot,
@@ -521,6 +531,7 @@ function useSidebarThreads(input: {
     connectedEnvironmentIds,
     optimisticDrop,
     workingShelfEnabled,
+    inboxOrder,
     sortActiveBySend: folderGroups !== null,
     clockKey: `${nowMinute}:${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
@@ -605,6 +616,7 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
+    inboxOrder,
     threads,
     searchableThreads: [
       ...pinnedThreads,
@@ -678,6 +690,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     sortActiveBySend,
   } = input;
   const preciseNow = new Date().toISOString();
+  inboxChanges.observe(isSidebarInboxStatusOrdered(input.inboxOrder) ? threads : null, preciseNow);
   const inboxObservation = inboxReturns.observe(workingShelfEnabled ? threads : null);
   // Availability gates dragging only; sorting stays consistent across clients.
   const partition = partitionThreadList({
@@ -718,6 +731,10 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
             };
           },
   });
+  const activeThreads =
+    input.inboxOrder === "default"
+      ? partition.activeThreads
+      : sortSidebarInboxThreads(partition.activeThreads, input.inboxOrder, preciseNow);
   const draggableThreadKeys = resolveSidebarReorderableThreadKeys({
     threads: partition.visibleThreads,
     serverConfigs,
@@ -735,9 +752,9 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     draggableThreadKeys,
     activeThreads:
       optimisticDrop?.section !== "active" || optimisticDrop.order === null
-        ? partition.activeThreads
+        ? activeThreads
         : orderItemsByPreferredIds({
-            items: partition.activeThreads,
+            items: activeThreads,
             preferredIds: optimisticDrop.order,
             getId: threadShellKey,
           }),
@@ -1400,6 +1417,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           scopedProjectKeys,
         });
   const {
+    inboxOrder,
     pinnedThreads,
     draggableThreadKeys,
     activeThreads,
@@ -2285,9 +2303,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     dragState === null
       ? NO_DRAGGED_ORDER
       : resolveDraggedSettledOrder(dragState, threadByKey, settledThreads);
+  const draggedRow = dragState === null ? undefined : threadByKey.get(dragState.activeKey);
+  const draggedActiveOrder =
+    dragState && draggedRow && inboxOrder !== "default"
+      ? sortSidebarInboxThreads(
+          [
+            ...activeThreads.filter((row) => threadShellKey(row) !== dragState.activeKey),
+            projectSidebarInboxDrop(draggedRow, dragState.occurredAt),
+          ],
+          inboxOrder,
+          dragState.occurredAt,
+        ).map(threadShellKey)
+      : undefined;
   const sidebarSortingStrategy = createSidebarSortingStrategy({
     items: sidebarListItems,
     enabled: !isContextDrag,
+    activeOrder: draggedActiveOrder,
     settledOrder: draggedSettledOrder,
     settledExpanded: settledShelfExpanded,
     settledVisibleCount,
@@ -2327,6 +2358,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             pinnedOrder: pinnedKeys,
             pinnedKeysById,
             reorderableKeys,
+            activeTimeOrdered: inboxOrder !== "default",
             activeOrder: activeKeys,
             activeKeysById,
           }).kind !== "none"
@@ -2361,6 +2393,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       pinnedOrder: pinnedKeys,
       pinnedKeysById,
       reorderableKeys,
+      activeTimeOrdered: inboxOrder !== "default",
       activeOrder: activeKeys,
       activeKeysById,
     });
@@ -2401,6 +2434,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           : pinnedKeysById,
       assignedKeys: new Map(assignments.map(({ id, orderKey }) => [id, orderKey])),
     };
+    if (plan.kind === "move-active" && plan.unsnooze)
+      inboxChanges.noteWake(activeThread, Date.parse(drop.occurredAt));
     setOptimisticDrop(drop);
     void (async () => {
       const run = async (
