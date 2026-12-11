@@ -395,6 +395,7 @@ export function applyServerSettingsPatch(
     setModelFavorites,
     setModelsHidden,
     setProviderModelOrder,
+    setProviderDefaultModel,
     providerModelPreferences,
     automaticGitFetchInterval,
     providerHealthRefreshInterval,
@@ -501,6 +502,21 @@ export function applyServerSettingsPatch(
         ...preferences,
         modelOrder: [...setProviderModelOrder.modelOrder],
       },
+    };
+  }
+  if (setProviderDefaultModel) {
+    const provider = setProviderDefaultModel.provider;
+    const existing = (nextModelPreferences !== null && Object.hasOwn(nextModelPreferences, provider)
+      ? nextModelPreferences[provider]
+      : undefined) ?? {
+      hiddenModels: [],
+      modelOrder: [],
+    };
+    const { defaultModelSelection: _removed, ...rest } = existing;
+    const selection = setProviderDefaultModel.selection;
+    nextModelPreferences = {
+      ...nextModelPreferences,
+      [provider]: selection ? { ...rest, defaultModelSelection: selection } : rest,
     };
   }
   const next = deepMerge(current, patchForMerge);

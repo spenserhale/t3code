@@ -787,6 +787,7 @@ interface ProviderInstanceCardProps {
   readonly onFavoriteModelsChange: (next: ReadonlyArray<string>) => void;
   readonly onToggleFavorite: (model: string) => void;
   readonly onModelOrderChange: (next: ReadonlyArray<string>) => void;
+  readonly defaultModelControl?: ReactNode;
   readonly onRunUpdate?: (() => void) | undefined;
   readonly onInstallRecommended?: (() => void) | undefined;
   readonly isUpdating?: boolean | undefined;
@@ -858,6 +859,7 @@ export function ProviderInstanceCard({
   onFavoriteModelsChange,
   onToggleFavorite,
   onModelOrderChange,
+  defaultModelControl,
   onRunUpdate,
   onInstallRecommended,
   isUpdating = false,
@@ -1576,6 +1578,7 @@ export function ProviderInstanceCard({
 
       {driverOption !== undefined ? (
         <SettingsSection title={gt`Models`}>
+          {defaultModelControl}
           <div className="px-3 py-3 sm:px-4">
             <p className="mb-3 text-xs text-muted-foreground">
               <T>
