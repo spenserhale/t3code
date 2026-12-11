@@ -49,6 +49,9 @@ const DevicePanel = lazyPanel(async () => ({
   default: (await import("../device/DevicePanel")).DevicePanel,
 }));
 const FilePreviewPanel = lazyPanel(() => import("../files/FilePreviewPanel"));
+const DuetPanel = lazyPanel(async () => ({
+  default: (await import("../../duet/DuetPanel")).DuetPanel,
+}));
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 
 type RightPanelTerminalProps = Omit<
@@ -452,6 +455,12 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
               useRightPanelStore.getState().show(threadRef);
             }}
           />
+        </Suspense>
+      );
+    case "duet":
+      return (
+        <Suspense fallback={null}>
+          <DuetPanel visible={visible} />
         </Suspense>
       );
     case "files":
