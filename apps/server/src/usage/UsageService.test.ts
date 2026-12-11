@@ -556,12 +556,15 @@ describe("UsageService", () => {
         assert.strictEqual(bucket("ollama-cloud/mystery:7b")?.costSource, "providerReported");
         assert.strictEqual(bucket("ollama-cloud/mystery:7b")?.costUsd, 0.02);
         // The market rates do not reach another provider's model of the same name.
-        assert.strictEqual(bucket("gpt-oss-120b")?.costSource, "unpriced");
+        assert.strictEqual(bucket("zai-coding-plan/gpt-oss-120b")?.costSource, "unpriced");
         // Nor to OpenRouter's: what OpenCode recorded stands, and a model it left unpriced stays so,
         // though the market prices that model for Ollama Cloud.
-        assert.strictEqual(bucket("anthropic/claude-sonnet-4.5")?.costSource, "providerReported");
-        assert.strictEqual(bucket("anthropic/claude-sonnet-4.5")?.costUsd, 0.07);
-        assert.strictEqual(bucket("openai/gpt-oss-120b")?.costSource, "unpriced");
+        assert.strictEqual(
+          bucket("openrouter/anthropic/claude-sonnet-4.5")?.costSource,
+          "providerReported",
+        );
+        assert.strictEqual(bucket("openrouter/anthropic/claude-sonnet-4.5")?.costUsd, 0.07);
+        assert.strictEqual(bucket("openrouter/openai/gpt-oss-120b")?.costSource, "unpriced");
         assert.strictEqual(summary.pricing.knownModels, 1);
       }).pipe(Effect.scoped),
   );
