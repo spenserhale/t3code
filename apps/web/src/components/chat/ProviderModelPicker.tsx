@@ -1,6 +1,7 @@
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { ANTIGRAVITY_DEFAULT_MODEL, type ProviderOptionSelection } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { RegistryContext } from "@effect/atom-react";
 import { T, useGT, plural, part } from "gt-react";
@@ -138,6 +139,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   onAddProvider?: () => void;
   getModelDisabledReason?: (instanceId: ProviderInstanceId, model: string) => string | null;
   onInstanceModelChange: (instanceId: ProviderInstanceId, model: string, pick?: ModelPick) => void;
+  /** Selects a provider's saved default. The settings picker leaves this unset. */
+  onApplyProviderDefault?: (selection: ModelSelection) => void;
   /** The project whose own favorites, if it has any, the picker lists. */
   projectId?: ProjectId | null;
   /**
@@ -407,6 +410,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
           : (props.getModelDisabledReason?.(instanceId, model) ?? null)
       }
       onInstanceModelChange={handleInstanceModelChange}
+      {...(props.onApplyProviderDefault
+        ? { onApplyProviderDefault: props.onApplyProviderDefault }
+        : {})}
       {...(docked
         ? {
             renderDockedLayout,
