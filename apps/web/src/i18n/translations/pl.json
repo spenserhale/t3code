@@ -24729,5 +24729,14 @@
       "amount"
     ],
     " w tym miesiącu"
+  ],
+  "e321d312eb7386a8": "Zastosuj",
+  "01643a409291a20b": "Brak pasujących środowisk",
+  "2c51853629296acf": [
+    "Ten model jest niedostępny w ",
+    [
+      "environment"
+    ],
+    "."
   ]
 }

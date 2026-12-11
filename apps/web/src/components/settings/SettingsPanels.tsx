@@ -72,6 +72,7 @@ import { useScopedModelDisabledReason } from "./useScopedModelAvailability";
 import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeContext";
 import { scopedIdleCompaction } from "./scopedSettings";
 import { NewProjectsDirectoryRow } from "./NewProjectsDirectoryRow";
+import { ModelShortcutsSettings } from "./ModelShortcutsSettings";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { ThreadTitleInstructionsSettings } from "./ThreadTitleInstructionsSettings";
 import { SnoozePresetsRow, sameSnoozePresets } from "./SnoozePresetsSettings";
@@ -1988,6 +1989,7 @@ export function ThreadsSettingsPanel() {
   const updateSettings = useUpdateScopedSettings();
   const navigate = useNavigate();
   const { environment, connectedEnvironments, target, scope } = useSettingsScope();
+  const environmentScopeKey = JSON.stringify(scope.environmentIds);
   const isProjectScope = scope.kind === "project" || scope.kind === "checkout";
   const environmentId = environment?.environmentId ?? null;
   const hasServerTargets = connectedEnvironments.length > 0;
@@ -2046,7 +2048,7 @@ export function ThreadsSettingsPanel() {
 
   return (
     <SettingsPageContainer>
-      <SettingsSection id="new-projects" title={gt`New projects`}>
+      <SettingsSection key={environmentScopeKey} id="new-projects" title={gt`New projects`}>
         <SettingsRow
           serverScoped
           settingKeys={["addProjectBaseDirectory"]}
@@ -2106,6 +2108,8 @@ export function ThreadsSettingsPanel() {
       </SettingsSection>
 
       <ProjectDefaultsSettings category="general" />
+
+      <ModelShortcutsSettings />
 
       {!isProjectScope ? (
         <SettingsSection id="snooze" title={gt`Snooze`}>
@@ -2220,6 +2224,7 @@ export function ThreadsSettingsPanel() {
               description={gt`Any new activity un-settles a thread automatically.`}
               control={
                 <AutoSettleDaysInput
+                  key={environmentScopeKey}
                   value={settings.sidebarAutoSettleAfterDays}
                   onCommit={(days, options) =>
                     updateSettings({ sidebarAutoSettleAfterDays: days }, options)
