@@ -36,6 +36,14 @@ function recordEffect(action: string) {
 }
 
 vi.mock("../components/customSnoozeDialogStore", () => ({ requestCustomSnooze: vi.fn() }));
+vi.mock("../lib/handoffMachines", () => ({ readContinueOnChoices: () => [] }));
+vi.mock("../components/continueOnMachineState", () => ({
+  handleContinueOnMenuAction: (action: string, threadRef: { readonly threadId: string }) => {
+    if (!action.startsWith("continue-on:")) return false;
+    recordEffect(`${action} ${threadRef.threadId}`);
+    return true;
+  },
+}));
 vi.mock("react", () => ({
   useCallback: (callback: unknown) => callback,
   useMemo: (factory: () => unknown) => factory(),
@@ -178,7 +186,15 @@ beforeEach(() => {
 });
 
 describe("thread menu permissions", () => {
-  it.each(["delete"] as const)("%s rechecks after the native menu closes", async (action) => {
+  it("opens the machine dialog for the machine picked in Continue on", async () => {
+    state.granted.add("secondary");
+    state.show.mockResolvedValue("continue-on:primary");
+    createMenu().openMenu(position);
+    await state.completed.promise;
+    expect(state.effects).toEqual(["continue-on:primary thread"]);
+  });
+
+  it.each(["delete", "continue-on:primary"] as const)("%s rechecks after the native menu closes", async (action) => {
     state.granted.add("secondary");
     const choice = deferred<ThreadActionMenuId | null>();
     state.show.mockReturnValue(choice.promise);

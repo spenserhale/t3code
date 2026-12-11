@@ -1412,6 +1412,28 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "worktree-open-branch": {
+      const count = countEntities(entityIds("branch"));
+      label = done
+        ? resolve(
+            msg`${plural({ count }, { one: part`Opened ${{ count }} branch`, other: part`Opened ${{ count }} branches` })}`,
+          )
+        : resolve(
+            msg`${plural({ count }, { one: part`Tried to open ${{ count }} branch`, other: part`Tried to open ${{ count }} branches` })}`,
+          );
+      break;
+    }
+    case "machine-handoff": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural({ count }, { one: part`Continued ${{ count }} thread on another machine`, other: part`Continued ${{ count }} threads on another machine` })}`,
+          )
+        : resolve(
+            msg`${plural({ count }, { one: part`Tried to continue ${{ count }} thread on another machine`, other: part`Tried to continue ${{ count }} threads on another machine` })}`,
+          );
+      break;
+    }
     case "worktree-list": {
       const count = selected.length;
       label = done
