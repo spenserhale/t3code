@@ -11,6 +11,7 @@ import {
   isProviderAvailable,
   PROVIDER_DISPLAY_NAMES,
   type ServerProvider,
+  type ServerProviderUsageCredit,
   type ServerProviderUsageLimits,
   type ServerProviderUsageWindow,
   type UsageLimitSourceAccount,
@@ -312,6 +313,8 @@ export interface LimitAccount {
   readonly plan: string | undefined;
   /** The plan this is (`zai-coding-plan`) when its provider account holds several subscriptions. */
   readonly subscription?: string | undefined;
+  /** The credit pool of that subscription, when its plan has one. */
+  readonly credit?: ServerProviderUsageCredit | undefined;
   readonly accentColor: string | undefined;
   readonly environments: ReadonlyArray<{
     readonly environmentId: EnvironmentId;
@@ -357,6 +360,7 @@ export function collectHttpQuotaSources(presentations: Parameters<typeof collect
 export function collectLimitAccounts(presentations: LimitPresentations): readonly LimitAccount[] {
   const accounts = new Map<string, LimitAccount>();
   const creditSources = new Map<string, LimitAccount>();
+  const poolSources = new Map<string, LimitAccount>();
   const hubRedeems = new Map<string, LimitAccount>();
   const planSources = new Map<string, LimitAccount>();
   const merge = (key: string, next: LimitAccount) => {
@@ -376,6 +380,14 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
         Date.parse(next.limits.checkedAt) > Date.parse(previousCredit.limits.checkedAt))
     ) {
       creditSources.set(key, next);
+    }
+    const previousPool = poolSources.get(key);
+    if (
+      next.credit &&
+      (!previousPool ||
+        Date.parse(next.limits.checkedAt) > Date.parse(previousPool.limits.checkedAt))
+    ) {
+      poolSources.set(key, next);
     }
     const previousPlan = planSources.get(key);
     if (
@@ -414,6 +426,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
           : displayName,
       plan: planSources.get(key)?.plan ?? previous.plan ?? next.plan,
       subscription: previous.subscription ?? next.subscription,
+      credit: poolSources.get(key)?.credit,
       accentColor: previous.accentColor ?? next.accentColor,
       environments,
       sourceLabel: environments.length > 0 ? null : (previous.sourceLabel ?? next.sourceLabel),

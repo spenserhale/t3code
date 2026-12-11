@@ -32,6 +32,7 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
+import * as Stream from "effect/Stream";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
@@ -48,6 +49,8 @@ import type {
   UsageRecord,
 } from "@t3tools/provider-core/server/usage";
 import { grokUsageFormat } from "./grokTranscriptUsage.ts";
+import { OpenRouterZdrRates } from "./OpenRouterZdrRates.ts";
+import { withMarketRates, withoutCatalogCost } from "./openRouterZdr.ts";
 import {
   canonicalModelFilter,
   makeUsageDayFormatter,
@@ -334,6 +337,8 @@ export const make = Effect.gen(function* () {
     });
   const hostname = yield* HostProcess.Hostname;
   const readerContext = yield* Effect.context<BuiltInUsageReadersEnv>();
+  // Optional, so a runtime without it prices Ollama Cloud's models from the LiteLLM table alone.
+  const market = yield* Effect.serviceOption(OpenRouterZdrRates);
 
   const fileCache: ScanCache = new Map();
   let fileCacheVersion = 0;
@@ -506,7 +511,13 @@ export const make = Effect.gen(function* () {
       Effect.map((value) => value.trim() || hostname),
       Effect.orElseSucceed(() => hostname),
     ));
-  let rates: RateTable = new Map();
+  let litellmRates: RateTable = new Map();
+  let marketRates: RateTable = new Map();
+  // LiteLLM's rates and Ollama Cloud's market rates: the table every reader prices with.
+  let rates: RateTable = litellmRates;
+  const publishRates = () => {
+    rates = withMarketRates(litellmRates, marketRates);
+  };
   let ratesVersion = 0;
   let persistedRatesVersion = 0;
   let ratesFileUpdatedSinceBoot = false;
@@ -521,7 +532,7 @@ export const make = Effect.gen(function* () {
     source: LITELLM_RATES_URL,
     fetchedAt:
       ratesFetchedAtMs === null ? null : DateTime.formatIso(DateTime.makeUnsafe(ratesFetchedAtMs)),
-    knownModels: rates.size,
+    knownModels: litellmRates.size,
   });
 
   const fetchRates = (url: string, accept = "application/json") =>
@@ -543,7 +554,8 @@ export const make = Effect.gen(function* () {
       Effect.map((saved) => {
         const parsed = parseRateTable(saved.document);
         if (parsed.size === 0) return;
-        rates = parsed;
+        litellmRates = parsed;
+        publishRates();
         ratesVersion += 1;
         persistedRatesVersion = ratesVersion;
         ratesFetchedAtMs = saved.fetchedAtMs;
@@ -561,11 +573,12 @@ export const make = Effect.gen(function* () {
     }
     if (fetched === null) {
       ratesLastFailedAtMs = yield* Clock.currentTimeMillis;
-      if (rates.size > 0) ratesStatus = "cached";
+      if (litellmRates.size > 0) ratesStatus = "cached";
       return;
     }
 
-    rates = fetched.parsed;
+    litellmRates = fetched.parsed;
+    publishRates();
     ratesVersion += 1;
     ratesFileUpdatedSinceBoot = true;
     ratesFetchedAtMs = now;
@@ -585,6 +598,7 @@ export const make = Effect.gen(function* () {
   });
 
   const ensureRates = Effect.fn("UsageService.ensureRates")(function* (force: boolean) {
+    if (Option.isSome(market)) yield* market.value.current;
     yield* loadSavedRates;
     const now = yield* Clock.currentTimeMillis;
     const maxAgeMs = force ? RATES_REFRESH_FLOOR_MS : RATES_TTL_MS;
@@ -593,7 +607,7 @@ export const make = Effect.gen(function* () {
 
     // When cached rates are already available, refresh stale tables in the background so a slow
     // GitHub fetch never stalls Usage tab loads; forced refreshes and cold starts still await.
-    if (!force && rates.size > 0) {
+    if (!force && litellmRates.size > 0) {
       ratesStatus = "cached";
       yield* Effect.uninterruptible(
         Effect.suspend(() => {
@@ -643,6 +657,20 @@ export const make = Effect.gen(function* () {
       }),
     );
   });
+  // Market rates reach `rates` as they arrive, so a reader that never checks them still has them.
+  if (Option.isSome(market)) {
+    yield* market.value.changes.pipe(
+      Stream.runForEach((held) =>
+        Effect.sync(() => {
+          if (held === marketRates || (held.size === 0 && marketRates.size === 0)) return;
+          marketRates = held;
+          ratesVersion += 1;
+          publishRates();
+        }),
+      ),
+      Effect.forkScoped,
+    );
+  }
 
   // Rates are kept for RATES_TTL_MS, so a model released after the table was fetched would stay unpriced
   // that long. A scan that meets a model the table does not list refetches early: once per model against
@@ -1652,7 +1680,9 @@ export const make = Effect.gen(function* () {
     if (provisional && input.resolution !== "hour" && !scanCacheLoaded) {
       yield* ensurePersistedSummariesLoaded;
       const saved = persistedSummaries.get(persistedSummaryKey(input, settings))?.summary;
-      if (saved !== undefined && persistedSummaryMeta !== null) {
+      // Market rates are refreshed independently of the persisted LiteLLM table.
+      if (saved !== undefined && persistedSummaryMeta !== null &&
+          !saved.buckets.some((bucket) => bucket.model.startsWith("ollama-cloud/"))) {
         const [scanStat, ratesStat] = yield* Effect.all([
           statFingerprint(scanCachePath),
           statFingerprint(ratesCachePath),
@@ -2056,7 +2086,9 @@ export const make = Effect.gen(function* () {
       const existing = byContext?.get(rollupContextKey);
       if (existing !== undefined) return existing;
       const rollup = preAggregateFileRecords(
-        entry.records,
+        getFileMeta(entry).models.some(({ model }) => model.startsWith("ollama-cloud/"))
+          ? entry.records.map((record) => withoutCatalogCost(record, scanRates))
+          : entry.records,
         {
           timeZone: input.timeZone,
           rates: scanRates,
@@ -2160,7 +2192,7 @@ export const make = Effect.gen(function* () {
         scannedFiles += 1;
         const eventOccurrences = new Map<string, number>();
         for (const rawRecord of records) {
-          const record = correctedRecord(rawRecord);
+          const record = withoutCatalogCost(correctedRecord(rawRecord), scanRates);
           let usageRecord = record;
           if (
             sharedSessionProviders.has(record.provider) &&
