@@ -143,6 +143,7 @@ import { downloadLocalUpdate } from "../sidebar/SidebarUpdatePill";
 import { useUpdateEverythingRun } from "../sidebar/updateEverythingRun";
 import { awaitsTrackSwitch, channelSwitchLabel } from "../sidebar/updateEverything.logic";
 import { isHostedByThisApp } from "../sidebar/useUpdateEverything";
+import { UsageCostSettingsRow } from "./UsageCostSettingsRow";
 
 const RESPONSE_STREAMING_MODE_LABELS: Record<ResponseStreamingMode, string> = {
   turn: msg("Wait for the full response"),
@@ -621,6 +622,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.screenReaderWindowTitle !== DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle
       ? [gt`Screen reader window title`]
       : []),
+    ...(settings.usageCostAnalysisEnabled !== DEFAULT_UNIFIED_SETTINGS.usageCostAnalysisEnabled
+      ? ["Usage and cost"]
+      : []),
     ...(settings.responseStreamingMode !== DEFAULT_UNIFIED_SETTINGS.responseStreamingMode
       ? [gt`Response streaming`]
       : []),
@@ -748,6 +752,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       toolCallVisibility: DEFAULT_UNIFIED_SETTINGS.toolCallVisibility,
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
+      usageCostAnalysisEnabled: DEFAULT_UNIFIED_SETTINGS.usageCostAnalysisEnabled,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
       glassOpacity: DEFAULT_UNIFIED_SETTINGS.glassOpacity,
       panelAnimationDurationMs: DEFAULT_UNIFIED_SETTINGS.panelAnimationDurationMs,
@@ -1340,6 +1345,7 @@ export function ChatSettingsPanel() {
             </Select>
           }
         />
+        <UsageCostSettingsRow />
         <AdvancedSettings targetIds={[setting("skills-in-slash-menu").id]}>
           <SettingsRow
             {...setting("skills-in-slash-menu")}
