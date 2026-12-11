@@ -9758,6 +9758,78 @@
     ]
   ],
   "2835d616ab00b6b4": "Eliminar el prompt del stash",
+  "25dc27bb36a5a8de": ["Medido en ", ["agent"]],
+  "880c93c8f3643781": "Coding Agent Index",
+  "e88eccea9bc59acc": "Intelligence Index",
+  "1301716280fdd21b": [["index"], " frente al coste por tarea"],
+  "ec28c82e750bcdc8": "Coste por tarea (USD, escala logarítmica)",
+  "bc499918cca1335c": [["label"], ": ", ["index"], " ", ["score"], ", ", ["cost"], " por tarea"],
+  "512bd7589d201b9e": "Coste por tarea",
+  "fc1ef4e1345a2609": [
+    "Medido en ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", no en",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "0cece270b896afd3": ["Comprobado ", ["when"], ", la última actualización falló"],
+  "a2887f5eb60e3a71": ["Comprobado ", ["when"]],
+  "20177c4ea8ee00ae": "Benchmark",
+  "efcf4f27bbf8aef1": "Agente de programación",
+  "49d4969bd88ca8ee": "Inteligencia",
+  "45ae46f029a2dc73": ["Sin puntuaciones para los modelos de ", ["provider"]],
+  "b103c52201ce7869": "Cargando puntuaciones",
+  "b35763a5aa0c107f": "Puntuaciones de modelos",
+  "f027a4cf8ebd10f4": [
+    "Añade una clave de API de ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " en ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Ajustes"
+    },
+    " para cargar ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    "."
+  ],
+  "ee71fc24341cd6e2": "No se pudieron cargar las puntuaciones. Se volverán a obtener la próxima vez que se abra, pasados 15 minutos.",
+  "445cfb4c2c0da4be": "Aún no hay puntuaciones que mostrar.",
+  "1da9e7749701d642": [
+    "Datos:",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "e4d9f506302c5374": "Harness propio",
+  "24315307689666b3": "Harness prestado",
+  "1963cef0f5f48c54": "Mejor puntuación por el coste",
+  "829fdbff3c5716f1": "Puntuaciones de modelos",
+  "9a4318aade898a24": "Mostrar las puntuaciones de modelos en el selector de modelos",
+  "a99f13a75ef15e09": "Artificial Analysis API key",
+  "f7991c38ef6189f9": "Muestra las puntuaciones de benchmark de Artificial Analysis junto a los modelos en el selector de modelos.",
+  "615980169fd9693a": "El Coding Agent Index no necesita clave. Con una clave se añade el Intelligence Index, que cubre más modelos.",
+  "c29443cf02d905d6": "Obtener una clave",
+  "0d1ec1e9a3b9d54f": "benchmark Artificial Analysis Coding Agent Index Intelligence Index clasificación coste",
+  "b8b237752d538c3d": "puntuaciones de modelos benchmark Intelligence Index token secreto",
   "ce0cbeabf2f6e711": "Aún no hay nada en el stash.",
   "5a5592b3c14b2ce4": [
     "Pulsa ",

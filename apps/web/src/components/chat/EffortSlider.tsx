@@ -3,11 +3,13 @@ import { useRef } from "react";
 
 import { cn } from "~/lib/utils";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { EffortSliderStopStat, type ModelStatStep } from "./ModelPickerStatsProvider";
 
 export interface EffortSliderStop {
   readonly key: string;
   readonly modelLabel: string;
   readonly effortLabel: string | null;
+  readonly step?: ModelStatStep;
   /** Why the stop cannot be applied here; it is dimmed and skipped. */
   readonly unusableReason: string | null;
 }
@@ -109,6 +111,7 @@ export function EffortSlider(props: ModelPickerEffortSlider) {
                 </span>
                 <span className="h-3.5 max-w-full truncate text-3xs leading-3.5 text-muted-foreground/80">
                   {stop.effortLabel}
+                  <EffortSliderStopStat step={stop.step} />
                 </span>
               </>
             );

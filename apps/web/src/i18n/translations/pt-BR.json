@@ -9798,6 +9798,78 @@
     ]
   ],
   "2835d616ab00b6b4": "Excluir prompt guardado",
+  "25dc27bb36a5a8de": ["Medido em ", ["agent"]],
+  "880c93c8f3643781": "Coding Agent Index",
+  "e88eccea9bc59acc": "Intelligence Index",
+  "1301716280fdd21b": [["index"], " em relação ao custo por tarefa"],
+  "ec28c82e750bcdc8": "Custo por tarefa (USD, escala logarítmica)",
+  "bc499918cca1335c": [["label"], ": ", ["index"], " ", ["score"], ", ", ["cost"], " por tarefa"],
+  "512bd7589d201b9e": "Custo por tarefa",
+  "fc1ef4e1345a2609": [
+    "Medido em ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", não em",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "0cece270b896afd3": ["Verificado ", ["when"], ", a última atualização falhou"],
+  "a2887f5eb60e3a71": ["Verificado ", ["when"]],
+  "20177c4ea8ee00ae": "Benchmark",
+  "efcf4f27bbf8aef1": "Agente de código",
+  "49d4969bd88ca8ee": "Inteligência",
+  "45ae46f029a2dc73": ["Sem pontuações para os modelos de ", ["provider"]],
+  "b103c52201ce7869": "Carregando pontuações",
+  "b35763a5aa0c107f": "Pontuações de modelos",
+  "f027a4cf8ebd10f4": [
+    "Adicione uma chave de API de ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " em ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Configurações"
+    },
+    " para carregar ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    "."
+  ],
+  "ee71fc24341cd6e2": "Não foi possível carregar as pontuações. Elas são buscadas novamente na próxima abertura, após 15 minutos.",
+  "445cfb4c2c0da4be": "Ainda não há pontuações para mostrar.",
+  "1da9e7749701d642": [
+    "Dados:",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "e4d9f506302c5374": "Harness próprio",
+  "24315307689666b3": "Harness emprestado",
+  "1963cef0f5f48c54": "Melhor pontuação pelo custo",
+  "829fdbff3c5716f1": "Pontuações de modelos",
+  "9a4318aade898a24": "Mostrar pontuações de modelos no seletor de modelos",
+  "a99f13a75ef15e09": "Artificial Analysis API key",
+  "f7991c38ef6189f9": "Mostra as pontuações de benchmark da Artificial Analysis ao lado dos modelos no seletor de modelos.",
+  "615980169fd9693a": "O Coding Agent Index não precisa de chave. Uma chave adiciona o Intelligence Index, que cobre mais modelos.",
+  "c29443cf02d905d6": "Obter uma chave",
+  "0d1ec1e9a3b9d54f": "benchmark Artificial Analysis Coding Agent Index Intelligence Index classificação custo",
+  "b8b237752d538c3d": "pontuações de modelos benchmark Intelligence Index token segredo",
   "ce0cbeabf2f6e711": "Nada guardado ainda.",
   "5a5592b3c14b2ce4": [
     "Pressione ",

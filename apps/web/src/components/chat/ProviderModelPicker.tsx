@@ -25,6 +25,7 @@ import { cn } from "~/lib/utils";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { resolveEffortModelVariant } from "@t3tools/shared/effortModelNormalization";
 import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
+import { ModelPickerStatsProvider } from "./ModelPickerStatsProvider";
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
 import { EffortSlider, type ModelPickerEffortSlider } from "./EffortSlider";
@@ -565,7 +566,12 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         padding="none"
         touchBackdrop
       >
-        {picker}
+        <ModelPickerStatsProvider
+          instanceEntries={props.instanceEntries}
+          activeModel={{ instanceId: activeInstanceId, slug: props.model }}
+        >
+          {picker}
+        </ModelPickerStatsProvider>
         {props.selectedModels === undefined && !docked ? (
           <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} />
         ) : null}

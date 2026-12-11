@@ -9603,6 +9603,80 @@
     ]
   ],
   "2835d616ab00b6b4": "Delete stashed prompt",
+  "25dc27bb36a5a8de": ["Measured in ", ["agent"]],
+  "880c93c8f3643781": "Coding Agent Index",
+  "e88eccea9bc59acc": "Intelligence Index",
+  "1301716280fdd21b": [["index"], " against cost per task"],
+  "ec28c82e750bcdc8": "Cost per task (USD, log scale)",
+  "bc499918cca1335c": [["label"], ": ", ["index"], " ", ["score"], ", ", ["cost"], " per task"],
+  "512bd7589d201b9e": "Cost per task",
+  "fc1ef4e1345a2609": [
+    "Measured in ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", not in",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "0cece270b896afd3": ["Checked ", ["when"], ", last refresh failed"],
+  "a2887f5eb60e3a71": ["Checked ", ["when"]],
+  "20177c4ea8ee00ae": "Benchmark",
+  "efcf4f27bbf8aef1": "Coding agent",
+  "49d4969bd88ca8ee": "Intelligence",
+  "45ae46f029a2dc73": ["No scores for the models of ", ["provider"]],
+  "b103c52201ce7869": "Loading scores",
+  "b35763a5aa0c107f": "Model scores",
+  "f027a4cf8ebd10f4": [
+    "Add an ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " API key in",
+    " ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Settings"
+    },
+    " ",
+    "to load the ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    "."
+  ],
+  "ee71fc24341cd6e2": "Could not load scores. They are fetched again on the next open after 15 minutes.",
+  "445cfb4c2c0da4be": "No scores to show yet.",
+  "1da9e7749701d642": [
+    "Data:",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "e4d9f506302c5374": "Own harness",
+  "24315307689666b3": "Borrowed harness",
+  "1963cef0f5f48c54": "Best score for the cost",
+  "829fdbff3c5716f1": "Model scores",
+  "9a4318aade898a24": "Show model scores in the model picker",
+  "a99f13a75ef15e09": "Artificial Analysis API key",
+  "f7991c38ef6189f9": "Shows Artificial Analysis benchmark scores next to models in the model picker.",
+  "615980169fd9693a": "The Coding Agent Index needs no key. A key adds the Intelligence Index, which covers more models.",
+  "c29443cf02d905d6": "Get a key",
+  "0d1ec1e9a3b9d54f": "benchmark Artificial Analysis Coding Agent Index Intelligence Index rank cost",
+  "b8b237752d538c3d": "model scores benchmark Intelligence Index token secret",
   "ce0cbeabf2f6e711": "Nothing stashed yet.",
   "5a5592b3c14b2ce4": [
     "Press ",

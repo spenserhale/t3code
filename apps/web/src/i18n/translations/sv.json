@@ -9714,6 +9714,78 @@
     ]
   ],
   "2835d616ab00b6b4": "Ta bort undanlagd prompt",
+  "25dc27bb36a5a8de": ["Mätt i ", ["agent"]],
+  "880c93c8f3643781": "Coding Agent Index",
+  "e88eccea9bc59acc": "Intelligence Index",
+  "1301716280fdd21b": [["index"], " mot kostnad per uppgift"],
+  "ec28c82e750bcdc8": "Kostnad per uppgift (USD, logaritmisk skala)",
+  "bc499918cca1335c": [["label"], ": ", ["index"], " ", ["score"], ", ", ["cost"], " per uppgift"],
+  "512bd7589d201b9e": "Kostnad per uppgift",
+  "fc1ef4e1345a2609": [
+    "Mätt i ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", inte i",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "0cece270b896afd3": ["Kontrollerad ", ["when"], ", senaste uppdateringen misslyckades"],
+  "a2887f5eb60e3a71": ["Kontrollerad ", ["when"]],
+  "20177c4ea8ee00ae": "Benchmark",
+  "efcf4f27bbf8aef1": "Kodagent",
+  "49d4969bd88ca8ee": "Intelligens",
+  "45ae46f029a2dc73": ["Inga poäng för modellerna från ", ["provider"]],
+  "b103c52201ce7869": "Läser in poäng",
+  "b35763a5aa0c107f": "Modellpoäng",
+  "f027a4cf8ebd10f4": [
+    "Lägg till en ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "-API-nyckel i ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Inställningar"
+    },
+    " för att läsa in ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    "."
+  ],
+  "ee71fc24341cd6e2": "Det gick inte att läsa in poängen. De hämtas igen nästa gång du öppnar, efter 15 minuter.",
+  "445cfb4c2c0da4be": "Inga poäng att visa än.",
+  "1da9e7749701d642": [
+    "Data:",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "e4d9f506302c5374": "Egen harness",
+  "24315307689666b3": "Lånad harness",
+  "1963cef0f5f48c54": "Bästa poäng för kostnaden",
+  "829fdbff3c5716f1": "Modellpoäng",
+  "9a4318aade898a24": "Visa modellpoäng i modellväljaren",
+  "a99f13a75ef15e09": "Artificial Analysis API key",
+  "f7991c38ef6189f9": "Visar benchmarkpoäng från Artificial Analysis bredvid modellerna i modellväljaren.",
+  "615980169fd9693a": "Coding Agent Index behöver ingen nyckel. En nyckel lägger till Intelligence Index, som täcker fler modeller.",
+  "c29443cf02d905d6": "Skaffa en nyckel",
+  "0d1ec1e9a3b9d54f": "benchmark Artificial Analysis Coding Agent Index Intelligence Index rankning kostnad",
+  "b8b237752d538c3d": "modellpoäng benchmark Intelligence Index token hemlighet",
   "ce0cbeabf2f6e711": "Inget undanlagt än.",
   "5a5592b3c14b2ce4": [
     "Tryck på ",
