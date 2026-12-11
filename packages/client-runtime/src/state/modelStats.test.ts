@@ -31,7 +31,7 @@ const snapshot = (score: number): ModelStatsSnapshot => ({
   intelligence: { status: "missingKey", rows: [] },
 });
 
-it.effect("asks again only once the cached snapshot is six hours old", () =>
+it.effect("asks again once the cached snapshot is stale or the source key changes", () =>
   Effect.gen(function* () {
     let now = 0;
     using _now = vi.spyOn(Date, "now").mockImplementation(() => now);
@@ -62,7 +62,11 @@ it.effect("asks again only once the cached snapshot is six hours old", () =>
     const runtime = Atom.runtime(
       Layer.succeed(EnvironmentRegistry.EnvironmentRegistry, environments),
     );
-    const atom = createModelStatsQueryAtomFamily(runtime)({
+    const sourceKey = Atom.make("");
+    const atom = createModelStatsQueryAtomFamily(
+      runtime,
+      () => sourceKey,
+    )({
       environmentId: TARGET.environmentId,
       input: {},
     });
@@ -86,5 +90,8 @@ it.effect("asks again only once the cached snapshot is six hours old", () =>
     now = MODEL_STATS_STALE_TIME_MS;
     expect(yield* remount).toBe(2);
     expect(requests).toBe(2);
+
+    registry.set(sourceKey, "set");
+    expect(yield* remount).toBe(3);
   }),
 );

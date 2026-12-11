@@ -29,13 +29,14 @@ const panel = () => (
 const count = (container: HTMLElement, selector: string) =>
   container.querySelectorAll(selector).length;
 
-it("plots one point per priced harness and model with the frontier", async () => {
+it("plots one point per model the user can run with the frontier", async () => {
   setup("codingAgent");
   await using screen = await render(panel());
   await expect.element(screen.getByText("Checked 3h ago")).toBeVisible();
-  expect(count(screen.container, "[data-model-stats-point]")).toBe(11);
+  // Cursor's Opus 5.5 borrows Claude Code's row, so the model is plotted once.
+  expect(count(screen.container, "[data-model-stats-point]")).toBe(4);
   expect(count(screen.container, "[data-model-stats-frontier]")).toBe(1);
-  expect(count(screen.container, "[data-model-stats-point]:not([data-faded])")).toBe(11);
+  expect(count(screen.container, "[data-model-stats-point]:not([data-faded])")).toBe(4);
   await expect
     .element(screen.getByRole("link", { name: "Artificial Analysis" }))
     .toHaveAttribute("href", "https://artificialanalysis.ai/agents/coding-agents");
@@ -52,9 +53,9 @@ it("highlights a provider's efforts and fades the rest", async () => {
       (label) => label.textContent,
     );
   await vi.waitFor(() => expect(labels()).toEqual(expect.arrayContaining(["low", "medium"])));
-  // Codex's two models each show five efforts; the other nine models fade.
+  // Codex's two models each show five efforts; Claude's two models fade.
   expect(count(screen.container, "[data-model-stats-point]:not([data-faded])")).toBe(10);
-  expect(count(screen.container, "[data-model-stats-point][data-faded]")).toBe(9);
+  expect(count(screen.container, "[data-model-stats-point][data-faded]")).toBe(2);
   await userEvent.click(codex);
   await expect.element(codex).toHaveAttribute("aria-pressed", "false");
 });

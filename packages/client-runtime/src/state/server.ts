@@ -1735,7 +1735,11 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:home-widgets:live",
       tag: WS_METHODS.homeWidgetsSubscribe,
     }),
-    modelStats: createModelStatsQueryAtomFamily(runtime),
+    modelStats: createModelStatsQueryAtomFamily(runtime, (environmentId) =>
+      Atom.make((get) =>
+        JSON.stringify(get(settingsValueAtom(environmentId))?.artificialAnalysisApiKey),
+      ),
+    ),
     // A cold transcript scan is measured in seconds, so persist settled daily summaries
     // locally and keep results warm across window switches and revisits. Automatic reads
     // allow the server to reuse a recent superset scan; explicit Refresh forces a fresh scan.
