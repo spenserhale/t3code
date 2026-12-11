@@ -148,6 +148,7 @@
     "./usageFormat": "./src/usageFormat.ts",
     "./usageLimits": "./src/usageLimits.ts",
     "./desktopAppControl": "./src/desktopAppControl.ts",
+    "./modelStats": "./src/modelStats.ts",
     "./thirdPartyLicenses": "./src/thirdPartyLicenses.ts",
     "./commandOutput": "./src/commandOutput.ts",
     "./claudeCompaction": "./src/claudeCompaction.ts",
