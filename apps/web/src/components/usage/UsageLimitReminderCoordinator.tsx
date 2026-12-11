@@ -1,7 +1,13 @@
 // @effect-diagnostics globalDate:off globalTimers:off -- A background service on the wall clock, outside any Effect runtime.
 import type { AnyRouter } from "@tanstack/react-router";
-import { carryOverLimitGroups, formerHubAccountKeys } from "@t3tools/shared/usageLimitGroups";
+import {
+  carryOverLimitGroups,
+  formerHubAccountKeys,
+  limitGroupOf,
+  limitSubscriptionId,
+} from "@t3tools/shared/usageLimitGroups";
 import { collectLimitAccounts, type LimitAccount } from "@t3tools/shared/usageLimits";
+import { formatDuration } from "@t3tools/shared/usageLimitsCopy";
 import {
   REMINDER_TITLE,
   markReminded,
@@ -12,13 +18,14 @@ import {
   reminderItems,
   reminderNotificationTag,
   windowsToUseToday,
-  type UseItItem,
 } from "@t3tools/shared/usageLimitReminders";
 import type { AtomRegistry } from "effect/reactivity";
+import { msg } from "gt-react";
 import { TimerResetIcon } from "lucide-react";
 
 import { getClientSettings } from "../../hooks/useSettings";
 import { subscribeLocalStorageKey } from "../../hooks/useLocalStorage";
+import { m } from "../../i18n/messages";
 import { environmentPresentations } from "../../state/presentation";
 import { hasDesktopNotifications } from "../../threadNotifications";
 import { providerClients } from "../settings/providerDriverMeta";
@@ -48,6 +55,7 @@ import {
 } from "./usageLimitReminderPreferences";
 import { publishUseToday } from "./useTodayStore";
 import { readUsagePagePreferences, saveUsagePagePreferences } from "./usagePagePreferences";
+import { reportedResetTicketExpiries, resetTicketExpiresSoon } from "./usageResetTickets";
 
 const EVALUATE_EVERY_MS = 60_000;
 
@@ -71,8 +79,18 @@ export function startUsageLimitReminders(
   let accounts: readonly LimitAccount[] = [];
   let hubKeys = formerHubAccountKeys(new Map());
 
-  // Returns false when no channel is open right now, so the windows are offered again later.
-  const present = (items: readonly UseItItem[], now: number): boolean => {
+  // Returns false when no channel is open, so the reminder stays eligible for another look.
+  const present = ({
+    title,
+    body,
+    tag,
+    type,
+  }: {
+    readonly title: string;
+    readonly body: string;
+    readonly tag: string;
+    readonly type: "info" | "warning";
+  }): boolean => {
     const { notificationMode, inAppNotificationsEnabled } = getClientSettings();
     const channel = reminderChannel({
       focused: document.visibilityState === "visible" && document.hasFocus(),
@@ -81,11 +99,10 @@ export function startUsageLimitReminders(
       systemPermitted: typeof Notification !== "undefined" && Notification.permission === "granted",
     });
     if (channel === null) return false;
-    const body = reminderBody(items, now, nameOf);
     if (channel === "toast") {
       const toastId = toastManager.add({
-        type: "info",
-        title: REMINDER_TITLE,
+        type,
+        title,
         description: (
           <>
             {body.split("\n").map((line) => (
@@ -97,10 +114,14 @@ export function startUsageLimitReminders(
         ),
         data: {
           hideCopyButton: true,
-          leadingIcon: <TimerResetIcon aria-hidden className="size-4 text-info-foreground" />,
+          ...(type === "info"
+            ? {
+                leadingIcon: <TimerResetIcon aria-hidden className="size-4 text-info-foreground" />,
+              }
+            : {}),
         },
         actionProps: {
-          children: "Open limits",
+          children: m(msg("Open limits")),
           onClick: () => {
             toastManager.close(toastId);
             openLimits(router);
@@ -110,10 +131,9 @@ export function startUsageLimitReminders(
       return true;
     }
     try {
-      // Named by its windows: another set stands beside this notice, the same one replaces it.
-      const notification = new Notification(REMINDER_TITLE, {
+      const notification = new Notification(title, {
         body,
-        tag: reminderNotificationTag(items),
+        tag,
         silent: true,
       });
       notification.addEventListener("click", () => {
@@ -188,9 +208,10 @@ export function startUsageLimitReminders(
       publishUseToday([], now);
       return;
     }
+    const groups = readUsageLimitGroups();
     const items = windowsToUseToday({
       accounts,
-      groups: readUsageLimitGroups(),
+      groups,
       settings,
       history,
       dailyTokens: readDailyTokens(now),
@@ -201,8 +222,54 @@ export function startUsageLimitReminders(
     let state = pruneReminderState(stored, now);
     // Whatever falls due on this look is one notice, and each batch is recorded as said.
     const batches = planReminders(items, state, settings.mode, now);
-    if (batches.length > 0 && present(reminderItems(batches), now)) {
-      for (const batch of batches) state = markReminded(state, batch);
+    if (batches.length > 0) {
+      const due = reminderItems(batches);
+      if (
+        present({
+          title: REMINDER_TITLE,
+          body: reminderBody(due, now, nameOf),
+          tag: reminderNotificationTag(due),
+          type: "info",
+        })
+      ) {
+        for (const batch of batches) state = markReminded(state, batch);
+      }
+    }
+    if (settings.mode !== "inApp") {
+      const ticketExpiries = accounts.flatMap((account) =>
+        reportedResetTicketExpiries(account.limits.resetCredits).flatMap((expiry) => {
+          const tag = `reset-ticket:${limitSubscriptionId(account)}:${expiry}`;
+          return state.sent[tag] === undefined && resetTicketExpiresSoon(expiry, now)
+            ? [{ account, expiry, tag }]
+            : [];
+        }),
+      );
+      if (
+        ticketExpiries.length > 0 &&
+        present({
+          title: m(msg("Reset tickets expiring soon")),
+          body: ticketExpiries
+            .sort((left, right) => left.expiry - right.expiry)
+            .map(({ account, expiry }) => {
+              const group = limitGroupOf(account, groups.assignments);
+              const name = nameOf(account);
+              const label = group.kind === "named" ? `${name} (${group.name})` : name;
+              const duration = formatDuration(expiry - now, m);
+              return m(msg`${{ account: label }} has a reset ticket expiring in ${{ duration }}.`);
+            })
+            .join("\n"),
+          tag: reminderNotificationTag(ticketExpiries),
+          type: "warning",
+        })
+      ) {
+        state = {
+          ...state,
+          sent: {
+            ...state.sent,
+            ...Object.fromEntries(ticketExpiries.map(({ tag, expiry }) => [tag, expiry])),
+          },
+        };
+      }
     }
     if (state !== stored) writeReminderState(state);
   };

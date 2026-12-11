@@ -5830,6 +5830,33 @@
   "f9caec72d5132aad": "Use",
   "ba8e8fdf3b1af88d": [["label"], ": ", ["description"], " This cannot be undone."],
   "749971a0806cfceb": "No reset credits banked",
+  "8366fb0c20e5fe06": "Open limits",
+  "57190095b7f6234c": "Reset tickets expiring soon",
+  "59b666abfd4d6781": [["account"], " has a reset ticket expiring in ", ["duration"], "."],
+  "abab108c2eed17a3": "Reset time unreported",
+  "e3f42c62d58a1936": [["expected"], "% expected left by now"],
+  "0f3c501052e1f16f": ["May run out ", ["early"], " before reset"],
+  "339c9ca691e2c93a": [["early"], " early"],
+  "191928e84e6ce64e": "Account group",
+  "99dc2bc33b72657d": "Accounts",
+  "fd450ce230695833": "Reset since checked",
+  "7020bf4d4cda6d19": "Expected left now",
+  "392917650b8f205d": "– not started / unavailable",
+  "71929f08ffdb276a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " reset ticket banked"],
+        "other": [["count"], " reset tickets banked"]
+      }
+    ]
+  ],
+  "d30d040e74a98dbf": "At least one reset ticket expires within 7 days.",
+  "81dce80530d7710c": "Expiry unreported",
+  "73d0c8fb656a206d": ["Last reported expiry was ", ["date"]],
+  "2ac6353abb3c1821": ["Next expires ", ["date"]],
+  "e84a3b805fa9f408": "A reported expiry has passed. Refresh Limits for the current balance.",
   "aabca63ff16b7016": [["count"], " banked · expires in ", ["expires"]],
   "3ad4d91af683023d": [["count"], " banked"],
   "b0c838db2850912e": [
