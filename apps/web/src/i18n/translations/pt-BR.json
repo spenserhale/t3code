@@ -17282,6 +17282,7 @@
   "35f668eedafbbc50": "Fora das contas de serviço desta máquina",
   "e5fa56df1c88b3c3": "Os agentes que se cadastram em novas contas salvam aqui a senha gerada antes de enviar o formulário. Uma conta de serviço precisa de acesso de gravação a este cofre; as permissões dela não podem ser alteradas depois que ela é criada.",
   "482164997e86d6c3": "Este gerenciador de senhas não está escolhido para logins acima, então os agentes não podem criar logins.",
+  "2f26afd6427fe078": "Este cofre ficou fora dos cofres que este gerenciador de senhas pode ler, então os agentes não podem salvar novos logins nele. Altere isso em Configurações > Segredos.",
   "561d8860f6aca72f": "Redefinir onde os novos logins são salvos para o padrão",
   "e44a69ace955ec8b": "Gerenciador de senhas para novos logins",
   "02e8fe8a2a1a20e4": "Cofre para novos logins",
@@ -18870,6 +18871,46 @@
   "c3d6c8494c7d4b8f": "O atalho da conta, o endereço de login sem https:// ou o ID que op account list mostra.",
   "df2d1feea6bdcc51": "Token de conta de serviço",
   "6a5ee237e8531173": "Para servidores em que ninguém desbloqueia o 1Password. Dê à conta de serviço apenas os cofres de que ela precisa.",
+  "a83719b6d89b3031": "Todos os cofres",
+  "3b4f901e1f2b80e4": "Nenhum cofre",
+  "2b81ecb331ba1815": [["name"], " e mais ", ["count"]],
+  "29cd163682c56be1": ["Este projeto: ", ["vaults"]],
+  "2063af262568e49d": ["Herdado de ", ["environment"], ": ", ["vaults"]],
+  "f7d8d80ec5d82940": [
+    "Escolha quais cofres ",
+    ["provider"],
+    " lê para ",
+    ["project"],
+    ". Variáveis de provedor e solicitações repassadas para outro dispositivo usam os cofres do ambiente delas."
+  ],
+  "42c26c52c5d64991": [
+    "Escolha quais cofres ",
+    ["provider"],
+    " lê em ",
+    ["environment"],
+    ". Recomendado: permita apenas os cofres de que os agentes precisam, como um cofre reservado para eles."
+  ],
+  "c989eb86033173da": "Cofres a ler",
+  "f54300d0a7c333f6": ["Igual a ", ["environment"]],
+  "35066c5bc96d0a7d": "Somente estes cofres",
+  "da0c049bd45ee9c5": [
+    "Cofres de ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "68e058a73d5b42a8": [
+    "Listando cofres. O 1Password em ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " pode pedir para ser desbloqueado."
+  ],
+  "a3bc1ed87d5875d8": "Esta conta não tem cofres para listar.",
+  "c54c401a3aef169a": "não encontrado",
+  "dbefc831ba6cbe84": "Sem nenhum escolhido, este provedor não lê nenhum cofre aqui.",
   "455cb08bf8dff9c6": "Valor",
   "d80eb0fbe8db13df": ["Origem de ", ["label"]],
   "d9f3b43b0caae8f3": "Não foi possível acessar o servidor",
@@ -18885,6 +18926,7 @@
   "f4c41486b4a774b1": "Nenhum provedor de segredos configurado.",
   "64f4418aeb64d5dc": "Adicione uma conta do 1Password e escolha-a como origem de uma variável de provedor.",
   "89f807b5e63060fe": "Alternar visibilidade da conta",
+  "2a0cbe50e6123f7b": ["Cofres próprios para: ", ["projects"]],
   "c65abbd37077ac5b": ["Provedor sem suporte (", ["kind"], ")"],
   "4894cdf29cd39a41": [
     "Atualize o T3 Code em ",
@@ -18896,6 +18938,7 @@
   ],
   "13d4f258e93f1dc1": "Conecte um ambiente para gerenciar os provedores de segredos de onde as variáveis de provedor dele leem.",
   "88466f5a03be2419": "Configuração do ambiente inteiro. Selecione um ambiente para alterá-la.",
+  "9e0b74c0d81b9bba": "Cofres",
   "086f5a6d6476d383": [
     "Remover ",
     {

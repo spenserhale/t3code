@@ -41,6 +41,8 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [CENTRAL_WS_METHODS.write]: AuthSettingsWriteScope,
   [CENTRAL_WS_METHODS.syncNow]: AuthSettingsWriteScope,
   [CENTRAL_WS_METHODS.configure]: AuthSettingsWriteScope,
+  // Listing vaults opens the password manager on the server, as choosing a provider's vaults does.
+  [WS_METHODS.serverListSecretProviderVaults]: AuthProvidersManageScope,
   [WS_METHODS.serverRefreshProviders]: AuthOrchestrationReadScope,
   [WS_METHODS.pullRequestsRunAction]: AuthSourceControlWriteScope,
   [WS_METHODS.pullRequestsUpdate]: AuthSourceControlWriteScope,

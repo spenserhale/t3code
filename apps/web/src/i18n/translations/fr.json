@@ -17331,6 +17331,7 @@
   "35f668eedafbbc50": "Hors des comptes de service de cette machine",
   "e5fa56df1c88b3c3": "Les agents qui s’inscrivent à de nouveaux comptes enregistrent ici le mot de passe généré avant d’envoyer le formulaire. Un compte de service a besoin d’un accès en écriture à ce coffre ; ses autorisations ne peuvent plus être modifiées après sa création.",
   "482164997e86d6c3": "Ce gestionnaire de mots de passe n’est pas choisi pour les identifiants ci-dessus, les agents ne peuvent donc pas créer d’identifiants.",
+  "2f26afd6427fe078": "Ce coffre ne fait pas partie des coffres que ce gestionnaire de mots de passe peut lire, donc les agents ne peuvent pas y enregistrer de nouveaux identifiants. Modifiez-le dans Paramètres > Secrets.",
   "561d8860f6aca72f": "Réinitialiser l’emplacement des nouveaux identifiants à la valeur par défaut",
   "e44a69ace955ec8b": "Gestionnaire de mots de passe pour les nouveaux identifiants",
   "02e8fe8a2a1a20e4": "Coffre pour les nouveaux identifiants",
@@ -18940,6 +18941,46 @@
   "c3d6c8494c7d4b8f": "Le raccourci du compte, l’adresse de connexion sans https://, ou l’ID affiché par op account list.",
   "df2d1feea6bdcc51": "Jeton de compte de service",
   "6a5ee237e8531173": "Pour les serveurs où personne ne déverrouille 1Password. N’accordez au compte de service que les coffres dont il a besoin.",
+  "a83719b6d89b3031": "Tous les coffres",
+  "3b4f901e1f2b80e4": "Aucun coffre",
+  "2b81ecb331ba1815": [["name"], " et ", ["count"], " autres"],
+  "29cd163682c56be1": ["Ce projet : ", ["vaults"]],
+  "2063af262568e49d": ["Hérité de ", ["environment"], " : ", ["vaults"]],
+  "f7d8d80ec5d82940": [
+    "Choisissez les coffres que ",
+    ["provider"],
+    " lit pour ",
+    ["project"],
+    ". Les variables de fournisseur et les demandes relayées vers un autre appareil utilisent les coffres de leur environnement."
+  ],
+  "42c26c52c5d64991": [
+    "Choisissez les coffres que ",
+    ["provider"],
+    " lit sur ",
+    ["environment"],
+    ". Recommandé : n’autorisez que les coffres dont les agents ont besoin, par exemple un coffre réservé à leur usage."
+  ],
+  "c989eb86033173da": "Coffres à lire",
+  "f54300d0a7c333f6": ["Identique à ", ["environment"]],
+  "35066c5bc96d0a7d": "Uniquement ces coffres",
+  "da0c049bd45ee9c5": [
+    "Coffres de ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "68e058a73d5b42a8": [
+    "Liste des coffres en cours. 1Password sur ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " peut demander un déverrouillage."
+  ],
+  "a3bc1ed87d5875d8": "Ce compte n’a aucun coffre à lister.",
+  "c54c401a3aef169a": "introuvable",
+  "dbefc831ba6cbe84": "Si aucun n’est choisi, ce fournisseur ne lit aucun coffre ici.",
   "455cb08bf8dff9c6": "Valeur",
   "d80eb0fbe8db13df": ["Source de ", ["label"]],
   "d9f3b43b0caae8f3": "Impossible de joindre le serveur",
@@ -18955,6 +18996,7 @@
   "f4c41486b4a774b1": "Aucun fournisseur de secrets configuré.",
   "64f4418aeb64d5dc": "Ajoutez un compte 1Password, puis choisissez-le comme source d’une variable de fournisseur.",
   "89f807b5e63060fe": "Afficher ou masquer le compte",
+  "2a0cbe50e6123f7b": ["Coffres propres pour : ", ["projects"]],
   "c65abbd37077ac5b": ["Fournisseur non pris en charge (", ["kind"], ")"],
   "4894cdf29cd39a41": [
     "Mettez à jour T3 Code sur ",
@@ -18966,6 +19008,7 @@
   ],
   "13d4f258e93f1dc1": "Connectez un environnement pour gérer les fournisseurs de secrets lus par ses variables de fournisseur.",
   "88466f5a03be2419": "Paramètre propre à l’environnement. Sélectionnez un environnement pour le modifier.",
+  "9e0b74c0d81b9bba": "Coffres",
   "086f5a6d6476d383": [
     "Supprimer ",
     {

@@ -17155,6 +17155,7 @@
   "35f668eedafbbc50": "Utanför den här datorns tjänstekonton",
   "e5fa56df1c88b3c3": "Agenter som registrerar nya konton sparar det genererade lösenordet här innan de skickar formuläret. Ett tjänstekonto behöver skrivbehörighet till det här valvet; dess behörigheter kan inte ändras när det har skapats.",
   "482164997e86d6c3": "Den här lösenordshanteraren är inte vald för inloggningar ovan, så agenter kan inte skapa inloggningar.",
+  "2f26afd6427fe078": "Det här valvet ingår inte i de valv som lösenordshanteraren får läsa, så agenter kan inte spara nya inloggningar i det. Ändra det under Inställningar > Hemligheter.",
   "561d8860f6aca72f": "Återställ var nya inloggningar sparas till standard",
   "e44a69ace955ec8b": "Lösenordshanterare för nya inloggningar",
   "02e8fe8a2a1a20e4": "Valv för nya inloggningar",
@@ -18735,6 +18736,46 @@
   "c3d6c8494c7d4b8f": "Kontots kortnamn, inloggningsadressen utan https:// eller id:t som op account list visar.",
   "df2d1feea6bdcc51": "Tjänstekontotoken",
   "6a5ee237e8531173": "För servrar där ingen låser upp 1Password. Ge tjänstekontot bara de valv det behöver.",
+  "a83719b6d89b3031": "Alla valv",
+  "3b4f901e1f2b80e4": "Inga valv",
+  "2b81ecb331ba1815": [["name"], " och ", ["count"], " till"],
+  "29cd163682c56be1": ["Det här projektet: ", ["vaults"]],
+  "2063af262568e49d": ["Ärvt från ", ["environment"], ": ", ["vaults"]],
+  "f7d8d80ec5d82940": [
+    "Välj vilka valv ",
+    ["provider"],
+    " läser för ",
+    ["project"],
+    ". Leverantörsvariabler och förfrågningar som vidarebefordras till en annan enhet använder sin miljös valv."
+  ],
+  "42c26c52c5d64991": [
+    "Välj vilka valv ",
+    ["provider"],
+    " läser på ",
+    ["environment"],
+    ". Rekommenderat: tillåt bara de valv som agenterna behöver, till exempel ett valv avsatt för dem."
+  ],
+  "c989eb86033173da": "Valv att läsa",
+  "f54300d0a7c333f6": ["Samma som ", ["environment"]],
+  "35066c5bc96d0a7d": "Bara de här valven",
+  "da0c049bd45ee9c5": [
+    "Valv för ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "68e058a73d5b42a8": [
+    "Listar valv. 1Password på ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " kan be om att låsas upp."
+  ],
+  "a3bc1ed87d5875d8": "Kontot har inga valv att lista.",
+  "c54c401a3aef169a": "hittades inte",
+  "dbefc831ba6cbe84": "Utan något valt läser leverantören inget valv här.",
   "455cb08bf8dff9c6": "Värde",
   "d80eb0fbe8db13df": ["Källa för ", ["label"]],
   "d9f3b43b0caae8f3": "Kunde inte nå servern",
@@ -18750,6 +18791,7 @@
   "f4c41486b4a774b1": "Inga hemlighetsleverantörer konfigurerade.",
   "64f4418aeb64d5dc": "Lägg till ett 1Password-konto och välj det sedan som källa för en leverantörsvariabel.",
   "89f807b5e63060fe": "Växla kontots synlighet",
+  "2a0cbe50e6123f7b": ["Egna valv för: ", ["projects"]],
   "c65abbd37077ac5b": ["Leverantör som inte stöds (", ["kind"], ")"],
   "4894cdf29cd39a41": [
     "Uppdatera T3 Code på ",
@@ -18761,6 +18803,7 @@
   ],
   "13d4f258e93f1dc1": "Anslut en miljö för att hantera de hemlighetsleverantörer som dess leverantörsvariabler läser från.",
   "88466f5a03be2419": "Inställning för hela miljön. Välj en miljö för att ändra den.",
+  "9e0b74c0d81b9bba": "Valv",
   "086f5a6d6476d383": [
     "Ta bort ",
     {
