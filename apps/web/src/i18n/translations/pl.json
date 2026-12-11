@@ -19143,6 +19143,14 @@
       "c": "Więcej informacji"
     }
   ],
+  "6fbedaa5a2669a24": "Use an absolute path, or one starting with \"~/\".",
+  "77fdeadad83d6605": "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder.",
+  "f9a8b3f1eb35041c": [
+    "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder. Now: ",
+    ["folder"]
+  ],
+  "f8304cc5b589b7ba": "Reset new projects folder to default",
+  "3b7c187bf423cdc5": "New projects folder",
   "b98758fde5f1896b": "Alerty systemowe, gdy wątek się zakończy, zakończy się niepowodzeniem albo wymaga danych lub zatwierdzenia. Dotyczy tego urządzenia, gdy T3 Code jest otwarty.",
   "8f3543ce0f2efc8f": "Powiadomienia wymagają obsługiwanej przeglądarki przez HTTPS lub aplikacji pulpitowej. Sam dźwięk nadal jest dostępny.",
   "ef17f1556922239b": "Powiadomienia są niedostępne w tej przeglądarce. Sam dźwięk nadal jest dostępny.",
@@ -22595,6 +22603,8 @@
   "00c6864b8b2efc98": "Nowe projekty zaczynają się w",
   "c7b97f0636ba5228": "katalog bazowy folder przeglądarka ścieżka katalog domowy",
   "3328b44c964ef58d": "ghq klon cel host właściciel repozytorium root układ",
+  "eb5392116105d342": "New projects go in",
+  "cf8b3be39d5e7730": "new project folder directory path location clone projects home",
   "346ee1f3b271675a": "pytaj przed wątkiem przypięta sekcja",
   "0c4d2d7a98d21e38": "pytaj przed wątkiem drugie kliknięcie akcja w wierszu",
   "897996e9c77ad677": "pytaj przed wątkiem historia czatu",

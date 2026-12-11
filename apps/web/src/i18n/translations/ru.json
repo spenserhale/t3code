@@ -18942,6 +18942,14 @@
       "c": "Подробнее"
     }
   ],
+  "6fbedaa5a2669a24": "Use an absolute path, or one starting with \"~/\".",
+  "77fdeadad83d6605": "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder.",
+  "f9a8b3f1eb35041c": [
+    "Where a new project is created, and where a link clones one. Use an absolute path, or start with \"~/\". Leave empty for the default folder. Now: ",
+    ["folder"]
+  ],
+  "f8304cc5b589b7ba": "Reset new projects folder to default",
+  "3b7c187bf423cdc5": "New projects folder",
   "b98758fde5f1896b": "Системные оповещения, когда тред завершается, сталкивается с ошибкой или ждёт ввода либо подтверждения. Действует на этом устройстве, пока T3 Code открыт.",
   "8f3543ce0f2efc8f": "Для уведомлений нужен поддерживаемый браузер с HTTPS или десктопное приложение. Режим «Только звук» по-прежнему доступен.",
   "ef17f1556922239b": "Уведомления недоступны в этом браузере. Режим «Только звук» по-прежнему доступен.",
@@ -22418,6 +22426,8 @@
   "00c6864b8b2efc98": "Начальная папка для «Добавить проект»",
   "c7b97f0636ba5228": "базовый каталог папка браузер путь домашний",
   "3328b44c964ef58d": "ghq клон назначение хост владелец репозиторий корень структура",
+  "eb5392116105d342": "New projects go in",
+  "cf8b3be39d5e7730": "new project folder directory path location clone projects home",
   "346ee1f3b271675a": "спрашивать перед тред закреплённые раздел",
   "0c4d2d7a98d21e38": "спрашивать перед тред повторное нажатие кнопка в строке",
   "897996e9c77ad677": "спрашивать перед тред история чата",
