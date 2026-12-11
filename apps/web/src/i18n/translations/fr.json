@@ -9781,6 +9781,79 @@
     ]
   ],
   "2835d616ab00b6b4": "Supprimer le prompt mis de côté",
+  "25dc27bb36a5a8de": ["Mesuré dans ", ["agent"]],
+  "880c93c8f3643781": "Coding Agent Index",
+  "e88eccea9bc59acc": "Intelligence Index",
+  "1301716280fdd21b": [["index"], " par rapport au coût par tâche"],
+  "ec28c82e750bcdc8": "Coût par tâche (USD, échelle logarithmique)",
+  "bc499918cca1335c": [["label"], " : ", ["index"], " ", ["score"], ", ", ["cost"], " par tâche"],
+  "512bd7589d201b9e": "Coût par tâche",
+  "fc1ef4e1345a2609": [
+    "Mesuré dans ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", pas dans",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "0cece270b896afd3": ["Vérifié ", ["when"], ", la dernière actualisation a échoué"],
+  "a2887f5eb60e3a71": ["Vérifié ", ["when"]],
+  "20177c4ea8ee00ae": "Benchmark",
+  "efcf4f27bbf8aef1": "Agent de code",
+  "49d4969bd88ca8ee": "Intelligence",
+  "45ae46f029a2dc73": ["Aucun score pour les modèles de ", ["provider"]],
+  "b103c52201ce7869": "Chargement des scores",
+  "b35763a5aa0c107f": "Scores des modèles",
+  "f027a4cf8ebd10f4": [
+    "Ajoutez une clé API ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " dans ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Paramètres"
+    },
+    " pour charger ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    "."
+  ],
+  "ee71fc24341cd6e2": "Impossible de charger les scores. Ils sont récupérés de nouveau à la prochaine ouverture, après 15 minutes.",
+  "445cfb4c2c0da4be": "Aucun score à afficher pour le moment.",
+  "1da9e7749701d642": [
+    "Données :",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "e4d9f506302c5374": "Harness propre",
+  "24315307689666b3": "Harness emprunté",
+  "13c5bd18113ecc21": "Absent de vos fournisseurs",
+  "1963cef0f5f48c54": "Meilleur score pour le coût",
+  "829fdbff3c5716f1": "Scores des modèles",
+  "9a4318aade898a24": "Afficher les scores des modèles dans le sélecteur de modèle",
+  "a99f13a75ef15e09": "Artificial Analysis API key",
+  "f7991c38ef6189f9": "Affiche les scores de benchmark d’Artificial Analysis à côté des modèles dans le sélecteur de modèle.",
+  "615980169fd9693a": "Le Coding Agent Index n’a pas besoin de clé. Une clé ajoute l’Intelligence Index, qui couvre plus de modèles.",
+  "c29443cf02d905d6": "Obtenir une clé",
+  "0d1ec1e9a3b9d54f": "benchmark Artificial Analysis Coding Agent Index Intelligence Index classement coût",
+  "b8b237752d538c3d": "scores des modèles benchmark Intelligence Index jeton secret",
   "ce0cbeabf2f6e711": "Rien de mis de côté pour l’instant.",
   "5a5592b3c14b2ce4": [
     "Appuyez sur ",

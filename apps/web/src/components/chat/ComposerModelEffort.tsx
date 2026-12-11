@@ -33,6 +33,7 @@ import type { ComposerControlSize } from "./ComposerControl";
 import { ComposerPermissionsSection, type RuntimeModeOption } from "./ComposerFooterControls";
 import { composerFloatingLayerProps, focusCheckedPermission } from "./composerEventScope";
 import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
+import { ActiveModelEffortStat } from "./ModelPickerStatsProvider";
 import { DockedPickerContext } from "./ProviderModelPicker";
 import type { EffortSliderActions } from "./useComposerEffortSlider";
 import { useOpenModelShortcutsSettings } from "./useOpenModelShortcutsSettings";
@@ -206,6 +207,7 @@ function ColumnRow(props: {
   tabStop: boolean;
   isDefault?: boolean | undefined;
   disabled?: boolean;
+  stat?: ReactNode;
   onPick: () => void;
 }) {
   const gt = useGT();
@@ -237,6 +239,7 @@ function ColumnRow(props: {
           {gt({ context: "marks the default option" })`Default`}
         </span>
       ) : null}
+      {props.stat}
     </>
   );
   if (!props.description) return <button {...rowProps}>{content}</button>;
@@ -379,6 +382,7 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
           description={option.description}
           isDefault={option.isDefault}
           disabled={locked}
+          stat={<ActiveModelEffortStat effort={option.id} />}
           onPick={() => traits.changeSelect(control.descriptor, option.id)}
         />
       ))}

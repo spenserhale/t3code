@@ -370,6 +370,22 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "model-stats-in-picker",
+    title: msg("Show model scores in the model picker"),
+    to: "/settings/threads",
+    searchTerms: [
+      msg("benchmark Artificial Analysis Coding Agent Index Intelligence Index rank cost"),
+    ],
+    primaryEnvironmentOnly: true,
+  },
+  {
+    id: "artificial-analysis-api-key",
+    title: msg("Artificial Analysis API key"),
+    to: "/settings/threads",
+    searchTerms: [msg("model scores benchmark Intelligence Index token secret")],
+    primaryEnvironmentOnly: true,
+  },
+  {
     id: "default-permissions",
     title: msg("Permissions"),
     to: "/settings/threads",

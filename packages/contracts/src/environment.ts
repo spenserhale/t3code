@@ -133,6 +133,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
    */
   effortSlider: Schema.optionalKey(Schema.Boolean),
   providerEffortSliders: Schema.optionalKey(Schema.Boolean),
+  /** Serves `server.getModelStats`; clients never call it where this is absent. */
+  modelStats: Schema.optionalKey(Schema.Boolean),
   threadRestartContinuation: Schema.optionalKey(Schema.Boolean),
   projectSettingsOverrides: Schema.optionalKey(Schema.Boolean),
   /** Hide the switch when absent; older servers silently drop per-project provider patches. */

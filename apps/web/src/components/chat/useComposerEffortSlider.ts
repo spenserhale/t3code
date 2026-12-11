@@ -94,6 +94,7 @@ export function useComposerEffortSlider(
             modelLabel: step.modelLabel,
             effortLabel: step.effortLabel,
             unusableReason: step.unusableReason,
+            step,
           })),
           activeIndex,
           valueText: active

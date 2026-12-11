@@ -95,6 +95,7 @@ import {
 import { mFallback, msg, select, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 import { bumpMcpGatewayRevision, mcpGatewayRevision } from "./mcpGatewayRevision.ts";
+import { createModelStatsQueryAtomFamily } from "./modelStats.ts";
 
 export type { ServerConfigProjection } from "./serverConfigProjection.ts";
 
@@ -2186,6 +2187,7 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:scheduled-tasks:live",
       tag: WS_METHODS.scheduledTasksSubscribe,
     }),
+    modelStats: createModelStatsQueryAtomFamily(runtime),
     // A cold transcript scan is measured in seconds, so persist settled daily summaries
     // locally and keep results warm across window switches and revisits. Automatic reads
     // allow the server to reuse a recent superset scan; explicit Refresh forces a fresh scan.
