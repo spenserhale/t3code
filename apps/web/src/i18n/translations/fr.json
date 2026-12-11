@@ -23397,32 +23397,26 @@
       }
     ]
   ],
-  "b2e726ef35875612": [
-    [
-      "amount"
-    ],
-    " restants"
-  ],
-  "d2c9cad2ab000d6f": [
-    [
-      "amount"
-    ],
-    " réservé"
-  ],
-  "4abd3c5cc3e9ed12": [
-    [
-      "amount"
-    ],
-    " ce mois-ci"
-  ],
+  "b2e726ef35875612": [["amount"], " restants"],
+  "d2c9cad2ab000d6f": [["amount"], " réservé"],
+  "4abd3c5cc3e9ed12": [["amount"], " ce mois-ci"],
   "e321d312eb7386a8": "Appliquer",
   "01643a409291a20b": "Aucun environnement correspondant",
-  "2c51853629296acf": [
-    "Ce modèle est indisponible sur ",
-    [
-      "environment"
-    ],
-    "."
-  ],
-  "3ebc2f4ed9937d77": "Collez l’adresse de connexion ou saisissez le raccourci du compte ou l’ID affiché par op account list."
+  "2c51853629296acf": ["Ce modèle est indisponible sur ", ["environment"], "."],
+  "3ebc2f4ed9937d77": "Collez l’adresse de connexion ou saisissez le raccourci du compte ou l’ID affiché par op account list.",
+  "593eeec2c18fb1ba": [["ready"], "/", ["total"], " disponibles"],
+  "e3dfb215efc911a6": ["Aucune copie disponible pour ", ["project"]],
+  "259a7bcf24cf24f2": "Réservée par un brouillon",
+  "97ed2cc610abfa55": "Terminez ou archivez les fils terminés, puis réessayez. Si vous partagez une copie occupée, les deux fils pourront modifier les mêmes fichiers.",
+  "aeb07e8097b743c2": "Aucune copie du groupe connectée. Vérifiez les paramètres du projet.",
+  "8793c7b287a7e5a6": "Partager la copie",
+  "89f18385c6a3aae4": "Disponibilité inconnue. Connectez-vous à un serveur prenant en charge les groupes de copies.",
+  "fb5813f8f46acdca": "Avant l’envoi, reconnectez-vous à un serveur prenant en charge les groupes de copies.",
+  "84ab024ce49027e3": "Impossible d’enregistrer le groupe de copies",
+  "bfde7399f740b75a": "Destination des nouveaux fils",
+  "f1241da5ab8c3cbb": "La rotation utilise la prochaine copie sélectionnée sans fil ouvert ni exécution active. Les brouillons réservent une copie pendant cinq minutes. Ce réglage s’applique à cet appareil.",
+  "80cb885ac53c208e": ["Rotation · ", ["machine"]],
+  "53fc01add924421d": ["Inclure ", ["path"], " dans le groupe de copies"],
+  "bc2af5b5d23bc58c": "Copie actuelle",
+  "a1cec310e8d9e10c": "Groupe"
 }

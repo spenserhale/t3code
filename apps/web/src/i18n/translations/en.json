@@ -22992,32 +22992,26 @@
       }
     ]
   ],
-  "b2e726ef35875612": [
-    [
-      "amount"
-    ],
-    " left"
-  ],
-  "d2c9cad2ab000d6f": [
-    "held ",
-    [
-      "amount"
-    ]
-  ],
-  "4abd3c5cc3e9ed12": [
-    [
-      "amount"
-    ],
-    " this month"
-  ],
+  "b2e726ef35875612": [["amount"], " left"],
+  "d2c9cad2ab000d6f": ["held ", ["amount"]],
+  "4abd3c5cc3e9ed12": [["amount"], " this month"],
   "e321d312eb7386a8": "Apply",
   "01643a409291a20b": "No matching environments",
-  "2c51853629296acf": [
-    "This model is unavailable on ",
-    [
-      "environment"
-    ],
-    "."
-  ],
-  "3ebc2f4ed9937d77": "Paste the sign-in address or enter the account shorthand or ID from op account list."
+  "2c51853629296acf": ["This model is unavailable on ", ["environment"], "."],
+  "3ebc2f4ed9937d77": "Paste the sign-in address or enter the account shorthand or ID from op account list.",
+  "593eeec2c18fb1ba": [["ready"], "/", ["total"], " ready"],
+  "e3dfb215efc911a6": ["No available checkouts for ", ["project"]],
+  "259a7bcf24cf24f2": "Reserved by a draft",
+  "97ed2cc610abfa55": "Settle or archive finished threads, then try again. Sharing a busy checkout lets both threads change the same files.",
+  "aeb07e8097b743c2": "No pool members are connected. Check project settings.",
+  "8793c7b287a7e5a6": "Share checkout",
+  "89f18385c6a3aae4": "Cannot check checkout availability. Connect to a server with checkout pools.",
+  "fb5813f8f46acdca": "Reconnect to a server with checkout pools before sending.",
+  "84ab024ce49027e3": "Could not save checkout pool",
+  "bfde7399f740b75a": "New thread placement",
+  "f1241da5ab8c3cbb": "Round robin uses the next selected checkout with no open threads or active runs. Drafts reserve a checkout for five minutes. This setting applies on this device.",
+  "80cb885ac53c208e": ["Round robin · ", ["machine"]],
+  "53fc01add924421d": ["Include ", ["path"], " in checkout pool"],
+  "bc2af5b5d23bc58c": "Current checkout",
+  "a1cec310e8d9e10c": "Pool"
 }

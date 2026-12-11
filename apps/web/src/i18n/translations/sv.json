@@ -23129,32 +23129,26 @@
       }
     ]
   ],
-  "b2e726ef35875612": [
-    [
-      "amount"
-    ],
-    " kvar"
-  ],
-  "d2c9cad2ab000d6f": [
-    [
-      "amount"
-    ],
-    " reserverat"
-  ],
-  "4abd3c5cc3e9ed12": [
-    [
-      "amount"
-    ],
-    " denna månad"
-  ],
+  "b2e726ef35875612": [["amount"], " kvar"],
+  "d2c9cad2ab000d6f": [["amount"], " reserverat"],
+  "4abd3c5cc3e9ed12": [["amount"], " denna månad"],
   "e321d312eb7386a8": "Verkställ",
   "01643a409291a20b": "Inga matchande miljöer",
-  "2c51853629296acf": [
-    "Modellen är inte tillgänglig i ",
-    [
-      "environment"
-    ],
-    "."
-  ],
-  "3ebc2f4ed9937d77": "Klistra in inloggningsadressen eller ange kontots kortnamn eller id:t från op account list."
+  "2c51853629296acf": ["Modellen är inte tillgänglig i ", ["environment"], "."],
+  "3ebc2f4ed9937d77": "Klistra in inloggningsadressen eller ange kontots kortnamn eller id:t från op account list.",
+  "593eeec2c18fb1ba": [["ready"], "/", ["total"], " lediga"],
+  "e3dfb215efc911a6": ["Inga lediga utcheckningar för ", ["project"]],
+  "259a7bcf24cf24f2": "Reserverad av ett utkast",
+  "97ed2cc610abfa55": "Avsluta eller arkivera färdiga trådar och försök igen. Om du delar en upptagen utcheckning kan båda trådarna ändra samma filer.",
+  "aeb07e8097b743c2": "Inga utcheckningar i poolen är anslutna. Kontrollera projektinställningarna.",
+  "8793c7b287a7e5a6": "Dela utcheckning",
+  "89f18385c6a3aae4": "Det gick inte att kontrollera tillgängligheten. Anslut till en server med stöd för utcheckningspooler.",
+  "fb5813f8f46acdca": "Anslut igen till en server med stöd för utcheckningspooler innan du skickar.",
+  "84ab024ce49027e3": "Det gick inte att spara utcheckningspoolen",
+  "bfde7399f740b75a": "Placering av nya trådar",
+  "f1241da5ab8c3cbb": "Rotation använder nästa valda utcheckning utan öppna trådar eller aktiva körningar. Utkast reserverar en utcheckning i fem minuter. Inställningen gäller på den här enheten.",
+  "80cb885ac53c208e": ["Rotation · ", ["machine"]],
+  "53fc01add924421d": ["Ta med ", ["path"], " i utcheckningspoolen"],
+  "bc2af5b5d23bc58c": "Aktuell utcheckning",
+  "a1cec310e8d9e10c": "Pool"
 }

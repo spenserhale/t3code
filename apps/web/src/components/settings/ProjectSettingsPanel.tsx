@@ -23,7 +23,10 @@ import { useComposerDraftStore } from "../../composerDraftStore";
 import { releaseProjectDraftUploads } from "../../lib/composerDraftUploads";
 import { persistClientSettingsUpdate, useClientSettings } from "../../hooks/useSettings";
 import { readLocalApi } from "../../localApi";
-import { derivePhysicalProjectKey } from "@t3tools/client-runtime/state/project-grouping";
+import {
+  derivePhysicalProjectKey,
+  isRepositoryRootProject,
+} from "@t3tools/client-runtime/state/project-grouping";
 import {
   PROJECT_GROUPING_MODE_LABELS,
   withProjectGroupingOverride,
@@ -449,10 +452,109 @@ function ProjectDetail({
     if (members) members.push(member);
     else checkoutsByEnvironment.set(member.environmentId, [member]);
   }
-  // A lone checkout is removed from the Danger section, but it still needs its grouping
-  // rule here so "Keep separate" can be undone.
+  const pool = useClientSettings((settings) => settings.checkoutPools?.[group.projectKey]);
+  const eligible = allMembers.filter(
+    (member) =>
+      !member.isScratch &&
+      member.archivedAt == null &&
+      (!member.repositoryIdentity?.rootPath || isRepositoryRootProject(member)),
+  );
+  const machines = eligible.filter(
+    (member, i) =>
+      eligible.findIndex((other) => other.environmentId === member.environmentId) === i &&
+      eligible.some(
+        (other) => other.environmentId === member.environmentId && other.id !== member.id,
+      ),
+  );
+  const setPool = (
+    environmentId: EnvironmentId | null,
+    roots: readonly string[] | ((previous: readonly string[]) => readonly string[]),
+  ) => {
+    void persistClientSettingsUpdate((current) => {
+      const checkoutPools = { ...current.checkoutPools };
+      if (environmentId === null) delete checkoutPools[group.projectKey];
+      else
+        checkoutPools[group.projectKey] = {
+          environmentId,
+          roots:
+            typeof roots === "function"
+              ? roots(checkoutPools[group.projectKey]?.roots ?? [])
+              : roots,
+        };
+      return { ...current, checkoutPools };
+    }).catch(() =>
+      toastManager.add(
+        stackedThreadToast({ type: "error", title: gt`Could not save checkout pool` }),
+      ),
+    );
+  };
+  const placement =
+    machines.length || pool ? (
+      <SettingsRow
+        title={gt`New thread placement`}
+        description={gt`Round robin uses the next selected checkout with no open threads or active runs. Drafts reserve a checkout for five minutes. This setting applies on this device.`}
+        control={
+          <Select
+            value={pool?.environmentId ?? ""}
+            onValueChange={(value) => {
+              if (value === "") return setPool(null, []);
+              const machine = machines.find((row) => row.environmentId === value);
+              if (machine)
+                setPool(
+                  machine.environmentId,
+                  eligible
+                    .filter((row) => row.environmentId === value)
+                    .map((row) => row.workspaceRoot),
+                );
+            }}
+          >
+            <SelectTrigger size="sm" aria-label={gt`New thread placement`}>
+              <SelectValue>
+                {pool
+                  ? gt`Round robin · ${{ machine: environmentById.get(pool.environmentId)?.label ?? pool.environmentId }}`
+                  : gt`Current checkout`}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectPopup align="end">
+              <SelectItem value="">
+                <T>Current checkout</T>
+              </SelectItem>
+              {machines.map((machine) => (
+                <SelectItem
+                  key={machine.environmentId}
+                  value={machine.environmentId}
+                  disabled={
+                    !environmentById.get(machine.environmentId)?.serverConfig?.checkoutPools ||
+                    !editableIds.has(machine.environmentId)
+                  }
+                >
+                  {gt`Round robin · ${{ machine: machine.environmentLabel ?? machine.environmentId }}`}
+                </SelectItem>
+              ))}
+            </SelectPopup>
+          </Select>
+        }
+      />
+    ) : null;
+  // Keep the grouping control for a lone checkout so "Keep separate" can be undone.
   const checkoutControls = (member: SidebarProjectGroupMember) => (
     <div className="flex w-full min-w-0 items-center gap-2 @min-[32rem]/settings-row:w-auto">
+      {pool?.environmentId === member.environmentId && eligible.includes(member) ? (
+        <label className="flex shrink-0 items-center gap-1.5 text-xs">
+          <Switch
+            aria-label={gt`Include ${{ path: member.workspaceRoot }} in checkout pool`}
+            checked={pool.roots.includes(member.workspaceRoot)}
+            onCheckedChange={(enabled) =>
+              setPool(member.environmentId, (roots) =>
+                enabled
+                  ? [...new Set([...roots, member.workspaceRoot])]
+                  : roots.filter((path) => path !== member.workspaceRoot),
+              )
+            }
+          />
+          <T>Pool</T>
+        </label>
+      ) : null}
       <div className="min-w-0 flex-1 @min-[32rem]/settings-row:w-72 @min-[32rem]/settings-row:flex-none">
         <CheckoutGroupingSelect member={member} />
       </div>
@@ -471,6 +573,7 @@ function ProjectDetail({
   );
   const checkoutChoices = (
     <SettingsSection title={gt`Checkouts`}>
+      {placement}
       <p className="px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
         <T>
           Grouping rule decides how each checkout joins project groups in the sidebar. Changing it

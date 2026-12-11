@@ -135,6 +135,7 @@ const claudeAdapter = {
 } as ProviderAdapter.ProviderAdapterV2["Service"];
 
 interface HarnessOptions {
+  readonly checkoutRoot?: string;
   readonly closeTerminal?: TerminalManager.TerminalManager["Service"]["close"];
   readonly adapters?: ReadonlyArray<ProviderAdapter.ProviderAdapterV2["Service"]>;
   readonly managedFolders?: Layer.Layer<ManagedProjectFolders.ManagedProjectFolders>;
@@ -203,6 +204,12 @@ function makeHarness(options: HarnessOptions = {}) {
   const generateThreadTitle = vi.fn(
     options.generateTitle ?? (() => Effect.succeed({ title: "Generated title" })),
   );
+  const current = options.checkoutRoot
+    ? { ...project, workspaceRoot: options.checkoutRoot + "/alpha" }
+    : project;
+  const other = options.checkoutRoot
+    ? { ...otherProject, workspaceRoot: options.checkoutRoot + "/bravo" }
+    : otherProject;
   const layerExternalServices = Layer.mergeAll(
     WorktreeSetupTracker.layer,
     Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({ get: () => Effect.succeed(null) }),
@@ -219,16 +226,16 @@ function makeHarness(options: HarnessOptions = {}) {
       getById: (id) =>
         Effect.succeed(
           id === projectId
-            ? Option.some(project)
+            ? Option.some(current)
             : id === otherProjectId
-              ? Option.some(otherProject)
+              ? Option.some(other)
               : Option.none(),
         ),
       getByWorkspaceRoot: () => Effect.succeedSome(project),
       workspaceScanDirectory: () => Effect.die("unused"),
       snapshot: Effect.die("unused"),
       getShell: () => Effect.die("unused"),
-      listShells: () => Effect.die("unused"),
+      listShells: () => Effect.succeed([current, other]),
       topologyRevision: Effect.succeed(0),
     }),
     Layer.mock(GitWorkflow.GitWorkflowService)({
@@ -1183,6 +1190,54 @@ function scheduledTaskInput(id: string, targetProjectId: ProjectId) {
     interactionMode: "default" as const,
   };
 }
+
+it.effect("reserves distinct checkouts, rechecks at launch and rotates after settlement", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "checkout-pool-" });
+    yield* fs.makeDirectory(root + "/alpha");
+    yield* fs.makeDirectory(root + "/bravo");
+    const harness = makeHarness({ checkoutRoot: root });
+    yield* Effect.gen(function* () {
+      const service = yield* ThreadLaunch.ThreadLaunchService;
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      const projectIds = [otherProjectId, projectId];
+      const first = launchInput({ command: "command:pool:first", thread: "thread:pool:first" });
+      const second = launchInput({ command: "command:pool:second", thread: "thread:pool:second" });
+      const reserve = (reserveFor: ThreadId) => service.reserveCheckout({ projectIds, reserveFor });
+      const [a, b] = yield* Effect.all([reserve(first.threadId), reserve(second.threadId)], {
+        concurrency: "unbounded",
+      });
+      assert.deepEqual(new Set([a.selected, b.selected]), new Set(projectIds));
+      assert.equal((yield* reserve(first.threadId)).selected, a.selected);
+      assert.equal((yield* reserve(ThreadId.make("thread:pool:third"))).selected, null);
+      yield* TestClock.adjust("6 minutes");
+      const current = yield* reserve(ThreadId.make("thread:pool:new"));
+      assert.equal(current.selected, projectId);
+      const stale = { ...first, checkoutPoolRoot: root + "/alpha" };
+      const refused = yield* service.launch(stale).pipe(Effect.flip);
+      assert.equal(refused._tag, "ThreadLaunchError");
+      yield* TestClock.adjust("6 minutes");
+      const launched = yield* service.launch(stale);
+      assert.equal((yield* service.launch(stale)).resumed, true);
+      const occupied = yield* service.reserveCheckout({ projectIds });
+      assert.equal(occupied.checkouts.find((row) => row.projectId === projectId)?.state, "busy");
+      yield* threads.dispatch({
+        type: "thread.settle",
+        commandId: CommandId.make("command:pool:settle"),
+        threadId: launched.threadId,
+      });
+      assert.equal((yield* reserve(second.threadId)).selected, otherProjectId);
+      assert.equal((yield* reserve(ThreadId.make("thread:pool:another"))).selected, projectId);
+      yield* fs.remove(root + "/bravo");
+      assert.equal(
+        (yield* service.reserveCheckout({ projectIds })).checkouts[0]?.state,
+        "unavailable",
+      );
+      assert.equal(harness.createWorktree.mock.calls.length, 0);
+    }).pipe(Effect.provide(harness.layer));
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
 
 it.effect("records the checkout's branch on a root launch that names none", () => {
   const harness = makeHarness({
@@ -2203,6 +2258,7 @@ it.effect("shared intake preserves durable attachment bytes after a lost launch 
               }),
             ),
           ),
+        reserveCheckout: launches.reserveCheckout,
         checkWorktreeBase: launches.checkWorktreeBase,
         isNonGitProject: launches.isNonGitProject,
         childWorktreeRepositories: launches.childWorktreeRepositories,

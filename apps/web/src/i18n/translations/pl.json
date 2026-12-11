@@ -24917,32 +24917,26 @@
       }
     ]
   ],
-  "b2e726ef35875612": [
-    "Pozostało ",
-    [
-      "amount"
-    ]
-  ],
-  "d2c9cad2ab000d6f": [
-    "Zarezerwowano ",
-    [
-      "amount"
-    ]
-  ],
-  "4abd3c5cc3e9ed12": [
-    [
-      "amount"
-    ],
-    " w tym miesiącu"
-  ],
+  "b2e726ef35875612": ["Pozostało ", ["amount"]],
+  "d2c9cad2ab000d6f": ["Zarezerwowano ", ["amount"]],
+  "4abd3c5cc3e9ed12": [["amount"], " w tym miesiącu"],
   "e321d312eb7386a8": "Zastosuj",
   "01643a409291a20b": "Brak pasujących środowisk",
-  "2c51853629296acf": [
-    "Ten model jest niedostępny w ",
-    [
-      "environment"
-    ],
-    "."
-  ],
-  "3ebc2f4ed9937d77": "Wklej adres logowania lub wpisz skrót albo identyfikator konta z polecenia op account list."
+  "2c51853629296acf": ["Ten model jest niedostępny w ", ["environment"], "."],
+  "3ebc2f4ed9937d77": "Wklej adres logowania lub wpisz skrót albo identyfikator konta z polecenia op account list.",
+  "593eeec2c18fb1ba": [["ready"], "/", ["total"], " dostępnych"],
+  "e3dfb215efc911a6": ["Brak wolnych kopii roboczych dla ", ["project"]],
+  "259a7bcf24cf24f2": "Zarezerwowana przez szkic",
+  "97ed2cc610abfa55": "Zakończ lub zarchiwizuj ukończone wątki i spróbuj ponownie. Po udostępnieniu zajętej kopii oba wątki mogą zmieniać te same pliki.",
+  "aeb07e8097b743c2": "Nie połączono żadnej kopii z puli. Sprawdź ustawienia projektu.",
+  "8793c7b287a7e5a6": "Udostępnij kopię",
+  "89f18385c6a3aae4": "Nie można sprawdzić dostępności. Połącz się z serwerem obsługującym pule kopii roboczych.",
+  "fb5813f8f46acdca": "Przed wysłaniem połącz się ponownie z serwerem obsługującym pule kopii roboczych.",
+  "84ab024ce49027e3": "Nie można zapisać puli kopii roboczych",
+  "bfde7399f740b75a": "Miejsce nowych wątków",
+  "f1241da5ab8c3cbb": "Rotacja wybiera kolejną zaznaczoną kopię bez otwartych wątków i aktywnych uruchomień. Szkice rezerwują kopię na pięć minut. Ustawienie dotyczy tego urządzenia.",
+  "80cb885ac53c208e": ["Rotacja · ", ["machine"]],
+  "53fc01add924421d": ["Dodaj ", ["path"], " do puli kopii roboczych"],
+  "bc2af5b5d23bc58c": "Bieżąca kopia",
+  "a1cec310e8d9e10c": "Pula"
 }

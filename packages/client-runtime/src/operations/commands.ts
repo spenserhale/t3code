@@ -177,6 +177,7 @@ export interface SetThreadToolOverridesInput extends ThreadCommandInput {
 }
 
 interface StartThreadBootstrap {
+  readonly checkoutPoolRoot?: string;
   readonly createThread?: {
     readonly projectId: ProjectId;
     readonly title: string;
@@ -894,6 +895,9 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
       commandId,
       creationSource: input.creationSource ?? "web",
       threadId: input.threadId,
+      ...(input.bootstrap?.checkoutPoolRoot
+        ? { checkoutPoolRoot: input.bootstrap.checkoutPoolRoot }
+        : {}),
       ...(bootstrap === undefined ? { reuseExistingThread: true } : {}),
       projectId: thread.projectId,
       title: input.titleSeed ?? thread.title,

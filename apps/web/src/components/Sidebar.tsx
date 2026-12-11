@@ -11,6 +11,7 @@ import {
   moveThreadContextDrag as moveThreadContextDragGhost,
 } from "./chat/threadContextDrag";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
+import { CheckoutPoolAvailability } from "./CheckoutPoolAvailability";
 import { requestCustomSnooze } from "./customSnoozeDialogStore";
 import { handleContinueOnMenuAction } from "./continueOnMachineState";
 import { useAtomValue } from "@effect/atom-react";
@@ -3608,6 +3609,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               )}
                             </ProjectScopeRowIcon>
                             <span className="min-w-0 truncate text-sm">{item.label}</span>
+                            {project && projectScopeMenuState.open ? (
+                              <CheckoutPoolAvailability groupKey={project.projectKey} />
+                            ) : null}
                             {project && showProjectEnvironments ? (
                               <ProjectEnvironmentBadge
                                 group={project}

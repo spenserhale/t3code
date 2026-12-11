@@ -22,7 +22,11 @@ import { seedDraftModelSelection } from "./seedDraftModelSelection";
  * no active dictation, the caller should open the project's own draft to avoid replacing it
  * and stranding browser tabs on it.
  */
-export function moveDraftToProject(draftId: DraftId, project: EnvironmentProject): boolean {
+export function moveDraftToProject(
+  draftId: DraftId,
+  project: EnvironmentProject,
+  pool?: { manual: boolean },
+): boolean {
   const store = useComposerDraftStore.getState();
   const session = store.getDraftSession(draftId);
   if (
@@ -41,8 +45,22 @@ export function moveDraftToProject(draftId: DraftId, project: EnvironmentProject
     ),
     projectRef,
     draftId,
+    pool
+      ? {
+          environmentSelection: "manual",
+          branch: null,
+          worktreePath: null,
+          envMode: "local",
+          workspaceExplicit: true,
+          startFromOrigin: false,
+          ...(pool.manual ? {} : { checkoutPoolRoot: project.workspaceRoot }),
+        }
+      : undefined,
   );
-  if (session.environmentId !== project.environmentId || session.projectId !== project.id) {
+  if (
+    !pool &&
+    (session.environmentId !== project.environmentId || session.projectId !== project.id)
+  ) {
     const current = { envMode: session.envMode, startFromOrigin: session.startFromOrigin };
     // A send waits on this; a read stuck on a reconnecting machine falls back to no project file.
     trackPendingWorkspaceDefault(

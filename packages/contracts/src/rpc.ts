@@ -545,6 +545,7 @@ export const WS_METHODS = {
   projectsWriteFile: "projects.writeFile",
   projectsMutate: "projects.mutate",
   projectsEnsureScratch: "projects.ensureScratch",
+  projectsCheckoutPool: "projects.checkoutPool",
   projectsCreateNew: "projects.createNew",
   projectsCreateFromThread: "projects.createFromThread",
   threadsMoveWorkspace: "threads.moveWorkspace",
@@ -1856,6 +1857,24 @@ const WsProjectsEnsureScratchRpc = Rpc.make(WS_METHODS.projectsEnsureScratch, {
   error: Schema.Union([OrchestrationDispatchCommandError, EnvironmentAuthorizationError]),
 });
 
+const WsProjectsCheckoutPoolRpc = Rpc.make(WS_METHODS.projectsCheckoutPool, {
+  payload: Schema.Struct({
+    projectIds: Schema.Array(ProjectId).check(Schema.isMaxLength(128)),
+    reserveFor: Schema.optionalKey(ThreadId),
+  }),
+  success: Schema.Struct({
+    selected: Schema.NullOr(ProjectId),
+    checkouts: Schema.Array(
+      Schema.Struct({
+        projectId: ProjectId,
+        state: Schema.Literals(["ready", "busy", "reserved", "unavailable"]),
+        titles: Schema.Array(Schema.String),
+      }),
+    ),
+  }),
+  error: Schema.Union([OrchestrationDispatchCommandError, EnvironmentAuthorizationError]),
+});
+
 const WsProjectsCreateNewRpc = Rpc.make(WS_METHODS.projectsCreateNew, {
   payload: ProjectCreateNewInput,
   success: ProjectCreateNewResult,
@@ -2938,6 +2957,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsSearchContentsRpc,
   WsProjectsSearchEntriesRpc,
   WsProjectsEnsureScratchRpc,
+  WsProjectsCheckoutPoolRpc,
   WsProjectsCreateNewRpc,
   WsProjectsCreateFromThreadRpc,
   WsThreadsMoveWorkspaceRpc,

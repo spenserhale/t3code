@@ -1,5 +1,10 @@
 import type { DraftId } from "~/composerDraftStore";
-import { useComposerDraftStore } from "~/composerDraftStore";
+import { hasActiveVoiceInput } from "~/speech/voiceInputSession";
+import {
+  composerDraftHasUserContent,
+  composerTargetKey,
+  useComposerDraftStore,
+} from "~/composerDraftStore";
 import { resolveEnvironmentMachineKind, type ScopedProjectRef } from "@t3tools/contracts";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
@@ -19,6 +24,7 @@ import { useScratchProject } from "~/hooks/useScratchProject";
 import { useClientSettings } from "~/hooks/useSettings";
 import { isTriagePrompt } from "@t3tools/shared/triagePrompt";
 import {
+  deriveLogicalProjectKeyFromSettings,
   groupIconFallbacks,
   pickableProjectGroups,
   resolveProjectDisplayTitle,
@@ -133,9 +139,16 @@ export function DraftHeroHeadline({
             project.environmentId === activeProjectRef.environmentId &&
             project.id === activeProjectRef.projectId,
         ) ?? null);
-  const resolvedProjectTitle = activeProject
-    ? resolveProjectDisplayTitle(activeProject, projects, projectGroupingSettings)
-    : activeProjectTitle;
+  const checkoutPools = useClientSettings((settings) => settings.checkoutPools);
+  const poolRoot = useComposerDraftStore((store) =>
+    draftId ? store.getDraftSession(draftId)?.checkoutPoolRoot : undefined,
+  );
+  const resolvedProjectTitle =
+    poolRoot && activeProject
+      ? activeProject.workspaceRoot.split(/[\\/]/).pop()
+      : activeProject
+        ? resolveProjectDisplayTitle(activeProject, projects, projectGroupingSettings)
+        : activeProjectTitle;
   const scratchTargetEnvironmentId = scratchEnvironmentId(activeProjectRef?.environmentId ?? null);
   const scratchWorkspaceRoot = scratchWorkspaceRootFor(scratchTargetEnvironmentId);
   const isScratchDraft =
@@ -173,11 +186,33 @@ export function DraftHeroHeadline({
       ? `${session.environmentId}:${session.projectId}:${session.logicalProjectKey}`
       : null;
   };
-  const selectProject = (project: (typeof projects)[number]) => {
+  const selectProject = async (project: (typeof projects)[number]) => {
     if (!draftId) {
       return;
     }
     pendingScratchRef.current = null;
+    const key = deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings);
+    const store = useComposerDraftStore.getState();
+    const session = store.getDraftSession(draftId);
+    if (
+      checkoutPools?.[key] &&
+      session &&
+      (composerDraftHasUserContent(store.getComposerDraft(draftId)) ||
+        hasActiveVoiceInput(composerTargetKey(draftId)))
+    ) {
+      const request = Symbol("pool");
+      pendingScratchRef.current = request;
+      const { reservePoolProject } = await import("../../lib/checkoutPool");
+      const choice = await reservePoolProject(key, session.threadId);
+      if (
+        !choice ||
+        request !== pendingScratchRef.current ||
+        useComposerDraftStore.getState().getDraftSession(draftId) !== session
+      )
+        return;
+      moveDraftToProject(draftId, choice.project, choice);
+      return;
+    }
     if (!moveDraftToProject(draftId, project)) {
       return openProjectDraft(scopeProjectRef(project.environmentId, project.id));
     }

@@ -23299,32 +23299,26 @@
       }
     ]
   ],
-  "b2e726ef35875612": [
-    [
-      "amount"
-    ],
-    " restantes"
-  ],
-  "d2c9cad2ab000d6f": [
-    [
-      "amount"
-    ],
-    " retido"
-  ],
-  "4abd3c5cc3e9ed12": [
-    [
-      "amount"
-    ],
-    " este mês"
-  ],
+  "b2e726ef35875612": [["amount"], " restantes"],
+  "d2c9cad2ab000d6f": [["amount"], " retido"],
+  "4abd3c5cc3e9ed12": [["amount"], " este mês"],
   "e321d312eb7386a8": "Aplicar",
   "01643a409291a20b": "Nenhum ambiente correspondente",
-  "2c51853629296acf": [
-    "Este modelo não está disponível em ",
-    [
-      "environment"
-    ],
-    "."
-  ],
-  "3ebc2f4ed9937d77": "Cole o endereço de login ou informe o atalho da conta ou o ID que op account list mostra."
+  "2c51853629296acf": ["Este modelo não está disponível em ", ["environment"], "."],
+  "3ebc2f4ed9937d77": "Cole o endereço de login ou informe o atalho da conta ou o ID que op account list mostra.",
+  "593eeec2c18fb1ba": [["ready"], "/", ["total"], " disponíveis"],
+  "e3dfb215efc911a6": ["Nenhuma cópia disponível para ", ["project"]],
+  "259a7bcf24cf24f2": "Reservada por um rascunho",
+  "97ed2cc610abfa55": "Conclua ou arquive as conversas finalizadas e tente de novo. Ao compartilhar uma cópia ocupada, ambas as conversas podem alterar os mesmos arquivos.",
+  "aeb07e8097b743c2": "Nenhuma cópia do grupo conectada. Verifique as configurações do projeto.",
+  "8793c7b287a7e5a6": "Compartilhar cópia",
+  "89f18385c6a3aae4": "Não foi possível verificar a disponibilidade. Conecte-se a um servidor com suporte a grupos de cópias.",
+  "fb5813f8f46acdca": "Antes de enviar, reconecte-se a um servidor com suporte a grupos de cópias.",
+  "84ab024ce49027e3": "Não foi possível salvar o grupo de cópias",
+  "bfde7399f740b75a": "Destino das novas conversas",
+  "f1241da5ab8c3cbb": "O rodízio usa a próxima cópia selecionada sem conversas abertas nem execuções ativas. Rascunhos reservam uma cópia por cinco minutos. Esta configuração vale neste dispositivo.",
+  "80cb885ac53c208e": ["Rodízio · ", ["machine"]],
+  "53fc01add924421d": ["Incluir ", ["path"], " no grupo de cópias"],
+  "bc2af5b5d23bc58c": "Cópia atual",
+  "a1cec310e8d9e10c": "Grupo"
 }

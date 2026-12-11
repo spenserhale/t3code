@@ -23355,32 +23355,26 @@
       }
     ]
   ],
-  "b2e726ef35875612": [
-    "noch ",
-    [
-      "amount"
-    ]
-  ],
-  "d2c9cad2ab000d6f": [
-    [
-      "amount"
-    ],
-    " reserviert"
-  ],
-  "4abd3c5cc3e9ed12": [
-    [
-      "amount"
-    ],
-    " diesen Monat"
-  ],
+  "b2e726ef35875612": ["noch ", ["amount"]],
+  "d2c9cad2ab000d6f": [["amount"], " reserviert"],
+  "4abd3c5cc3e9ed12": [["amount"], " diesen Monat"],
   "e321d312eb7386a8": "Anwenden",
   "01643a409291a20b": "Keine passenden Umgebungen",
-  "2c51853629296acf": [
-    "Dieses Modell ist auf ",
-    [
-      "environment"
-    ],
-    " nicht verfügbar."
-  ],
-  "3ebc2f4ed9937d77": "Füge die Anmeldeadresse ein oder gib das Konto-Kürzel oder die ID aus op account list ein."
+  "2c51853629296acf": ["Dieses Modell ist auf ", ["environment"], " nicht verfügbar."],
+  "3ebc2f4ed9937d77": "Füge die Anmeldeadresse ein oder gib das Konto-Kürzel oder die ID aus op account list ein.",
+  "593eeec2c18fb1ba": [["ready"], "/", ["total"], " bereit"],
+  "e3dfb215efc911a6": ["Keine freien Checkouts für ", ["project"]],
+  "259a7bcf24cf24f2": "Für einen Entwurf reserviert",
+  "97ed2cc610abfa55": "Schließe fertige Threads ab oder archiviere sie und versuche es erneut. Wenn du ein belegtes Checkout teilst, können beide Threads dieselben Dateien ändern.",
+  "aeb07e8097b743c2": "Keine Checkouts im Pool verbunden. Prüfe die Projekteinstellungen.",
+  "8793c7b287a7e5a6": "Checkout teilen",
+  "89f18385c6a3aae4": "Verfügbarkeit nicht abrufbar. Verbinde dich mit einem Server, der Checkout-Pools unterstützt.",
+  "fb5813f8f46acdca": "Verbinde dich vor dem Senden erneut mit einem Server, der Checkout-Pools unterstützt.",
+  "84ab024ce49027e3": "Checkout-Pool konnte nicht gespeichert werden",
+  "bfde7399f740b75a": "Ziel für neue Threads",
+  "f1241da5ab8c3cbb": "Neue Threads nutzen reihum das nächste ausgewählte Checkout ohne offene Threads oder aktive Ausführungen. Entwürfe reservieren es fünf Minuten lang. Diese Einstellung gilt auf diesem Gerät.",
+  "80cb885ac53c208e": ["Reihum · ", ["machine"]],
+  "53fc01add924421d": [["path"], " in den Checkout-Pool aufnehmen"],
+  "bc2af5b5d23bc58c": "Aktuelles Checkout",
+  "a1cec310e8d9e10c": "Pool"
 }
