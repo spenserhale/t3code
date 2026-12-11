@@ -1,9 +1,9 @@
-import type { ModelStatRow, ModelStatsMetric } from "@t3tools/contracts";
+import type { ModelStatRow } from "@t3tools/contracts";
 import {
-  defaultModelStatRows,
   indexModelStats,
   matchModelStats,
   modelStatsEffortKey,
+  modelStatsKey,
   modelStatsParetoFrontier,
 } from "@t3tools/shared/modelStats";
 
@@ -43,10 +43,15 @@ export interface ModelStatsAxis {
   readonly ticks: ReadonlyArray<number>;
 }
 
+export interface ModelStatsPoint {
+  readonly row: PricedModelStatRow;
+  readonly ownership: ModelStatsOwnership;
+}
+
 export interface ModelStatsChartData {
-  readonly basePoints: ReadonlyArray<PricedModelStatRow>;
+  /** One point per model the user can run, whichever of their providers offers it. */
+  readonly basePoints: ReadonlyArray<ModelStatsPoint>;
   readonly frontier: ReadonlyArray<PricedModelStatRow>;
-  readonly ownerByRow: ReadonlyMap<ModelStatRow, ModelStatsOwnership>;
   readonly linesByInstance: ReadonlyMap<string, ReadonlyArray<ModelStatsLine>>;
   /** Null when nothing is priced. Covers every effort, so a highlight never rescales the axes. */
   readonly axes: { readonly cost: ModelStatsAxis; readonly score: ModelStatsAxis } | null;
@@ -69,15 +74,25 @@ export function modelStatPointKey(row: ModelStatRow): string {
   return `${row.agent ?? ""}\n${row.model}\n${row.effort ?? ""}`;
 }
 
+/** The row a model is plotted at: the source's default effort, else its best score. */
+export function modelStatHeadRow<Row extends ModelStatRow>(
+  rows: ReadonlyArray<Row>,
+): Row | undefined {
+  return (
+    rows.find((row) => row.isDefault) ??
+    rows.reduce<Row | undefined>(
+      (best, row) => (best === undefined || row.score > best.score ? row : best),
+      undefined,
+    )
+  );
+}
+
 export function buildModelStatsChartData(input: {
   readonly rows: ReadonlyArray<ModelStatRow>;
-  readonly metric: ModelStatsMetric;
   readonly instances: ReadonlyArray<ModelStatsInstance>;
 }): ModelStatsChartData {
   const index = indexModelStats(input.rows);
-  const own = new Map<ModelStatRow, ModelStatsOwnership>();
-  const borrowed = new Map<ModelStatRow, ModelStatsOwnership>();
-  const matched = new Set<ModelStatRow>();
+  const pointByModel = new Map<string, ModelStatsPoint>();
   const linesByInstance = new Map<string, ReadonlyArray<ModelStatsLine>>();
 
   for (const instance of input.instances) {
@@ -88,55 +103,51 @@ export function buildModelStatsChartData(input: {
         driver: instance.driver,
         names: [model.name, model.slug, ...(model.aliases ?? [])],
       });
-      if (!match) continue;
-      const owners = match.borrowedAgent === undefined ? own : borrowed;
-      for (const row of match.rows) {
-        matched.add(row);
-        if (!owners.has(row)) {
-          owners.set(
-            row,
-            match.borrowedAgent === undefined
-              ? { instance }
-              : { instance, borrowedAgent: match.borrowedAgent },
-          );
-        }
-      }
-      if (match.rows.some((row) => seen.has(row))) continue;
+      if (!match || match.rows.some((row) => seen.has(row))) continue;
       for (const row of match.rows) seen.add(row);
       const priced = match.rows
         .filter(hasModelStatCost)
         .toSorted((a, b) => effortRank(a) - effortRank(b));
       const first = priced[0];
-      if (first === undefined) continue;
+      const head = modelStatHeadRow(priced);
+      if (first === undefined || head === undefined) continue;
+      const borrowed = match.borrowedAgent !== undefined;
       lines.push({
         key: `${instance.id}\n${modelStatPointKey(first)}`,
         rows: priced,
-        ...(match.borrowedAgent === undefined ? {} : { borrowedAgent: match.borrowedAgent }),
+        ...(borrowed ? { borrowedAgent: match.borrowedAgent } : {}),
       });
+
+      // A model several harnesses run is plotted once: measured in a harness the user has before a
+      // borrowed one, then at the higher score. The first provider in the rail keeps a tie.
+      const modelKey = modelStatsKey(head.model);
+      const current = pointByModel.get(modelKey);
+      const currentBorrowed = current?.ownership.borrowedAgent !== undefined;
+      if (
+        current === undefined ||
+        (currentBorrowed && !borrowed) ||
+        (currentBorrowed === borrowed && head.score > current.row.score)
+      ) {
+        pointByModel.set(modelKey, {
+          row: head,
+          ownership: borrowed ? { instance, borrowedAgent: match.borrowedAgent } : { instance },
+        });
+      }
     }
     linesByInstance.set(instance.id, lines);
   }
 
-  const ownerByRow = new Map(borrowed);
-  for (const [row, owner] of own) ownerByRow.set(row, owner);
-
-  // A source that marks its headline rows also carries side studies (one cheap model in fifteen
-  // harnesses). Those stay off the chart unless the user can run them.
-  const curated = input.rows.some((row) => row.isDefault);
-  const basePoints = defaultModelStatRows(
-    input.metric === "codingAgent" ? input.rows : [...matched],
-  )
-    .filter(hasModelStatCost)
-    .filter((row) => !curated || row.isDefault === true || ownerByRow.has(row));
+  const basePoints = [...pointByModel.values()];
   const plotted = [
-    ...basePoints,
+    ...basePoints.map((point) => point.row),
     ...[...linesByInstance.values()].flat().flatMap((line) => line.rows),
   ];
 
   return {
     basePoints,
-    frontier: modelStatsParetoFrontier(basePoints).filter(hasModelStatCost),
-    ownerByRow,
+    frontier: modelStatsParetoFrontier(basePoints.map((point) => point.row)).filter(
+      hasModelStatCost,
+    ),
     linesByInstance,
     axes: plotted.length === 0 ? null : modelStatsAxes(plotted),
   };

@@ -61,7 +61,7 @@ export function ModelStatsPanel({
   const data =
     source === undefined || source.rows.length === 0
       ? null
-      : buildModelStatsChartData({ rows: source.rows, metric, instances });
+      : buildModelStatsChartData({ rows: source.rows, instances });
   const highlightId = previewId ?? pinnedId;
   const highlight = instances.find((instance) => instance.id === highlightId) ?? null;
 
@@ -237,12 +237,6 @@ function ModelStatsLegend({ metric }: { readonly metric: ModelStatsMetric }) {
               />
             </LegendSwatch>
             <T>Borrowed harness</T>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <LegendSwatch>
-              <circle cx={6} cy={6} r={3.5} className="fill-muted-foreground" opacity={0.6} />
-            </LegendSwatch>
-            <T>Not in your providers</T>
           </span>
         </>
       ) : null}

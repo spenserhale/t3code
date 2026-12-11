@@ -30,26 +30,22 @@ const claude = instance("claude", "claudeAgent", [["claude-opus-5-5", "Claude Op
 const cursor = instance("cursor", "cursor", [["opus-5.5", "Opus 5.5"]]);
 
 describe("buildModelStatsChartData", () => {
-  it("plots each harness's default row, frontier and ownership", () => {
+  it("plots one point per model the user can run, with frontier and ownership", () => {
     const data = buildModelStatsChartData({
       rows: CODING_AGENT_ROWS,
-      metric: "codingAgent",
       instances: [cursor, codex, claude],
     });
-    // 12 harness-model pairs; Muse Wonder Full has no cost.
-    expect(data.basePoints).toHaveLength(11);
+    // Claude Code's own row wins over Cursor borrowing it, whatever the rail order.
+    expect(data.basePoints.map((point) => [point.row.model, point.ownership])).toEqual([
+      ["Claude Opus 5.5", { instance: claude }],
+      ["GPT-6.2 Astra", { instance: codex }],
+      ["GPT-6.2 Sol", { instance: codex }],
+    ]);
     expect(data.frontier.map((row) => row.model)).toEqual([
-      "Muse Ember 1.1",
       "GPT-6.2 Sol",
       "GPT-6.2 Astra",
-      "Gemini 4 Neon",
+      "Claude Opus 5.5",
     ]);
-    const owner = (model: string) =>
-      data.ownerByRow.get(data.basePoints.find((row) => row.model === model)!);
-    // Claude Code's own row wins over Cursor borrowing it, whatever the rail order.
-    expect(owner("Claude Opus 5.5")).toEqual({ instance: claude });
-    expect(owner("GPT-6.2 Sol")).toEqual({ instance: codex });
-    expect(owner("Grok 4.7")).toBeUndefined();
     expect(data.linesByInstance.get("cursor")?.[0]?.borrowedAgent).toBe("Claude Code");
     expect(
       data.linesByInstance.get("codex")?.map((line) => line.rows.map((row) => row.effort)),
@@ -59,29 +55,37 @@ describe("buildModelStatsChartData", () => {
     ]);
   });
 
-  it("leaves a side study off the chart unless the user can run the model", () => {
-    const study = [
-      { agent: "Codex", model: "GLM-5.3-Flash", effort: "max", score: 27.8, costPerTaskUsd: 0.59 },
-      { agent: "Pi", model: "GLM-5.3-Flash", effort: "max", score: 31, costPerTaskUsd: 0.6 },
+  it("plots a model once: in a harness the user has, then at the higher score", () => {
+    const rows = [
+      ...CODING_AGENT_ROWS,
+      { agent: "Opencode", model: "GPT-6.2 Sol", effort: "max", score: 51, costPerTaskUsd: 1.1 },
+      { agent: "Pi", model: "GPT-6.2 Sol", effort: "max", score: 60, costPerTaskUsd: 1.3 },
     ];
-    const plotted = (instances: ReadonlyArray<ModelStatsInstance>) =>
-      buildModelStatsChartData({
-        rows: [...CODING_AGENT_ROWS, ...study],
-        metric: "codingAgent",
-        instances,
-      }).basePoints.filter((row) => row.model === "GLM-5.3-Flash");
-    expect(plotted([codex])).toEqual([]);
-    expect(
-      plotted([instance("codex", "codex", [["glm-5.3-flash", "GLM-5.3-Flash"]])]).map(
-        (row) => row.agent,
-      ),
-    ).toEqual(["Codex"]);
+    const sol: ReadonlyArray<[string, string]> = [["gpt-6.2-sol", "GPT-6.2 Sol"]];
+    const opencode = instance("opencode", "opencode", sol);
+    const plotted = (...instances: ReadonlyArray<ModelStatsInstance>) =>
+      buildModelStatsChartData({ rows, instances })
+        .basePoints.filter((point) => point.row.model === "GPT-6.2 Sol")
+        .map((point) => [
+          point.row.agent,
+          point.ownership.instance.id,
+          point.ownership.borrowedAgent,
+        ]);
+    // Pi scores highest, but the user has no Pi.
+    expect(plotted(codex, opencode)).toEqual([["Opencode", "opencode", undefined]]);
+    expect(plotted(codex)).toEqual([["Codex", "codex", undefined]]);
+    // Cursor has no row of its own, so the harness the source treats as the model's home stands in.
+    expect(plotted(instance("cursor", "cursor", sol))).toEqual([["Codex", "cursor", "Codex"]]);
+    expect(plotted(instance("cursor", "cursor", sol), opencode)).toEqual([
+      ["Opencode", "opencode", undefined],
+    ]);
+    expect(plotted(claude)).toEqual([]);
   });
 
-  it("plots only the user's models for the intelligence index", () => {
+  it("matches rows that name no harness", () => {
     const rows = CODING_AGENT_ROWS.map(({ agent: _agent, ...row }) => row);
-    const data = buildModelStatsChartData({ rows, metric: "intelligence", instances: [codex] });
-    expect(data.basePoints.map((row) => `${row.model} ${row.effort}`)).toEqual([
+    const data = buildModelStatsChartData({ rows, instances: [codex] });
+    expect(data.basePoints.map((point) => `${point.row.model} ${point.row.effort}`)).toEqual([
       "GPT-6.2 Astra max",
       "GPT-6.2 Sol xhigh",
     ]);
@@ -90,7 +94,6 @@ describe("buildModelStatsChartData", () => {
   it("keeps the axes still when a highlight adds pricier efforts", () => {
     const data = buildModelStatsChartData({
       rows: CODING_AGENT_ROWS,
-      metric: "codingAgent",
       instances: [instance("claude", "claudeAgent", [["claude-fable-5-2", "Claude Fable 5.2"]])],
     });
     expect(data.axes?.cost.ticks.at(-1)).toBe(50);
