@@ -104,7 +104,7 @@ const recordedForkDatabase = Effect.fn(function* (
 });
 
 describe("readOpenCodeUsage", () => {
-  it.effect("keeps Ollama Cloud's models apart from other providers' of the same name", () =>
+  it.effect("names each model after the provider that answered", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -135,12 +135,12 @@ describe("readOpenCodeUsage", () => {
       const byId = new Map(records.map((record) => [record.dedupeKey, record] as const));
       const identity = (id: string) => {
         const record = byId.get(`opencode:${id}`);
-        return [record?.model, record?.reportedCostUsd];
+        return [record?.model, record?.reportedCostUsd, record?.rateModel];
       };
-      assert.deepStrictEqual(identity("v1-ollama"), ["ollama-cloud/gpt-oss:120b", 0.5]);
-      assert.deepStrictEqual(identity("v2-ollama"), ["ollama-cloud/glm-5.3", null]);
-      assert.deepStrictEqual(identity("zai"), ["glm-5.3", null]);
-      assert.deepStrictEqual(identity("unattributed"), ["glm-5.3", null]);
+      assert.deepStrictEqual(identity("v1-ollama"), ["ollama-cloud/gpt-oss:120b", 0.5, undefined]);
+      assert.deepStrictEqual(identity("v2-ollama"), ["ollama-cloud/glm-5.3", null, undefined]);
+      assert.deepStrictEqual(identity("zai"), ["zai-coding-plan/glm-5.3", null, "glm-5.3"]);
+      assert.deepStrictEqual(identity("unattributed"), ["glm-5.3", null, undefined]);
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 
@@ -315,8 +315,8 @@ describe("readOpenCodeUsage", () => {
       assert.deepStrictEqual(
         records.map((record) => [record.dedupeKey, record.model, record.reportedCostUsd]),
         [
-          ["opencode:assistant-1", "big-pickle", 0.02],
-          ["opencode:compaction-1", "big-pickle", 0.5],
+          ["opencode:assistant-1", "opencode/big-pickle", 0.02],
+          ["opencode:compaction-1", "opencode/big-pickle", 0.5],
         ],
       );
       assert.deepStrictEqual(records[1]?.totals, {
@@ -535,6 +535,7 @@ describe("openCodeUsageReader", () => {
         path.join(stateDir, "usage-opencode-cache-v1.json"),
       );
       assert.include(persisted, "msg-cache-1");
+      assert.include(persisted, '"version":2');
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 

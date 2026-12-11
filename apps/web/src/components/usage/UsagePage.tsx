@@ -93,6 +93,12 @@ import { SpeedPremium, UsageModelDialog } from "./UsageModelDialog";
 import { UsageShareBar } from "./UsageShareBar";
 import { useUsageThreadBreakdown } from "./UsageThreadTable";
 import {
+  subscriptionChartProps,
+  UsageGroupingSwitch,
+  UsageSubscriptionList,
+  useUsageSubscriptions,
+} from "./UsageSubscriptions";
+import {
   breakdownHourLabel,
   costTypeSegments,
   modelShare,
@@ -593,6 +599,7 @@ export function UsagePage() {
                 showingKept={showingKept}
                 metric={metric === "tokens" ? "tokens" : "cost"}
                 selectedEnvironments={selectedEnvironments}
+                shownEnvironments={shown?.environments ?? selectedEnvironments}
                 hiddenProviders={hiddenProviders}
                 refreshingUsage={refreshingUsage}
                 showChatGptSharing={showChatGptSharing}
@@ -642,6 +649,7 @@ function UsageOverview({
   showingKept,
   metric,
   selectedEnvironments,
+  shownEnvironments,
   hiddenProviders,
   refreshingUsage,
   showChatGptSharing,
@@ -656,6 +664,7 @@ function UsageOverview({
   readonly showingKept: boolean;
   readonly metric: "tokens" | "cost";
   readonly selectedEnvironments: readonly EnvironmentUsageStatus[];
+  readonly shownEnvironments: readonly EnvironmentUsageStatus[];
   readonly hiddenProviders: ReadonlySet<UsageProviderKind>;
   readonly refreshingUsage: boolean;
   readonly showChatGptSharing: boolean;
@@ -669,6 +678,12 @@ function UsageOverview({
   const [selectedBreakdown, setBreakdown] = useState<"model" | "thread" | "time">("model");
   const breakdown = selectedBreakdown === "thread" && !threadTable ? "model" : selectedBreakdown;
   const shownHourly = shownWindow.resolution === "hour";
+  const subscriptions = useUsageSubscriptions({
+    environments: shownEnvironments,
+    hiddenProviders,
+    metric,
+    hourly: shownHourly,
+  });
   const loading = usageLoading(showingKept, selectedEnvironments, refreshingUsage, hiddenProviders);
   // Copy the primitive; JSX reads of loading.partial would merge all derivations into one compiler cache
   // scope.
@@ -706,7 +721,9 @@ function UsageOverview({
     (peak, model) => Math.max(peak, metric === "tokens" ? model.totalTokens : model.costUsd),
     0,
   );
-  const rankedProviders = rankProvidersByMetric(activeProviders, merged.providers, metric);
+  const rankedProviders = subscriptions
+    ? []
+    : rankProvidersByMetric(activeProviders, merged.providers, metric);
 
   return (
     <div aria-busy={loadingPartial} className="flex flex-col gap-6">
@@ -769,6 +786,10 @@ function UsageOverview({
             </div>
           ) : null}
 
+          <UsageGroupingSwitch />
+          {subscriptions ? (
+            <UsageSubscriptionList view={subscriptions} metric={metric} loading={loadingPartial} />
+          ) : null}
           {rankedProviders.map((provider) => {
             const totals = merged.providers.find((entry) => entry.provider === provider);
             const share = metric === "cost" ? (totals?.costShare ?? 0) : (totals?.tokenShare ?? 0);
@@ -862,6 +883,7 @@ function UsageOverview({
             resolution={shownHourly ? "hour" : "day"}
             timeZone={shownWindow.timeZone}
             hour12={hour12}
+            {...subscriptionChartProps(subscriptions, loadingPartial)}
           />
         </div>
       </section>

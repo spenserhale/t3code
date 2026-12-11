@@ -496,6 +496,10 @@
       "types": "./src/usageMerge.ts",
       "import": "./src/usageMerge.ts"
     },
+    "./usageSubscriptions": {
+      "types": "./src/usageSubscriptions.ts",
+      "import": "./src/usageSubscriptions.ts"
+    },
     "./usageFormat": {
       "types": "./src/usageFormat.ts",
       "import": "./src/usageFormat.ts"
