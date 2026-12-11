@@ -1,5 +1,5 @@
 import { EnvironmentId, ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
-import type { ServerProvider } from "@t3tools/contracts";
+import type { ServerProvider, ServerProviderResetCredits } from "@t3tools/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { getClientSettings } from "../../hooks/useSettings";
@@ -34,9 +34,14 @@ const iso = (at: number) => new Date(at).toISOString();
 function provider(
   driver: string,
   email: string,
-  options: { instanceId?: string; workspaceId?: string; withLength?: boolean } = {},
+  options: {
+    instanceId?: string;
+    workspaceId?: string;
+    withLength?: boolean;
+    resetCredits?: ServerProviderResetCredits;
+  } = {},
 ): ServerProvider {
-  const { instanceId = driver, workspaceId, withLength = true } = options;
+  const { instanceId = driver, workspaceId, withLength = true, resetCredits } = options;
   return {
     instanceId: ProviderInstanceId.make(instanceId),
     driver: ProviderDriverKind.make(driver),
@@ -51,6 +56,7 @@ function provider(
     skills: [],
     usageLimits: {
       checkedAt: iso(start - 60_000),
+      ...(resetCredits ? { resetCredits } : {}),
       windows: [
         {
           id: "seven_day",
@@ -219,6 +225,53 @@ describe("use-it-or-lose-it reminders", () => {
     vi.advanceTimersByTime(60_000);
     // Both windows have reset by now and the servers have pushed nothing new.
     expect(toastManager.add).toHaveBeenCalledTimes(1);
+  });
+
+  it("warns once per reported ticket expiry when it enters the seven-day window", () => {
+    focused = false;
+    settings("notifications", false);
+    const due = iso(start + 7 * 24 * HOUR + 60_000);
+    const scoped = (creditId: string, availableCount: number, expiresAt: string) => ({
+      creditId,
+      availableCount,
+      label: "Fable reset",
+      description: "Refills your Fable allowance.",
+      expiresAt,
+    });
+    const accounts = environmentOf(
+      provider("claudeAgent", "work@example.com", {
+        resetCredits: {
+          availableCount: 2,
+          nextExpiresAt: iso(start + 10 * 24 * HOUR),
+          options: [
+            scoped("fable", 1, due),
+            scoped("used", 0, iso(start + HOUR)),
+            scoped("expired", 1, iso(start - HOUR)),
+          ],
+        },
+      }),
+      provider("codex", "me@example.com", {
+        resetCredits: { availableCount: 2, nextExpiresAt: due },
+      }),
+    );
+    const ticketNotices = () =>
+      notifications.filter((notice) => notice.title === "Reset tickets expiring soon");
+    run();
+    pushLimits(accounts);
+    expect(ticketNotices()).toEqual([]);
+
+    vi.advanceTimersByTime(60_000);
+    expect(ticketNotices()).toHaveLength(1);
+    expect(ticketNotices()[0]?.body?.split("\n")).toEqual([
+      "claudeAgent has a reset ticket expiring in 7d 0h.",
+      "codex has a reset ticket expiring in 7d 0h.",
+    ]);
+
+    for (const stop of stops.splice(0)) stop();
+    run();
+    pushLimits(accounts);
+    vi.advanceTimersByTime(60_000);
+    expect(ticketNotices()).toHaveLength(1);
   });
 
   it("joins the digests that fall due together into one notice, and records both", () => {
