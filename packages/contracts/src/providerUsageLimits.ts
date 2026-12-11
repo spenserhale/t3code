@@ -43,6 +43,24 @@ export const ServerProviderResetCredits = Schema.Struct({
 });
 export type ServerProviderResetCredits = typeof ServerProviderResetCredits.Type;
 
+/**
+ * One of the subscriptions a provider account holds, e.g. a Z.ai plan beside OpenCode Go.
+ * `windowIds` names which of the account's `windows` are this subscription's; a window belongs
+ * to at most one. `checkedAt` is its own, because a failed read keeps the last good result.
+ */
+export const ServerProviderUsageSubscription = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  label: TrimmedNonEmptyString,
+  /** Opaque identity of this subscription's own credential. */
+  credentialFingerprint: TrimmedNonEmptyString,
+  checkedAt: IsoDateTime,
+  windowIds: Schema.Array(TrimmedNonEmptyString),
+  /** Why it reads nothing. It then has no windows, which a client that predates this skips. */
+  unavailableMessage: Schema.optional(TrimmedNonEmptyString),
+  resetCredits: Schema.optional(ServerProviderResetCredits),
+});
+export type ServerProviderUsageSubscription = typeof ServerProviderUsageSubscription.Type;
+
 /** Clear bars for unavailable accounts; retain last good bars after a failed probe. */
 export const ServerProviderUsageLimits = Schema.Struct({
   checkedAt: IsoDateTime,
@@ -51,6 +69,12 @@ export const ServerProviderUsageLimits = Schema.Struct({
   zeroSpendCap: Schema.optional(Schema.Boolean),
   credentialFingerprint: Schema.optional(TrimmedNonEmptyString),
   resetCredits: Schema.optional(ServerProviderResetCredits),
+  /**
+   * Whose windows these are when one provider account can hold several
+   * subscriptions. Absent means the account is undivided. Sent only to a
+   * client that asks for it with `usageLimitSubscriptions`.
+   */
+  subscriptions: Schema.optional(ForwardCompatibleArray(ServerProviderUsageSubscription)),
   externalUsage: Schema.optional(
     Schema.Struct({
       label: TrimmedNonEmptyString,
