@@ -72,7 +72,7 @@ function DuetWebFallback() {
         <p className="text-sm text-muted-foreground">
           <T>
             claude.ai does not allow other sites to embed it, so Claude Duet opens in its own
-            browser tab here. The T3 Code desktop app shows it in this panel.
+            browser tab here. The SECode desktop app shows it in this panel.
           </T>
         </p>
         <Button onClick={openDuet}>
