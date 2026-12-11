@@ -31,8 +31,6 @@ import {
   isEmptyUsagePriceDraft,
   usageAliasCell,
   usagePriceCell,
-  usagePriceTableChanges,
-  usagePriceTableErrors,
   type UsagePriceDraft,
   type UsagePriceField,
 } from "./usagePriceTable";
@@ -41,6 +39,9 @@ import {
   type UsagePriceTarget,
   type UsagePriceWriteResult,
 } from "./usagePriceTargets";
+import { planUsagePriceSave, usagePriceFooterText } from "./usagePriceCentral";
+import { UsagePriceCentralNote, UsagePriceCentralRow } from "./UsagePriceCentralStatus";
+import { type CentralSaveAttempt, useCentralPriceSave } from "./useCentralPriceSave";
 
 const priceTargetsAtom = Atom.make((get): readonly UsagePriceTarget[] =>
   [...get(environmentPresentations.presentationsAtom)].map(([environmentId, environment]) => {
@@ -89,7 +90,7 @@ type SaveAttempt = {
     EnvironmentId,
     UsagePriceWriteResult | { readonly status: "saving" }
   >;
-};
+} & CentralSaveAttempt;
 
 export function UsagePriceOverrides({
   usage,
@@ -126,6 +127,7 @@ export function UsagePriceOverrides({
   const focusRowRef = useRef<string | null>(null);
   const nextRowId = useRef(0);
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
+  const { allSave, inheritors, saveCentral } = useCentralPriceSave(environments, selectedIds);
   const customModels = [
     ...new Set(
       selected.flatMap((environment) => [
@@ -162,7 +164,10 @@ export function UsagePriceOverrides({
     ...drafts.filter((draft) => draft.isNew),
   ];
   const stagedDrafts = drafts.filter((draft) => !isEmptyUsagePriceDraft(draft));
-  const errors = usagePriceTableErrors(selected, stagedDrafts, messages);
+  const { errors } = planUsagePriceSave(
+    { save: allSave, machines: selected, inheritors, inherited: null, drafts: stagedDrafts },
+    messages,
+  );
   // New rows still block Save, but show a price error only once a price or mapping is typed.
   const awaitingPrice = new Set<string>();
   for (const draft of stagedDrafts) {
@@ -184,7 +189,10 @@ export function UsagePriceOverrides({
     attempt?.destinations.filter(
       (destination) => attempt.results.get(destination.environmentId)?.status === "failed",
     ) ?? [];
-  const locked = pending || failedDestinations.length > 0;
+  const centralFailed = attempt?.central?.result.status === "failed";
+  const retrying = failedDestinations.length > 0 || centralFailed;
+  const centralUnreadable = allSave.kind === "central" && allSave.target.unavailable !== null;
+  const locked = pending || retrying;
   const hasChanges = stagedDrafts.length > 0;
   const destinationLabel =
     selected.length === 1
@@ -243,11 +251,19 @@ export function UsagePriceOverrides({
         : { ...rest, alias: value },
     );
   };
+  const footerText = usagePriceFooterText(
+    allSave,
+    { central: attempt?.central ?? null, retrying, hasChanges, destination: destinationLabel },
+    messages,
+  );
   const save = async (retry = false) => {
     if (pending) return;
     const destinations = retry ? failedDestinations : selected;
     const edits = retry && attempt ? attempt.drafts : stagedDrafts;
-    if (destinations.length === 0 || edits.length === 0) return;
+    // A retry writes central again only when central is what failed, and then only through central.
+    if (retry && centralFailed && allSave.kind !== "central") return;
+    const centralSave = allSave.kind === "central" && (!retry || centralFailed) ? allSave : null;
+    if ((destinations.length === 0 && centralSave === null) || edits.length === 0) return;
     const targets = destinations.map(
       (destination) =>
         environments.find(
@@ -259,11 +275,22 @@ export function UsagePriceOverrides({
           unavailable: gt`Environment removed`,
         },
     );
-    const changes = new Map(
-      targets.map((target) => [
-        target.environmentId,
-        usagePriceTableChanges(target, edits, messages),
-      ]),
+    const kept = retry && centralSave === null ? attempt : null;
+    const planInheritors = kept?.inheritors ?? inheritors;
+    const {
+      central,
+      inherited,
+      targets: changes,
+    } = planUsagePriceSave(
+      {
+        save: centralSave,
+        machines: selected,
+        targets,
+        inheritors: planInheritors,
+        inherited: kept?.inherited ?? null,
+        drafts: edits,
+      },
+      messages,
     );
     setPending(true);
     setAttempt((previous) => ({
@@ -273,7 +300,31 @@ export function UsagePriceOverrides({
         ...(retry && previous ? previous.results : []),
         ...targets.map((target) => [target.environmentId, { status: "saving" } as const] as const),
       ]),
+      central:
+        central !== null
+          ? { label: central.label, result: { status: "saving" } }
+          : retry && previous
+            ? previous.central
+            : null,
+      inherited,
+      inheritors: planInheritors,
     }));
+    if (central !== null) {
+      const { result, skipped } = await saveCentral(central, targets);
+      setAttempt((previous) =>
+        previous === null
+          ? null
+          : {
+              ...previous,
+              central: { label: central.label, result },
+              results: new Map([...previous.results, ...skipped]),
+            },
+      );
+      if (result.status === "failed") {
+        setPending(false);
+        return;
+      }
+    }
     let failed = false;
     await writeUsagePrices({
       targets: targets.map((target) => ({
@@ -611,6 +662,7 @@ export function UsagePriceOverrides({
           )}
           {attempt ? (
             <div role="status" className="grid gap-1 text-xs">
+              <UsagePriceCentralRow central={attempt.central} />
               {attempt.destinations.map((destination) => {
                 const result = attempt.results.get(destination.environmentId);
                 return (
@@ -632,32 +684,32 @@ export function UsagePriceOverrides({
                   </div>
                 );
               })}
+              <UsagePriceCentralNote central={attempt.central} retrying={retrying} />
             </div>
           ) : null}
         </DialogPanel>
         <DialogFooter variant="bare" className="items-center sm:justify-between">
-          <span className="text-xs text-muted-foreground sm:flex-1">
-            {hasChanges ? gt`Changes apply to ${{ destination: destinationLabel }}` : ""}
-          </span>
+          <span className="text-xs text-muted-foreground sm:flex-1">{footerText}</span>
           <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto">
             {hasChanges ? (
               <Button variant="ghost" disabled={pending} onClick={discard}>
-                {failedDestinations.length > 0 ? gt`Discard pending changes` : gt`Discard changes`}
+                {retrying ? gt`Discard pending changes` : gt`Discard changes`}
               </Button>
             ) : null}
             <Button
               disabled={
                 pending ||
-                (!hasChanges && failedDestinations.length === 0) ||
-                (failedDestinations.length === 0 && (errors.size > 0 || selected.length === 0))
+                (retrying
+                  ? centralFailed && allSave.kind !== "central"
+                  : allSave.kind === "unreachable" ||
+                    centralUnreadable ||
+                    !hasChanges ||
+                    errors.size > 0 ||
+                    selected.length === 0)
               }
-              onClick={() => void save(failedDestinations.length > 0)}
+              onClick={() => void save(retrying)}
             >
-              {pending
-                ? gt`Saving…`
-                : failedDestinations.length > 0
-                  ? gt`Retry failed saves`
-                  : gt`Save changes`}
+              {pending ? gt`Saving…` : retrying ? gt`Retry failed saves` : gt`Save changes`}
             </Button>
           </div>
         </DialogFooter>

@@ -146,6 +146,25 @@ describe("searchSettings", () => {
     expect(available.map((item) => item.id).filter((id) => gatedIds.has(id))).toEqual([]);
   });
 
+  it("lists Central server only where a central-capable environment is connected", () => {
+    const availability = {
+      hasCloudPublicConfig: true,
+      hasEnvironment: true,
+      hasProviderSettingsEnvironment: true,
+      canManageLocalBackend: false,
+      localEnvironmentDisabled: true,
+      isWslSettingsRowVisible: false,
+      hasThreadAutoSettlement: false,
+    };
+    const results = (hasCentralEnvironment: boolean) =>
+      searchSettings(
+        "central server",
+        filterAvailableSettingsSearchItems({ ...availability, hasCentralEnvironment }),
+      );
+    expect(results(false).map((item) => item.id)).not.toContain("central-server");
+    expect(results(true).map((item) => item.id)).toContain("central-server");
+  });
+
   it("finds keybinding commands by label, command id, and default key", () => {
     expect(searchSettings("toggle sidebar")[0]?.id).toBe("keybinding-sidebar.toggle");
     expect(searchSettings("sidebar.toggle")[0]?.id).toBe("keybinding-sidebar.toggle");
