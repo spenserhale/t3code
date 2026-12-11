@@ -11,6 +11,7 @@ import type {
   IssueReaction,
   IssueState,
 } from "@t3tools/contracts";
+import { issueDisplayBody } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { msg, plural, part } from "gt-i18n";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
@@ -375,12 +376,12 @@ function Description(props: Rows["description"]) {
   return (
     <View layout={{ gap: 12, paddingBottom: 20 }}>
       <SectionHeading title={m(msg("Description"))} />
-      {detail.body.trim() === "" ? (
+      {issueDisplayBody(detail).trim() === "" ? (
         <Text fontSize={15} color={theme.secondary}>
           {m(msg("No description provided."))}
         </Text>
       ) : (
-        <ForgeMarkdown text={detail.body} />
+        <ForgeMarkdown text={issueDisplayBody(detail)} />
       )}
       {detail.reactions !== undefined ? (
         <Reactions reactions={detail.reactions} canReact={props.canReact} />
