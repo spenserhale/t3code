@@ -6,8 +6,9 @@ import {
   formatCheckedAgo,
   type LimitGlanceWindow,
 } from "@t3tools/shared/usageLimitsGlance";
+import { T, useGT, useMessages } from "gt-react";
 import { AlertTriangleIcon, ArrowRightIcon, RotateCcwIcon } from "lucide-react";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { cn } from "../../lib/utils";
 import { providerClients } from "../settings/providerDriverMeta";
@@ -17,16 +18,21 @@ import { useDailyTokens } from "./usageLimitDailyTokens";
 import { useUsageLimitHistory } from "./usageLimitHistoryStore";
 import { LimitGroupName, useCarriedLimitGroups } from "./UsageLimitGroupSections";
 import { PROVIDER_PRESENTATION } from "./usageProviders";
+import { UsageResetTicketBadge } from "./UsageResetTicketBadge";
 
 function WindowMeter({
   window,
   now,
   paired,
+  ticketBadge,
 }: {
   readonly window: LimitGlanceWindow;
   readonly now: number;
   readonly paired: boolean;
+  readonly ticketBadge: ReactNode;
 }) {
+  const gt = useGT();
+  const m = useMessages();
   const expected = window.pace
     ? Math.max(0, Math.min(100, 100 - window.pace.expectedUsedPercent))
     : null;
@@ -36,11 +42,13 @@ function WindowMeter({
       ? Math.max(0, window.resetsAt - now - outlook.inMs)
       : null;
   const warning = early !== null || window.remainingPercent === 0;
+  const resetTimeUnreported = gt`Reset time unreported`;
+  const earlyBy = early === null ? null : formatDuration(early, m);
   const description = [
-    `${window.remainingPercent}% left`,
-    expected === null ? null : `${Math.round(expected)}% expected left by now`,
-    window.resetsIn ?? "Reset time unreported",
-    early === null ? null : `May run out ${formatDuration(early)} before reset`,
+    gt`${{ remaining: window.remainingPercent }}% left`,
+    expected === null ? null : gt`${{ expected: Math.round(expected) }}% expected left by now`,
+    window.resetsIn ?? resetTimeUnreported,
+    earlyBy === null ? null : gt`May run out ${{ early: earlyBy }} before reset`,
   ]
     .filter((part) => part !== null)
     .join(". ");
@@ -61,12 +69,12 @@ function WindowMeter({
       </span>
       <span
         className={cn(
-          "text-right font-medium whitespace-nowrap tabular-nums",
+          "inline-flex items-center justify-end gap-1.5 font-medium whitespace-nowrap tabular-nums",
           paired ? "col-start-2 row-start-2" : "col-start-3 row-start-1",
           warning ? "text-warning-foreground" : "text-foreground",
         )}
       >
-        {window.remainingPercent}%
+        {window.remainingPercent}%{ticketBadge}
       </span>
       <Tooltip>
         <TooltipTrigger
@@ -111,11 +119,11 @@ function WindowMeter({
         )}
       >
         <RotateCcwIcon aria-hidden className="size-2.5 shrink-0" />
-        <span aria-label={window.resetsIn ?? "Reset time unreported"}>
+        <span aria-label={window.resetsIn ?? resetTimeUnreported}>
           {window.resetsIn?.replace("resets in ", "") ?? "–"}
         </span>
       </div>
-      {early === null ? null : (
+      {earlyBy === null ? null : (
         <span
           className={cn(
             "flex items-center gap-1 text-2xs text-warning-foreground",
@@ -123,7 +131,7 @@ function WindowMeter({
           )}
         >
           <AlertTriangleIcon aria-hidden className="size-2.5 shrink-0" />
-          {formatDuration(early)} early
+          {gt`${{ early: earlyBy }} early`}
         </span>
       )}
     </div>
@@ -140,6 +148,7 @@ export function UsageLimitsGlance({
   readonly presentations: LimitPresentations;
   readonly onOpenLimits: () => void;
 }) {
+  const gt = useGT();
   const [now] = useState(() => Date.now());
   const [groups] = useCarriedLimitGroups(accounts, presentations);
   const history = useUsageLimitHistory();
@@ -156,7 +165,7 @@ export function UsageLimitsGlance({
   return (
     <div className="@container flex max-h-[calc(var(--available-height)-1rem)] min-h-0 flex-col gap-2 text-left text-xs">
       <header className="flex shrink-0 items-baseline justify-between gap-3">
-        <span className="text-sm font-medium text-foreground">Limits</span>
+        <span className="text-sm font-medium text-foreground">{gt`Limits`}</span>
         {checked ? (
           <span className="text-2xs text-muted-foreground tabular-nums">{checked}</span>
         ) : null}
@@ -165,7 +174,7 @@ export function UsageLimitsGlance({
         {sections.map(({ group, rows }) => (
           <section
             key={group?.key ?? "all"}
-            aria-label={group?.kind === "email" ? "Account group" : (group?.name ?? "Accounts")}
+            aria-label={group?.kind === "email" ? gt`Account group` : (group?.name ?? gt`Accounts`)}
           >
             {group ? (
               <div className="mb-1 flex min-w-0 items-center gap-1.5 text-2xs font-medium text-muted-foreground">
@@ -174,6 +183,11 @@ export function UsageLimitsGlance({
             ) : null}
             <div className="divide-y divide-border/60">
               {rows.map((row) => {
+                const credits = row.account.limits.resetCredits;
+                const ticketBadge =
+                  credits && credits.availableCount > 0 ? (
+                    <UsageResetTicketBadge credits={credits} now={now} />
+                  ) : null;
                 const color =
                   normalizeProviderAccentColor(row.account.accentColor) ??
                   Object.values(PROVIDER_PRESENTATION).find(
@@ -193,8 +207,9 @@ export function UsageLimitsGlance({
                           <span className="font-medium wrap-anywhere text-foreground">
                             {row.name}
                           </span>
-                          <span className="text-2xs text-muted-foreground">
-                            Reset since checked
+                          <span className="inline-flex items-center gap-1.5 text-2xs text-muted-foreground">
+                            <T>Reset since checked</T>
+                            {ticketBadge}
                           </span>
                         </div>
                       ) : (
@@ -261,6 +276,11 @@ export function UsageLimitsGlance({
                                       window={window}
                                       now={now}
                                       paired={pool.windows.length > 1}
+                                      ticketBadge={
+                                        index === 0 && window === pool.windows.at(-1)
+                                          ? ticketBadge
+                                          : null
+                                      }
                                     />
                                   ))}
                                 </div>
@@ -280,15 +300,17 @@ export function UsageLimitsGlance({
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 pt-2 text-2xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden className="h-1 w-3 rounded-full bg-foreground/60" />
-          Left
+          {gt({ context: "remaining usage" })`Left`}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden className="h-2.5 w-0.5 bg-foreground" />
-          Expected left now
+          <T>Expected left now</T>
         </span>
-        <span>– not started / unavailable</span>
+        <span>
+          <T>– not started / unavailable</T>
+        </span>
         <InlineButton tone="muted" className="ml-auto" onClick={onOpenLimits}>
-          Open limits
+          {gt`Open limits`}
           <ArrowRightIcon aria-hidden className="size-3" />
         </InlineButton>
       </div>
