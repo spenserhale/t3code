@@ -601,6 +601,29 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "secret-command": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Ran ${{ count }} command with secrets`,
+                other: part`Ran ${{ count }} commands with secrets`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to run ${{ count }} command with secrets`,
+                other: part`Tried to run ${{ count }} commands with secrets`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "worktree-handoff": {
       const count = countEntities(entityIds("worktreePath"));
       label = done
