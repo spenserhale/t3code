@@ -11,7 +11,9 @@ import * as Option from "effect/Option";
 import { MessageChannelMain, type WebContents } from "electron";
 
 import { SECRET_APPROVAL_CHANNEL } from "../ipc/channels.ts";
+import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
+import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 
 export type LoginApprovalPrompt = Extract<
   DesktopBrowserCommand,
@@ -49,6 +51,8 @@ const THREAD_NOTE: Record<ApprovalKind, string> = {
   secretReference:
     "Allow for this thread lets it use any saved secret in its commands until the app restarts.",
 };
+
+const NATIVE_ANSWERS: ReadonlyArray<LoginApprovalAnswer> = [false, "once", "thread"];
 
 const wording = (prompt: LoginApprovalPrompt, who: string) => {
   const site = prompt.origin ?? "a website";
@@ -119,6 +123,8 @@ const wording = (prompt: LoginApprovalPrompt, who: string) => {
 
 const make = Effect.gen(function* () {
   const windows = yield* ElectronWindow.ElectronWindow;
+  const settings = yield* DesktopAppSettings.DesktopAppSettings;
+  const dialog = yield* ElectronDialog.ElectronDialog;
   return LoginApprovalDialog.of({
     ask: Effect.fn("LoginApprovalDialog.ask")(function* (_guest, prompt, cancelled) {
       const expiresAt = (yield* Clock.currentTimeMillis) + prompt.timeoutMs;
@@ -133,6 +139,36 @@ const make = Effect.gen(function* () {
         ...(prompt.kind === "secretReference" && prompt.command ? { command: prompt.command } : {}),
         threadNote: THREAD_NOTE[prompt.kind ?? "login"],
       };
+      // A custom frontend is code the app did not ship, possibly code an agent is editing, so it is
+      // never handed the reply port. The saved choice is set before one loads and cleared after.
+      if ((yield* settings.get).customFrontend !== null) {
+        const { response } = yield* dialog
+          .showMessageBox(
+            {
+              signal: AbortSignal.any([
+                AbortSignal.timeout(Math.floor(prompt.timeoutMs)),
+                ...(cancelled === undefined ? [] : [cancelled]),
+              ]),
+              type: "question",
+              buttons: ["Deny", "Allow once", "Allow for this thread"],
+              // Deny by default, so an Enter typed into the page cannot approve.
+              defaultId: 0,
+              cancelId: 0,
+              noLink: true,
+              message: card.message,
+              detail: [
+                ...card.detail,
+                ...(card.command ? [`Command: ${card.command}`] : []),
+                card.threadNote,
+              ].join("\n\n"),
+            },
+            owner,
+          )
+          .pipe(Effect.orElseSucceed(() => ({ response: 0 })));
+        return cancelled?.aborted || (yield* Clock.currentTimeMillis) >= expiresAt
+          ? false
+          : (NATIVE_ANSWERS[response] ?? false);
+      }
       // Transfer the reply port only to the app's main frame. Each port answers exactly one request.
       const result = yield* Effect.acquireUseRelease(
         Effect.sync(() => new MessageChannelMain()),

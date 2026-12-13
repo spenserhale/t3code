@@ -4,10 +4,13 @@ import { vi } from "vite-plus/test";
 import type { DesktopSecretApproval } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as TestClock from "effect/testing/TestClock";
 
+import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
+import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as LoginApprovalDialog from "./LoginApprovalDialog.ts";
 
 class TestPort extends NodeEvents.EventEmitter {
@@ -23,7 +26,11 @@ vi.mock("electron", () => ({
   },
 }));
 
-const setup = Effect.gen(function* () {
+const makeSetup = Effect.fnUntraced(function* (
+  customFrontend: DesktopAppSettings.CustomFrontend | null = null,
+  response = 0,
+) {
+  const boxes: Electron.MessageBoxOptions[] = [];
   const shown = yield* Queue.unbounded<{ card: DesktopSecretApproval; port: TestPort }>();
   const mainFrame = {
     postMessage: (_channel: string, card: DesktopSecretApproval, ports: [{ peer: TestPort }]) =>
@@ -31,7 +38,24 @@ const setup = Effect.gen(function* () {
   };
   const owner = { webContents: { mainFrame } } as unknown as Electron.BrowserWindow;
   const approvals = yield* LoginApprovalDialog.LoginApprovalDialog.pipe(
-    Effect.provide(LoginApprovalDialog.layer),
+    Effect.provide(
+      LoginApprovalDialog.layer.pipe(
+        Layer.provide(
+          DesktopAppSettings.layerTest({
+            ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
+            customFrontend,
+          }),
+        ),
+      ),
+    ),
+    Effect.provideService(ElectronDialog.ElectronDialog, {
+      ...ElectronDialog.make,
+      showMessageBox: (options) =>
+        Effect.sync(() => {
+          boxes.push(options);
+          return { response, checkboxChecked: false };
+        }),
+    }),
     Effect.provideService(ElectronWindow.ElectronWindow, {
       create: () => Effect.die("unexpected window creation"),
       main: Effect.succeedSome(owner),
@@ -59,8 +83,9 @@ const setup = Effect.gen(function* () {
       },
       cancelled,
     );
-  return { ask, shown };
+  return { ask, shown, boxes };
 });
+const setup = makeSetup();
 
 it.effect.each(["once", "thread", false, "invalid"] as const)(
   "handles %s on its request port",
@@ -92,5 +117,22 @@ it.effect.each(["cancel", "timeout", "disconnect"])(
       assert.equal(yield* Fiber.join(waiting), false);
       assert.deepEqual(port.postMessage.mock.calls, [["closed"]]);
       assert.equal(port.close.mock.calls.length, 1);
+    }),
+);
+
+it.effect.each([
+  [0, false],
+  [1, "once"],
+  [2, "thread"],
+] as const)(
+  "asks in a system dialog, never in the window, while a custom frontend is chosen (button %s)",
+  ([response, answer]) =>
+    Effect.gen(function* () {
+      const { ask, shown, boxes } = yield* makeSetup({ directory: "/tmp/frontend" }, response);
+      assert.equal(yield* ask(), answer);
+      assert.equal(yield* Queue.size(shown), 0);
+      assert.equal(boxes.length, 1);
+      assert.equal(boxes[0]?.defaultId, 0);
+      assert.include(boxes[0]?.detail ?? "", "until the app restarts");
     }),
 );
