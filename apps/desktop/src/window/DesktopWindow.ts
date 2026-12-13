@@ -991,7 +991,15 @@ export const make = Effect.gen(function* () {
     });
     window.webContents.on("input-event", (_event, input) => {
       if (window.isDestroyed()) return;
-      if (input.type === "mouseDown" || input.type === "mouseWheel") altMenuTap?.disarm();
+      if (
+        input.type === "mouseDown" ||
+        input.type === "mouseWheel" ||
+        // Alt pressed while dragging a thread links it, so letting go of Alt is not a tap.
+        input.type === "mouseUp" ||
+        (input.type === "mouseMove" && input.modifiers?.includes("leftbuttondown"))
+      ) {
+        altMenuTap?.disarm();
+      }
       if (input.type === "gestureScrollBegin") {
         window.webContents.send(TRACKPAD_SCROLL_BEGIN_CHANNEL);
       } else if (input.type === "gestureScrollEnd") {
