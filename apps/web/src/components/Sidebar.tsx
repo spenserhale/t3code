@@ -150,7 +150,8 @@ import type { SidebarInboxThreadOrder } from "@t3tools/contracts/settings";
 import {
   inboxChanges,
   isSidebarInboxStatusOrdered,
-  projectSidebarInboxDrop,
+  isSidebarInboxTimeOrdered,
+  previewSidebarInboxRows,
   sortSidebarInboxThreads,
 } from "./Sidebar.inboxOrder";
 import { useClientSettings } from "../hooks/useSettings";
@@ -2638,14 +2639,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const draggedRow = dragState === null ? undefined : threadByKey.get(dragState.activeKey);
   const draggedActiveOrder =
     dragState && draggedRow && inboxOrder !== "default"
-      ? sortSidebarInboxThreads(
-          [
-            ...activeThreads.filter((row) => threadShellKey(row) !== dragState.activeKey),
-            projectSidebarInboxDrop(draggedRow, dragState.occurredAt),
-          ],
-          inboxOrder,
-          dragState.occurredAt,
-        ).map(threadShellKey)
+      ? previewSidebarInboxRows({
+          activeThreads,
+          dragged: draggedRow,
+          // Only a drag from Pinned or the inbox changes the group; see `planDrop`.
+          group:
+            dragState.activeSection !== "pinned" && dragState.activeSection !== "active"
+              ? draggedRow.group
+              : dragState.targetGroup === null
+                ? null
+                : (groupOutlinesByGroup.get(dragState.targetGroup)?.group ?? draggedRow.group),
+          order: inboxOrder,
+          now: dragState.occurredAt,
+          headingKey: (groupId) =>
+            sidebarListItems.find(
+              (item): item is Extract<SidebarListItem, { kind: "group" }> =>
+                item.kind === "group" && item.section === "active" && item.group === groupId,
+            )?.key,
+        })
       : undefined;
   const operableEnvironments = useEnvironmentsWithScope(
     connectedEnvironmentIds.map((environmentId) => ({ environmentId })),
@@ -2664,6 +2675,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
   const draggedKey = dragState?.activeKey;
   const dragActivationY = dragState?.activationY;
+  const activeTimeOrdered = isSidebarInboxTimeOrdered(inboxOrder);
   // What dropping the dragged row on `overId` does. Null when the drop changes nothing.
   const planDrop = (activeKey: string, overId: string) => {
     const target = resolveSidebarDropTarget(sidebarListItems, activeKey, overId);
@@ -2671,6 +2683,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const outline = groupOutlines.get(activeKey);
     if (outline) {
       const pinned = target.section === "pinned";
+      // A time order places the inbox's groups by itself.
+      if (!pinned && activeTimeOrdered) return null;
       const order = pinned ? target.pinnedOrder : target.activeOrder;
       const current = pinned ? pinnedKeys : activeKeys;
       if (order.every((key, index) => key === current[index])) return null;
@@ -2716,7 +2730,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       pinnedOrder: pinnedKeys,
       pinnedKeysById,
       reorderableKeys,
-      activeTimeOrdered: inboxOrder !== "default",
+      activeTimeOrdered,
       activeOrder: activeKeys,
       activeKeysById,
     });
@@ -2743,12 +2757,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       // leaves the group's first place alone can change the group with no key write.
       const order = target.section === "pinned" ? target.pinnedOrder : target.activeOrder;
       const current = target.section === "pinned" ? pinnedKeys : activeKeys;
+      if (group === undefined || target.section !== source) return null;
+      // A time order has no places to keep, so a drop in the inbox can always change the group.
       if (
-        group === undefined ||
-        target.section !== source ||
-        target.heir !== undefined ||
-        order.length !== current.length ||
-        order.some((key, index) => key !== current[index])
+        !(activeTimeOrdered && source === "active") &&
+        (target.heir !== undefined ||
+          order.length !== current.length ||
+          order.some((key, index) => key !== current[index]))
       )
         return null;
     }
@@ -2807,7 +2822,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? plan.order
             : target.section === "pinned"
               ? target.pinnedOrder
-              : target.activeOrder,
+              : activeTimeOrdered
+                ? null
+                : target.activeOrder,
       // Stored keys, not sort keys: an unpinned row gaining its implied key is not a foreign write.
       keysAtDrop:
         target.section === "active"
