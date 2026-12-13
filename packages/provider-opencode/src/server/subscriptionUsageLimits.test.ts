@@ -140,4 +140,61 @@ describe("makeSubscriptionUsageLimits", () => {
       );
     }).pipe(Effect.provide(api.layer));
   });
+
+  it.effect(
+    "wires OpenRouter budget, free daily requests, windowNotes, and balance into subscriptions",
+    () => {
+      const api = probesApi({
+        "/api/v1/key": {
+          data: {
+            label: "sk-or-v1-fc1...d6f",
+            effective_budget: {
+              scope: "key_limit",
+              limit_usd: 50,
+              spend_usd: 5,
+              remaining_usd: 45,
+              reset_interval: "weekly",
+              resets_at: "2026-12-14T00:00:00.000Z",
+            },
+            free_model_daily_requests: { used: 12, limit: 1000, remaining: 988 },
+            usage_monthly: 5,
+          },
+        },
+        "/api/v1/credits": { data: { total_credits: 10, total_usage: 5.4 } },
+      });
+      return Effect.gen(function* () {
+        const { usageLimits } = yield* makeSubscriptionUsageLimits({
+          ...account(),
+          environment: {
+            OPENCODE_AUTH_CONTENT: encodeJson({
+              openrouter: { type: "api", key: "sk-or-key" },
+            }),
+          },
+        });
+        const combined = yield* usageLimits;
+        assert.deepStrictEqual(
+          combined.subscriptions?.map(({ id, label, windowIds, credit, balance, windowNotes }) => ({
+            id,
+            label,
+            windowIds,
+            creditWindowId: credit?.windowId,
+            allowanceUsd: credit?.allowanceUsd,
+            balance,
+            windowNotes,
+          })),
+          [
+            {
+              id: "openrouter",
+              label: "OpenRouter",
+              windowIds: ["openrouter_budget_weekly", "openrouter_free_daily"],
+              creditWindowId: "openrouter_budget_weekly",
+              allowanceUsd: 50,
+              balance: { balanceUsd: 4.6, monthSpendUsd: 5 },
+              windowNotes: { openrouter_free_daily: "12 / 1,000 free requests · 20/min" },
+            },
+          ],
+        );
+      }).pipe(Effect.provide(api.layer));
+    },
+  );
 });
