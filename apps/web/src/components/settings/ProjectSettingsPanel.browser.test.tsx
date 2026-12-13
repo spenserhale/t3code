@@ -595,5 +595,4 @@ describe("project settings scope", () => {
     expect(screen.container.textContent).toContain("/work/primary");
     expect(screen.container.textContent).not.toContain("/work/remote");
   });
-
 });

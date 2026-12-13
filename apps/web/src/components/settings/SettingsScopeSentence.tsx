@@ -538,12 +538,9 @@ function EnvironmentCheckboxMenu({
   const [draft, setDraft] = useState<ReadonlySet<string> | null>(null);
   const [query, setQuery] = useState("");
   const checked = draft ?? new Set(selected);
-  const needle = query.trim().normalize("NFD").toLowerCase();
+  const needle = foldSearchText(query.trim());
   const visible = orderedOptions.filter((option) =>
-    `${option.label} ${option.secondary ?? ""} ${option.value}`
-      .normalize("NFD")
-      .toLowerCase()
-      .includes(needle),
+    foldSearchText(`${option.label} ${option.secondary ?? ""} ${option.value}`).includes(needle),
   );
   const checkedIds = options.filter(({ value }) => checked.has(value)).map(({ value }) => value);
   const changed = checkedIds.length !== selected.length || selected.some((id) => !checked.has(id));
