@@ -128,6 +128,31 @@ const lookupFailingWith = (cause: unknown, detail: string) =>
     ),
   );
 
+it.effect("only returns fork metadata for lookups that request it", () =>
+  Effect.gen(function* () {
+    const service = yield* SourceControlRepositoryService.SourceControlRepositoryService;
+    const input = {
+      provider: SourceControlProviderKind.make("github"),
+      repository: CLONE_URLS.nameWithOwner,
+    };
+    const expected = { provider: input.provider, ...CLONE_URLS };
+    assert.deepStrictEqual(yield* service.lookupRepository(input), expected);
+    assert.deepStrictEqual(yield* service.lookupRepository({ ...input, includeForkParent: true }), {
+      ...expected,
+      parentNameWithOwner: "upstream/t3code",
+    });
+  }).pipe(
+    Effect.provide(
+      layer({
+        provider: makeProvider({
+          getRepositoryCloneUrls: () =>
+            Effect.succeed({ ...CLONE_URLS, parentNameWithOwner: "upstream/t3code" }),
+        }),
+      }),
+    ),
+  ),
+);
+
 it.effect("keeps a host's raw response text out of a failed repository lookup", () =>
   Effect.gen(function* () {
     const error = yield* lookupFailingWith(

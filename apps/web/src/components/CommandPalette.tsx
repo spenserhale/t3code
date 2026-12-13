@@ -15,8 +15,6 @@ import {
   getCloneDestinationBrowsePath,
   getCloneDestinationForPickedFolder,
   getCloneDestinationPath,
-  getCloneDirectoryLeafName,
-  getCloneDirectoryPath,
   getDefaultCloneUrl,
   getNewProjectPathPreview,
   getNewProjectPublishTarget,
@@ -123,6 +121,8 @@ import {
   copyPromptLink,
   promptLinkRepositoryOf,
 } from "./promptLinks/copyPromptLink";
+import { useGitHubFork, useIncludeOrganizationPath } from "../hooks/useIncludeOrganizationPath";
+import { getCloneSuggestion } from "../lib/cloneDestination";
 import { useClientSettings } from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { readLocalApi } from "../localApi";
@@ -651,6 +651,7 @@ function OpenCommandPaletteDialog(props: {
     null,
   );
   const [isPickingProjectFolder, setIsPickingProjectFolder] = useState(false);
+  const [includeOrganization, setIncludeOrganization] = useIncludeOrganizationPath();
   const [addProjectCloneFlow, setAddProjectCloneFlow] = useState<AddProjectCloneFlow | null>(null);
   const [newProjectFlow, setNewProjectFlow] = useState<{
     readonly environmentId: EnvironmentId;
@@ -883,16 +884,33 @@ function OpenCommandPaletteDialog(props: {
   );
   const isRemoteProjectCloneFlow = addProjectCloneFlow !== null;
   const isRemoteProjectRepositoryStep = addProjectCloneFlow?.step === "repository";
-  const pinnedCloneDirectoryName =
-    addProjectCloneFlow?.step === "confirm"
-      ? getCloneDirectoryLeafName(
-          addProjectCloneFlow.remoteUrl,
-          environments.find(
-            (candidate) => candidate.environmentId === addProjectCloneFlow.environmentId,
-          )?.serverConfig?.settings.ghqCloneLayout === true,
-          addProjectCloneFlow.repository?.nameWithOwner ?? addProjectCloneFlow.remoteUrl,
-        )
-      : "";
+  type CloneConfirmation = Extract<AddProjectCloneFlow, { step: "confirm" }>;
+  function suggestDestination(flow: CloneConfirmation, grouped = includeOrganization) {
+    return getCloneSuggestion({
+      remoteUrl: flow.remoteUrl,
+      repository: flow.repository?.nameWithOwner,
+      parentNameWithOwner: flow.repository?.parentNameWithOwner,
+      settings: browseEnvironment?.serverConfig?.settings,
+      includeOrganization: grouped,
+    });
+  }
+  const cloneSuggestion =
+    addProjectCloneFlow?.step === "confirm" ? suggestDestination(addProjectCloneFlow) : null;
+  const { fork, forkPending } = useGitHubFork(
+    addProjectCloneFlow?.environmentId,
+    includeOrganization &&
+      addProjectCloneFlow?.step === "confirm" &&
+      !addProjectCloneFlow.repository
+      ? addProjectCloneFlow.remoteUrl
+      : null,
+  );
+  if (fork && addProjectCloneFlow?.step === "confirm" && !addProjectCloneFlow.repository) {
+    // Keep the pasted transport and any destination edited while the parent lookup ran.
+    const confirmed = { ...addProjectCloneFlow, repository: fork };
+    setAddProjectCloneFlow(confirmed);
+    if (query === cloneSuggestion?.path) setQuery(suggestDestination(confirmed).path);
+  }
+  const pinnedCloneDirectoryName = cloneSuggestion?.leafName ?? "";
   const canBrowsePaths =
     browseEnvironmentId !== null && !isRemoteProjectRepositoryStep && newProjectFlow === null;
   const browsePath = getFilesystemBrowsePath(query, browseEnvironmentPlatform, canBrowsePaths);
@@ -2586,20 +2604,22 @@ function OpenCommandPaletteDialog(props: {
     if (created.value) closeProjectView();
   }
 
-  function getDefaultCloneDestination(
-    environmentId: EnvironmentId,
-    remoteUrl: string,
-    repository?: string,
-  ): string {
-    const environment = environments.find((candidate) => candidate.environmentId === environmentId);
-    return getCloneDestinationPath(
-      getAddProjectInitialQueryForEnvironment(environmentId),
-      getCloneDirectoryPath(
-        remoteUrl,
-        environment?.serverConfig?.settings.ghqCloneLayout === true,
-        repository,
-      ),
-    );
+  function confirmClone(flow: CloneConfirmation): void {
+    setAddProjectCloneFlow(flow);
+    setHighlightedItemValue(null);
+    setQuery(suggestDestination(flow).path);
+    setBrowseGeneration((generation) => generation + 1);
+  }
+
+  function changeOrganizationPath(checked: boolean): void {
+    if (addProjectCloneFlow?.step !== "confirm") return;
+    setIncludeOrganization(checked);
+    // Keep an explicitly typed or browsed destination.
+    if (query !== cloneSuggestion?.path) return;
+    browseNavigation.invalidate();
+    clearTypedHighlight();
+    setQuery(suggestDestination(addProjectCloneFlow, checked).path);
+    setBrowseGeneration((generation) => generation + 1);
   }
 
   async function submitAddProjectCloneFlow(destinationPathInput?: string): Promise<void> {
@@ -2644,11 +2664,7 @@ function OpenCommandPaletteDialog(props: {
       const provider = addProjectRemoteSourceProvider(addProjectCloneFlow.source);
       if (!provider) {
         const remoteUrl = normalizePastedCloneUrl(rawRepository);
-        const destinationPath = getDefaultCloneDestination(
-          addProjectCloneFlow.environmentId,
-          remoteUrl,
-        );
-        setAddProjectCloneFlow({
+        confirmClone({
           step: "confirm",
           environmentId: addProjectCloneFlow.environmentId,
           source: addProjectCloneFlow.source,
@@ -2656,9 +2672,6 @@ function OpenCommandPaletteDialog(props: {
           repository: null,
           remoteUrl,
         });
-        setHighlightedItemValue(null);
-        setQuery(destinationPath);
-        setBrowseGeneration((generation) => generation + 1);
         return;
       }
 
@@ -2669,6 +2682,7 @@ function OpenCommandPaletteDialog(props: {
         input: {
           provider,
           repository: rawRepository,
+          ...(provider === "github" ? { includeForkParent: true } : {}),
         },
       });
       if (lookupGeneration !== cloneLookupGeneration.current) return;
@@ -2687,12 +2701,7 @@ function OpenCommandPaletteDialog(props: {
       }
       const repository = lookupResult.value;
       const remoteUrl = getDefaultCloneUrl(repository);
-      const destinationPath = getDefaultCloneDestination(
-        addProjectCloneFlow.environmentId,
-        remoteUrl,
-        repository.nameWithOwner,
-      );
-      setAddProjectCloneFlow({
+      confirmClone({
         step: "confirm",
         environmentId: addProjectCloneFlow.environmentId,
         source: addProjectCloneFlow.source,
@@ -2700,12 +2709,10 @@ function OpenCommandPaletteDialog(props: {
         repository,
         remoteUrl,
       });
-      setHighlightedItemValue(null);
-      setQuery(destinationPath);
-      setBrowseGeneration((generation) => generation + 1);
       return;
     }
 
+    if (forkPending) return;
     const rawDestination = (destinationPathInput ?? query).trim();
     if (
       !readEnvironmentScope(addProjectCloneFlow.environmentId, AuthSourceControlWriteScope) ||
@@ -3044,6 +3051,7 @@ function OpenCommandPaletteDialog(props: {
   const isCloneDestinationStep = addProjectCloneFlow?.step === "confirm";
   const canSubmitBrowsePath =
     isBrowsing &&
+    !forkPending &&
     !relativePathNeedsActiveProject &&
     canCreateProject &&
     (workspaceFolder === null || (!workspaceFolderPending && query.trim().length > 0)) &&
@@ -3079,7 +3087,7 @@ function OpenCommandPaletteDialog(props: {
       ? gt`Continue`
       : gt`Lookup`
     : null;
-  const isRemoteProjectPending = isRemoteProjectLookingUp || isRemoteProjectCloning;
+  const isRemoteProjectPending = isRemoteProjectLookingUp || isRemoteProjectCloning || forkPending;
   const canSubmitRemoteProjectFlow =
     addProjectCloneFlow?.step === "repository" &&
     query.trim().length > 0 &&
@@ -3535,9 +3543,11 @@ function OpenCommandPaletteDialog(props: {
         label={
           workspaceFolderPending
             ? gt`Saving…`
-            : isCloneDestinationStep && isRemoteProjectPending
-              ? gt`Cloning`
-              : submitActionLabel
+            : forkPending
+              ? gt`Working`
+              : isCloneDestinationStep && isRemoteProjectPending
+                ? gt`Cloning`
+                : submitActionLabel
         }
         shortcutLabel={addShortcutLabel}
         ariaLabel={browseSubmitLabel}
@@ -3674,7 +3684,14 @@ function OpenCommandPaletteDialog(props: {
           title={
             addProjectCloneFlow.repository?.nameWithOwner ?? addProjectCloneFlow.repositoryInput
           }
-          description={addProjectCloneFlow.repository?.url ?? addProjectCloneFlow.remoteUrl}
+          description={
+            addProjectCloneFlow.source === "url"
+              ? addProjectCloneFlow.remoteUrl
+              : (addProjectCloneFlow.repository?.url ?? addProjectCloneFlow.remoteUrl)
+          }
+          parentNameWithOwner={addProjectCloneFlow.repository?.parentNameWithOwner}
+          includeOrganization={cloneSuggestion?.hasOrganization ? includeOrganization : null}
+          onIncludeOrganizationChange={changeOrganizationPath}
         />
       ) : null}
       {workspaceFolderError ? (
