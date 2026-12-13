@@ -22,6 +22,7 @@ import { shortcutLabelForCommand } from "~/keybindings";
 import type { SidebarEnvironmentScope } from "~/sidebarEnvironmentScope";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { textDirection } from "~/textDirection";
+import { CheckoutPoolAvailability } from "../CheckoutPoolAvailability";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { ProjectRowActions } from "../ProjectComboboxRow";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
@@ -200,6 +201,7 @@ export function SidebarProjectScopeMenu({
   };
 
   const listExtraData = {
+    open: menuState.open,
     projectScopeKeys,
     showProjectEnvironments,
     primaryEnvironmentId,
@@ -451,6 +453,9 @@ export function SidebarProjectScopeMenu({
                 >
                   {label}
                 </span>
+                {project && menuState.open ? (
+                  <CheckoutPoolAvailability groupKey={project.projectKey} />
+                ) : null}
                 {project && showProjectEnvironments ? (
                   <ProjectEnvironmentBadge
                     group={project}
