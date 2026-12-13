@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - fixtures are read once at module load, outside any Effect.
+// oxlint-disable effecttsgo/node-builtin-import -- fixtures are read once at module load, outside any Effect.
 import { expect, it } from "@effect/vitest";
 import type { ServerSettings as ServerSettingsValue } from "@t3tools/contracts";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
