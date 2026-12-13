@@ -8,6 +8,14 @@ function formatPlanUsd(value: number): string {
   return Number.isInteger(value) ? `$${value.toLocaleString("en-US")}` : formatUsd(value);
 }
 
+/** Whether a subscription's credit pool describes `windowId` (all windows when unscoped). */
+export function creditAppliesToWindow(
+  credit: ServerProviderUsageCredit,
+  windowId: string,
+): boolean {
+  return credit.windowId === undefined || credit.windowId === windowId;
+}
+
 /**
  * One line about a subscription's credit pool, as parts to join with a separator: what the period
  * has used, what is left and when it expires, what that use would cost at OpenRouter's
@@ -18,7 +26,7 @@ export function creditSummary(
   options: { readonly timeZone?: string } = {},
 ): ReadonlyArray<string> {
   const spentUsd = Math.max(0, credit.allowanceUsd - credit.balanceUsd);
-  const periodEnd = new Date(credit.periodEnd);
+  const periodEnd = credit.periodEnd === undefined ? null : new Date(credit.periodEnd);
   const left = `${formatUsd(credit.balanceUsd)} left`;
   const day = new Intl.DateTimeFormat("en-US", {
     month: "short",
@@ -36,7 +44,9 @@ export function creditSummary(
     );
   }
   parts.push(
-    Number.isNaN(periodEnd.getTime()) ? left : `${left}, expires ${day.format(periodEnd)}`,
+    periodEnd === null || Number.isNaN(periodEnd.getTime())
+      ? left
+      : `${left}, expires ${day.format(periodEnd)}`,
   );
   if (credit.openRouterValueUsd !== undefined) {
     parts.push(`≈ ${formatUsd(credit.openRouterValueUsd)} at OpenRouter private rates`);

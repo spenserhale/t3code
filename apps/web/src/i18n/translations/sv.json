@@ -23414,6 +23414,9 @@
   "b2e726ef35875612": [["amount"], " kvar"],
   "d2c9cad2ab000d6f": [["amount"], " reserverat"],
   "4abd3c5cc3e9ed12": [["amount"], " denna månad"],
+  "a28f372569701dcc": "Gränser för OpenRouter gratisnivå",
+  "9c5a7bc592c9778e": "Visa OpenRouters dagliga förfrågningskvot för gratismodeller under Gränser. Utgiftsbudgetar för nycklar visas alltid när de är inställda.",
+  "673a33eaac52fb0e": "användning kvot openrouter gratis daglig modeller 50 1000 förfrågningar gränser",
   "e321d312eb7386a8": "Verkställ",
   "01643a409291a20b": "Inga matchande miljöer",
   "2c51853629296acf": ["Modellen är inte tillgänglig i ", ["environment"], "."]

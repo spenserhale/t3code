@@ -75,10 +75,10 @@ export function AccountBalanceRows({
   // The provider's heading already names its only account.
   const named = accounts.length > 1;
   return accounts.map((account) =>
-    account.balance && account.limits.windows.length === 0 ? (
+    account.balance ? (
       <AccountBalanceRow
         key={account.key}
-        name={named ? nameOf(account) : null}
+        name={named || account.limits.windows.length > 0 ? nameOf(account) : null}
         balance={account.balance}
         checkedAt={account.limits.checkedAt}
       />

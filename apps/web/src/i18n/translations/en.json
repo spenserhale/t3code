@@ -23269,6 +23269,9 @@
   "b2e726ef35875612": [["amount"], " left"],
   "d2c9cad2ab000d6f": ["held ", ["amount"]],
   "4abd3c5cc3e9ed12": [["amount"], " this month"],
+  "a28f372569701dcc": "OpenRouter free-tier limits",
+  "9c5a7bc592c9778e": "Show OpenRouter's daily free-model request quota on Limits. Key spend budgets always appear when set.",
+  "673a33eaac52fb0e": "usage quota openrouter free daily models 50 1000 requests limits",
   "e321d312eb7386a8": "Apply",
   "01643a409291a20b": "No matching environments",
   "2c51853629296acf": ["This model is unavailable on ", ["environment"], "."]

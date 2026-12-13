@@ -25215,6 +25215,9 @@
   "b2e726ef35875612": ["Pozostało ", ["amount"]],
   "d2c9cad2ab000d6f": ["Zarezerwowano ", ["amount"]],
   "4abd3c5cc3e9ed12": [["amount"], " w tym miesiącu"],
+  "a28f372569701dcc": "Limity darmowego planu OpenRouter",
+  "9c5a7bc592c9778e": "Pokaż dzienny limit zapytań do darmowych modeli OpenRouter w zakładce Limity. Budżety wydatków klucza są zawsze widoczne, jeśli zostały ustawione.",
+  "673a33eaac52fb0e": "użycie limit openrouter darmowe dzienny modele 50 1000 zapytania limity",
   "e321d312eb7386a8": "Zastosuj",
   "01643a409291a20b": "Brak pasujących środowisk",
   "2c51853629296acf": ["Ten model jest niedostępny w ", ["environment"], "."]
