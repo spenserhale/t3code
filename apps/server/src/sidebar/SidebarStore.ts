@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - a small synchronous sidecar database, outside the core SQL client.
+// oxlint-disable effecttsgo/node-builtin-import -- a small synchronous sidecar database, outside the core SQL client
 /**
  * `sidebar.sqlite`, beside the core database: fork data that must never touch the core schema.
  * Rows reference core data by id only; deleting the file loses fork data and nothing else.
