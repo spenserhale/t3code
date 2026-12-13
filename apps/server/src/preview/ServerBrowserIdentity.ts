@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off - Playwright steps run outside the Effect runtime, on the page's wall clock.
+// oxlint-disable effecttsgo/global-date -- Playwright steps run outside the Effect runtime, on the page's wall clock.
 import type {
   PreviewAutomationFillIdentityRequest,
   PreviewAutomationFillIdentityResult,
