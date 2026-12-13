@@ -15464,6 +15464,8 @@
       "v": "v"
     }
   ],
+  "a28f372569701dcc": "Limity darmowego planu OpenRouter",
+  "9c5a7bc592c9778e": "Pokaż dzienny limit zapytań do darmowych modeli OpenRouter w zakładce Limity. Budżety wydatków klucza są zawsze widoczne, jeśli zostały ustawione.",
   "eaf3beb8101eccd9": "Nic nie wybrano",
   "dea49c81fa97b424": "Funkcje Labs nie są stabilne",
   "1e238b283c385d38": "Włącz tylko to, co chcesz wypróbować. Każdą z nich możesz później wyłączyć tutaj.",

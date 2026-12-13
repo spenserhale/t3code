@@ -36,6 +36,7 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
     readonly serverUrl: string;
     readonly environment: NodeJS.ProcessEnv;
     readonly openCodeLimits: Effect.Effect<ServerProviderUsageLimits>;
+    readonly trackOpenRouterFreeLimits?: Effect.Effect<boolean> | undefined;
   }) {
     const services = yield* Effect.context<
       FileSystem.FileSystem | Path.Path | HttpClient.HttpClient | Digest.Digest
@@ -47,7 +48,14 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
     );
     const readUnlidLimits = yield* keepLastGoodUsageLimits(readUnlidUsageLimits(input));
     const readOpenRouterLimits = yield* keepLastGoodUsageLimits(
-      readOpenCodeOpenRouterUsageLimits(input),
+      readOpenCodeOpenRouterUsageLimits({
+        enabled: input.enabled,
+        serverUrl: input.serverUrl,
+        environment: input.environment,
+        ...(input.trackOpenRouterFreeLimits
+          ? { includeFreeDaily: input.trackOpenRouterFreeLimits }
+          : {}),
+      }),
     );
     const readCopilotLimits = yield* keepLastGoodUsageLimits(
       yield* makeOpenCodeGitHubCopilotUsageLimits({ ...input, integrationId: "github-copilot" }),

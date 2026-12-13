@@ -142,8 +142,9 @@ describe("makeSubscriptionUsageLimits", () => {
   });
 
   it.effect(
-    "wires OpenRouter budget, free daily requests, windowNotes, and balance into subscriptions",
+    "wires OpenRouter budget by default and gates free daily requests behind trackOpenRouterFreeLimits",
     () => {
+      let includeFree = false;
       const api = probesApi({
         "/api/v1/key": {
           data: {
@@ -170,30 +171,89 @@ describe("makeSubscriptionUsageLimits", () => {
               openrouter: { type: "api", key: "sk-or-key" },
             }),
           },
+          trackOpenRouterFreeLimits: Effect.sync(() => includeFree),
         });
-        const combined = yield* usageLimits;
+        const budgetOnly = yield* usageLimits;
         assert.deepStrictEqual(
-          combined.subscriptions?.map(({ id, label, windowIds, credit, balance, windowNotes }) => ({
+          budgetOnly.subscriptions?.map(
+            ({ id, label, windowIds, credit, balance, windowNotes }) => ({
+              id,
+              label,
+              windowIds,
+              creditWindowId: credit?.windowId,
+              allowanceUsd: credit?.allowanceUsd,
+              balance,
+              windowNotes,
+            }),
+          ),
+          [
+            {
+              id: "openrouter",
+              label: "OpenRouter",
+              windowIds: ["openrouter_budget_weekly"],
+              creditWindowId: "openrouter_budget_weekly",
+              allowanceUsd: 50,
+              balance: { balanceUsd: 4.6, monthSpendUsd: 5 },
+              windowNotes: undefined,
+            },
+          ],
+        );
+
+        includeFree = true;
+        const withFree = yield* usageLimits;
+        assert.deepStrictEqual(
+          withFree.subscriptions?.map(({ id, windowIds, windowNotes }) => ({
             id,
-            label,
             windowIds,
-            creditWindowId: credit?.windowId,
-            allowanceUsd: credit?.allowanceUsd,
-            balance,
             windowNotes,
           })),
           [
             {
               id: "openrouter",
-              label: "OpenRouter",
               windowIds: ["openrouter_budget_weekly", "openrouter_free_daily"],
-              creditWindowId: "openrouter_budget_weekly",
-              allowanceUsd: 50,
-              balance: { balanceUsd: 4.6, monthSpendUsd: 5 },
               windowNotes: { openrouter_free_daily: "12 / 1,000 free requests · 20/min" },
             },
           ],
         );
+      }).pipe(Effect.provide(api.layer));
+    },
+  );
+
+  it.effect(
+    "clears a budgetless OpenRouter subscription when trackOpenRouterFreeLimits turns back off",
+    () => {
+      let includeFree = true;
+      const api = probesApi({
+        "/api/v1/key": {
+          data: {
+            label: "sk-or-v1-payg...key",
+            limit: null,
+            free_model_daily_requests: { used: 3, limit: 1000, remaining: 997 },
+            usage_monthly: 1.5,
+          },
+        },
+        "/api/v1/credits": { data: { total_credits: 10, total_usage: 5.4 } },
+      });
+      return Effect.gen(function* () {
+        const { usageLimits } = yield* makeSubscriptionUsageLimits({
+          ...account(),
+          environment: {
+            OPENCODE_AUTH_CONTENT: encodeJson({
+              openrouter: { type: "api", key: "sk-or-key" },
+            }),
+          },
+          trackOpenRouterFreeLimits: Effect.sync(() => includeFree),
+        });
+        const withFree = yield* usageLimits;
+        assert.deepStrictEqual(
+          withFree.subscriptions?.map((sub) => sub.id),
+          ["openrouter"],
+        );
+
+        includeFree = false;
+        const hidden = yield* usageLimits;
+        assert.strictEqual(hidden.unavailable?.reason, "unsupported");
+        assert.strictEqual(hidden.subscriptions, undefined);
       }).pipe(Effect.provide(api.layer));
     },
   );

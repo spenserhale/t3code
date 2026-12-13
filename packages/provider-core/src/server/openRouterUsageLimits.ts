@@ -283,14 +283,18 @@ function subscriptionLabelFor(rawLabel: string | undefined): string {
 }
 
 /**
- * Reads OpenRouter key budgets, free-model daily request quotas (`/api/v1/key`), and prepaid
- * credit balance (`/api/v1/credits`, optional when restricted) for one API key.
+ * Reads OpenRouter key budgets, optional free-model daily request quotas (`/api/v1/key`), and
+ * prepaid credit balance (`/api/v1/credits`, optional when restricted) for one API key.
+ *
+ * Free-tier daily quotas are opt-in (`includeFreeDaily: true`). When the key has no spend budget
+ * and free-tier tracking is off, returns `unsupported` without fetching `/api/v1/credits`.
  */
 export const readOpenRouterUsageLimits = Effect.fn("readOpenRouterUsageLimits")(function* (input: {
   readonly apiKey: string;
   readonly credentialFingerprint: string;
   readonly checkedAt: string;
   readonly providerIds?: readonly string[] | undefined;
+  readonly includeFreeDaily?: boolean | undefined;
 }) {
   const now = yield* DateTime.now;
   const client = yield* HttpClient.HttpClient;
@@ -306,19 +310,6 @@ export const readOpenRouterUsageLimits = Effect.fn("readOpenRouterUsageLimits")(
     Effect.flatMap(HttpClientResponse.schemaBodyJson(OpenRouterKeyResponse)),
   );
 
-  // Regular API keys can read `/api/v1/credits` on standard accounts; ignore 403/outages so key limits still show.
-  const credits = yield* client
-    .execute(
-      HttpClientRequest.get(`${API_ORIGIN}/api/v1/credits`).pipe(
-        HttpClientRequest.bearerToken(input.apiKey),
-      ),
-    )
-    .pipe(
-      Effect.flatMap(HttpClientResponse.filterStatusOk),
-      Effect.flatMap(HttpClientResponse.schemaBodyJson(OpenRouterCreditsResponse)),
-      Effect.option,
-    );
-
   const windows: ServerProviderUsageWindow[] = [];
   const windowNotes: Record<string, string> = {};
   let credit: ServerProviderUsageCredit | undefined;
@@ -330,7 +321,7 @@ export const readOpenRouterUsageLimits = Effect.fn("readOpenRouterUsageLimits")(
     credit = built.credit;
   }
 
-  const freeDaily = data.free_model_daily_requests;
+  const freeDaily = input.includeFreeDaily === true ? data.free_model_daily_requests : undefined;
   if (freeDaily && freeDaily.limit !== undefined && freeDaily.limit > 0) {
     const limit = freeDaily.limit;
     const remaining = Math.max(
@@ -358,6 +349,27 @@ export const readOpenRouterUsageLimits = Effect.fn("readOpenRouterUsageLimits")(
     windowNotes.openrouter_free_daily = `${Math.round(used).toLocaleString("en-US")} / ${Math.round(limit).toLocaleString("en-US")} free requests · 20/min`;
   }
 
+  if (windows.length === 0) {
+    const unavailable: OpenRouterUsageLimits = {
+      ...makeUnavailableUsageLimits({ checkedAt: input.checkedAt, reason: "unsupported" }),
+      credentialFingerprint: input.credentialFingerprint,
+    };
+    return unavailable;
+  }
+
+  // Regular API keys can read `/api/v1/credits` on standard accounts; ignore 403/outages so key limits still show.
+  const credits = yield* client
+    .execute(
+      HttpClientRequest.get(`${API_ORIGIN}/api/v1/credits`).pipe(
+        HttpClientRequest.bearerToken(input.apiKey),
+      ),
+    )
+    .pipe(
+      Effect.flatMap(HttpClientResponse.filterStatusOk),
+      Effect.flatMap(HttpClientResponse.schemaBodyJson(OpenRouterCreditsResponse)),
+      Effect.option,
+    );
+
   const balance: ServerProviderUsageBalance | undefined = Option.isSome(credits)
     ? {
         balanceUsd: roundCents(
@@ -368,14 +380,6 @@ export const readOpenRouterUsageLimits = Effect.fn("readOpenRouterUsageLimits")(
           : {}),
       }
     : undefined;
-
-  if (windows.length === 0 && balance === undefined) {
-    const unavailable: OpenRouterUsageLimits = {
-      ...makeUnavailableUsageLimits({ checkedAt: input.checkedAt, reason: "unsupported" }),
-      credentialFingerprint: input.credentialFingerprint,
-    };
-    return unavailable;
-  }
 
   const limits: OpenRouterUsageLimits = {
     ...makeUsageLimits({ checkedAt: input.checkedAt, windows }),

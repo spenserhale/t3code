@@ -22,6 +22,7 @@ interface OpenCodeOpenRouterAccountInput {
   readonly enabled: boolean;
   readonly serverUrl: string;
   readonly environment: NodeJS.ProcessEnv;
+  readonly includeFreeDaily?: Effect.Effect<boolean> | undefined;
 }
 
 /**
@@ -47,6 +48,8 @@ export const readOpenCodeOpenRouterUsageLimits = Effect.fn("readOpenCodeOpenRout
       ).pipe(Effect.timeout("5 seconds"));
       if (Option.isNone(keys)) return unsupported;
 
+      const includeFreeDaily = yield* input.includeFreeDaily ?? Effect.succeed(false);
+
       const limits: OpenRouterUsageLimits = yield* readLimitsWithKeys({
         integrationId: INTEGRATION_ID,
         keys: keys.value,
@@ -59,6 +62,7 @@ export const readOpenCodeOpenRouterUsageLimits = Effect.fn("readOpenCodeOpenRout
             credentialFingerprint,
             checkedAt,
             providerIds: [INTEGRATION_ID],
+            includeFreeDaily,
           }).pipe(Effect.catchIf(isOpenRouterKeyRejected, () => new SubscriptionKeyRejected()));
         }, Effect.timeout("5 seconds")),
       });
