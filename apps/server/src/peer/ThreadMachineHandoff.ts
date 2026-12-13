@@ -213,12 +213,12 @@ const make = Effect.gen(function* () {
       Effect.provideService(ThreadManagement.ThreadManagementService, threads),
     );
 
-  /** The link, usable now: the beta is on, it names another machine, and that machine answers. */
+  /** The link, usable now: no policy turns links off, it names another machine, and that machine answers. */
   const requireTarget = Effect.fn("ThreadMachineHandoff.requireTarget")(function* (
     environmentId: EnvironmentId,
     here: EnvironmentId,
   ) {
-    if (!(yield* links.enabled)) return yield* PeerForwarding.linkedEnvironmentsOff;
+    if (links.disabled !== undefined) return yield* PeerForwarding.linkedEnvironmentsOff;
     if (environmentId === here) {
       return yield* failure(
         "invalid_request",

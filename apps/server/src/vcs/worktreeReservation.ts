@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off - rmdir refuses a folder with anything in it, and stat can give ids too big for a number; Effect's FileSystem offers neither.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- rmdir refuses a folder with anything in it, and stat can give ids too big for a number; Effect's FileSystem offers neither.
 import * as NodeFSP from "node:fs/promises";
 
 import * as Effect from "effect/Effect";

@@ -70,9 +70,10 @@ Enable **Settings → Labs → Boring sidebar (group by project)** on web, deskt
 
 ## Continue on another machine
 
-Hand a thread to another machine you have connected. Open the thread's menu in the header or on
-its sidebar row, pick **Continue on…**, and choose the machine. The command palette has
-**Continue on another machine** for the open thread. This is available on web and desktop.
+Hand a thread to another machine you have connected. Open the thread's menu in the header, or
+**Hand off** in its sidebar row's menu, pick **Continue on…**, and choose the machine. The command
+palette has **Continue on another machine** for the open thread. This is available on web and
+desktop.
 
 T3 Code commits the thread's uncommitted changes as `WIP: hand off to <machine>`, pushes the
 branch, and opens a draft on the other machine: in the same project, on a new worktree that
@@ -109,9 +110,8 @@ first message there; **Undo** in the toast, or **Un-settle** on the thread, reve
 
 An agent can do the same with its `t3_thread_continue_on_machine` tool, with the same checks: it
 commits, pushes and starts the thread on the other machine, and the original settles when the agent's
-turn ends. This needs Linked environments (**Settings → Labs**) and a
-[link](./remote-access.md#link-another-environment) to the other machine, which has to run a
-version of T3 Code that has the tool.
+turn ends. This needs a [link](./remote-access.md#link-another-environment) to the other machine,
+which has to run a version of T3 Code that has the tool.
 
 ## Settle, snooze, and archive
 
