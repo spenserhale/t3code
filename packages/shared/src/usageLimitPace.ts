@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- A month before a reset is calendar arithmetic on an epoch.
+// oxlint-disable effecttsgo/global-date -- A month before a reset is calendar arithmetic on an epoch.
 /**
  * Pace against a schedule: the share of a window's allowance that even
  * spending over the counted time would have used by now, and whether it has.

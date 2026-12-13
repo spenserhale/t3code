@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- Instants are listed from fixed epochs.
+// oxlint-disable effecttsgo/global-date -- Instants are listed from fixed epochs.
 import { describe, expect, it } from "vite-plus/test";
 
 import {
