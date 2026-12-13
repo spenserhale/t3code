@@ -2053,7 +2053,10 @@ export const layerMilestoneEvents = Layer.effectDiscard(
 
 // Outside `layerTools`: it is the set `AgentContextBudget.test.ts` measures against upstream's budget.
 export const layer = layerMcpTransport(
-  Layer.mergeAll(layerTools, layerToolSearch, layerMilestoneEvents, layerMachineHandoffToolkit).pipe(
-    Layer.provide(ToolFailures.layer),
-  ),
+  Layer.mergeAll(
+    layerTools,
+    layerToolSearch,
+    layerMilestoneEvents,
+    layerMachineHandoffToolkit,
+  ).pipe(Layer.provide(ToolFailures.layer)),
 );

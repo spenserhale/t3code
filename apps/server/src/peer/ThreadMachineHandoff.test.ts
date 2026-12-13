@@ -534,7 +534,7 @@ const makeHarness = (initial: Options = {}) => {
     }) as never,
   });
   const links = Layer.mock(PeerLinks.PeerLinks)({
-    enabled: Effect.succeed(options.linksEnabled !== false),
+    disabled: options.linksEnabled === false ? "Turned off by policy." : undefined,
     resolve: (id) => {
       log.push("link resolve");
       return options.linked === false
@@ -637,11 +637,11 @@ const gitWrites = (log: ReadonlyArray<string>) =>
 
 describe("t3_thread_continue_on_machine", () => {
   describe("before it touches anything", () => {
-    it.effect("is refused while Linked environments is off", () =>
+    it.effect("is refused while a policy turns linked environments off", () =>
       Effect.gen(function* () {
         const harness = makeHarness({ linksEnabled: false });
         const error = yield* harness.failed();
-        expect(error.message).toContain("Linked environments is off");
+        expect(error.message).toContain("Linked environments is turned off");
         expect(harness.log).toEqual([]);
       }),
     );
