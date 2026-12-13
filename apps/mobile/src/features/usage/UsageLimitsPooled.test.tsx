@@ -4,62 +4,20 @@ import {
   ProviderInstanceId,
   type ServerProvider,
 } from "@t3tools/contracts";
+import { collectLimitAccounts, collectLimitPools } from "@t3tools/shared/usageLimits";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-const presentations = vi.hoisted(() => ({ current: new Map<string, unknown>() }));
-
 vi.mock("react-native", () => ({
-  Linking: { openURL: vi.fn() },
-  Pressable: ({ children, onPress }: { children: ReactNode; onPress: () => void }) => (
-    <button type="button" onClick={onPress}>
-      {children}
-    </button>
-  ),
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
-vi.mock("react-native-svg", () => ({
-  Defs: () => null,
-  Path: () => null,
-  Pattern: () => null,
-  Rect: () => null,
-  Svg: () => null,
-}));
-vi.mock("react-native-safe-area-context", () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
-}));
-// The section reads its presentations atom; the test hands it the map directly.
-vi.mock("../home/home-route-visibility", () => ({
-  useAtomValueWhileVisible: () => presentations.current,
-}));
-vi.mock("@react-navigation/native", () => ({ useNavigation: () => ({ navigate: vi.fn() }) }));
-vi.mock("../../components/ProviderIcon", () => ({ ProviderIcon: () => null }));
-vi.mock("../../components/ui/AppSymbol", () => ({ SymbolView: () => null }));
 vi.mock("../../components/ui/AppText", () => ({
   AppText: ({ children }: { children: ReactNode }) => <span>{children}</span>,
 }));
-vi.mock("../../components/ui/ScreenScrollView", () => ({
-  ScreenScrollView: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-}));
-vi.mock("../../state/presentation", () => ({
-  environmentPresentations: { presentationsWithProvidersAtom: {} },
-}));
-vi.mock("../settings/components/SettingsScreen", () => ({
-  SettingsScreen: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-}));
-vi.mock("./UsageLimitsSection", () => ({
-  ResetCredits: () => null,
-  refillLabel: () => null,
-  resetLabels: () => null,
-}));
-vi.mock("./usageProviders", () => ({
-  usageProviderKind: () => null,
-  useProviderColors: () => ({}),
-}));
 
-import { UsageLimitsSection } from "./UsageLimitsPooled";
+import { AccountBalanceRows } from "./UsageBalanceRows";
 
 const now = Date.parse("2026-09-03T12:00:00.000Z");
 const checkedAt = "2026-09-03T11:00:00.000Z";
@@ -100,36 +58,60 @@ const unlidSubscription = {
   windowIds: [] as string[],
 };
 
-function sectionText(providers: ServerProvider[]) {
-  presentations.current = new Map([
-    [EnvironmentId.make("A"), { entry: { target: { label: "A" } }, serverConfig: { providers } }],
-  ]);
+function pooledBalances(providers: ServerProvider[]) {
+  const accounts = collectLimitAccounts(
+    new Map([
+      [EnvironmentId.make("A"), { entry: { target: { label: "A" } }, serverConfig: { providers } }],
+    ]),
+  );
+  const pools = collectLimitPools(accounts, now);
   const container = document.createElement("div");
   const root = createRoot(container);
   using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
   act(() =>
-    root.render(<UsageLimitsSection now={now} failedLabels={[]} selectedEnvironmentIds={null} />),
+    root.render(
+      pools.map((pool) => (
+        <AccountBalanceRows
+          key={pool.driver}
+          accounts={pool.accounts}
+          nameOf={(account) => account.displayName ?? "unnamed"}
+        />
+      )),
+    ),
   );
-  return container.textContent ?? "";
+  return { pools, text: container.textContent ?? "" };
 }
 
-describe("UsageLimitsSection balances", () => {
+describe("AccountBalanceRows", () => {
   it("shows a balance-only subscription what is left, held, and spent this month", () => {
-    const text = sectionText([
+    const { pools, text } = pooledBalances([
       unlidProvider({
         ...unlidSubscription,
         balance: { balanceUsd: 4.99, heldUsd: 0.01, monthSpendUsd: 14.82 },
       }),
     ]);
-    expect(text).toContain("Unlid");
+    // The provider's heading names its only account, so the row does not repeat it.
+    expect(pools[0]?.accounts.map((account) => account.displayName)).toEqual(["Unlid"]);
+    expect(text).not.toContain("Unlid");
     expect(text).toContain("$4.99");
     expect(text).toContain("left");
     expect(text).toContain("held $0.01 · $14.82 this month");
     expect(text).toContain("As of");
   });
 
+  it("names the balance when the provider has other accounts too", () => {
+    const { text } = pooledBalances([
+      unlidProvider({ ...unlidSubscription, balance: { balanceUsd: 4.99 } }, [window]),
+    ]);
+    expect(text).toContain("Unlid");
+    expect(text).toContain("$4.99");
+    expect(text).not.toContain("unnamed");
+  });
+
   it("omits held and month spend the subscription does not report", () => {
-    const text = sectionText([unlidProvider({ ...unlidSubscription, balance: { balanceUsd: 0 } })]);
+    const { text } = pooledBalances([
+      unlidProvider({ ...unlidSubscription, balance: { balanceUsd: 0 } }),
+    ]);
     expect(text).toContain("$0.00");
     expect(text).toContain("left");
     expect(text).not.toContain("held");
@@ -137,7 +119,7 @@ describe("UsageLimitsSection balances", () => {
   });
 
   it("does not render the balance of a subscription that also has windows", () => {
-    const text = sectionText([
+    const { pools, text } = pooledBalances([
       unlidProvider(
         {
           ...unlidSubscription,
@@ -149,6 +131,6 @@ describe("UsageLimitsSection balances", () => {
     ]);
     expect(text).not.toContain("$4.99");
     expect(text).not.toContain("As of");
-    expect(text).toContain("60% left");
+    expect(pools[0]?.windows.map((pooled) => pooled.remainingPercent)).toEqual([60]);
   });
 });

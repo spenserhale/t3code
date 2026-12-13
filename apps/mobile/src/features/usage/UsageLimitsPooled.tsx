@@ -1,11 +1,10 @@
 import { usageLimitsShowUsedAtom } from "../../state/preferences";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { EnvironmentId, type ServerProviderUsageBalance } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts";
 import { providerClients } from "@t3tools/client-runtime/provider-clients";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import { creditSummary } from "@t3tools/shared/usageCredit";
-import { formatUsd } from "@t3tools/shared/usageFormat";
 import {
   collectHttpQuotaSources,
   collectLimitAccounts,
@@ -39,6 +38,7 @@ import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { environmentPresentations } from "../../state/presentation";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
 import { useAtomValueWhileVisible } from "../home/home-route-visibility";
+import { AccountBalanceRows } from "./UsageBalanceRows";
 import { refillLabel, ResetCredits, resetLabels } from "./UsageLimitsSection";
 import { usageProviderKind, useProviderColors } from "./usageProviders";
 
@@ -554,66 +554,6 @@ function PoolWindowRow({
   );
 }
 
-// A pay-as-you-go subscription has no burn-down window; its balance is the whole line.
-function AccountBalanceRow({
-  account,
-  balance,
-  named,
-}: {
-  readonly account: LimitAccount;
-  readonly balance: ServerProviderUsageBalance;
-  /** False when the provider's heading already names its only account. */
-  readonly named: boolean;
-}) {
-  const gt = useGT();
-  const m = useMessages();
-  const detail = [
-    balance.heldUsd !== undefined
-      ? gt({
-          context: "prepaid money reserved by requests still running",
-        })`held ${{ amount: formatUsd(balance.heldUsd) }}`
-      : null,
-    balance.monthSpendUsd !== undefined
-      ? gt({
-          context: "money spent so far this month",
-        })`${{ amount: formatUsd(balance.monthSpendUsd) }} this month`
-      : null,
-  ].filter((part) => part !== null);
-  return (
-    <View className="gap-1">
-      {named ? (
-        <Text className="text-base font-t3-medium text-foreground">{accountName(account, m)}</Text>
-      ) : null}
-      <View className="flex-row items-baseline gap-1.5">
-        <Text className="text-sm text-foreground-muted">
-          <T>
-            <Text className="text-base font-t3-medium tabular-nums text-foreground">
-              <Var>{formatUsd(balance.balanceUsd)}</Var>
-            </Text>{" "}
-            left
-          </T>
-        </Text>
-      </View>
-      {detail.length > 0 ? (
-        <Text className="text-sm tabular-nums text-foreground-muted">{detail.join(" · ")}</Text>
-      ) : null}
-      <Text className="text-xs text-foreground-tertiary">
-        <T>
-          As of{" "}
-          <Var>
-            {new Date(account.limits.checkedAt).toLocaleString(undefined, {
-              hour: "numeric",
-              minute: "2-digit",
-              month: "short",
-              day: "numeric",
-            })}
-          </Var>
-        </T>
-      </Text>
-    </View>
-  );
-}
-
 export function UsageLimitsSection({
   now,
   failedLabels,
@@ -739,18 +679,10 @@ export function UsageLimitsSection({
                 wide={wide}
               />
             ))}
-            {pool.accounts.map((account) => {
-              const { balance } = account;
-              if (!balance || account.limits.windows.length > 0) return null;
-              return (
-                <AccountBalanceRow
-                  key={account.key}
-                  account={account}
-                  balance={balance}
-                  named={single === undefined}
-                />
-              );
-            })}
+            <AccountBalanceRows
+              accounts={pool.accounts}
+              nameOf={(account) => accountName(account, m)}
+            />
           </View>
         );
       })}
