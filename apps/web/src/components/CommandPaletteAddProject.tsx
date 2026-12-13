@@ -15,6 +15,7 @@ import { Kbd, KbdGroup } from "./ui/kbd";
 import { PickerRowContent } from "./ui/picker-row-content";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "./ui/select";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { Switch } from "./ui/switch";
 
 export function remoteProjectSourceIcon(
   source: AddProjectRemoteSource,
@@ -160,6 +161,8 @@ export function RemoteRepositorySummary(props: {
   readonly source: AddProjectRemoteSource;
   readonly title: string;
   readonly description: string;
+  readonly includeOrganization: boolean | null;
+  readonly onIncludeOrganizationChange: (checked: boolean) => void;
 }) {
   return (
     <div className="shrink-0 p-2 pb-0">
@@ -176,6 +179,16 @@ export function RemoteRepositorySummary(props: {
           }
         />
       </div>
+      {props.includeOrganization !== null ? (
+        <label className="flex cursor-pointer items-center justify-between gap-3 px-2 py-2 text-sm">
+          <T>Include organization path for new checkouts</T>
+          <Switch
+            size="sm"
+            checked={props.includeOrganization}
+            onCheckedChange={props.onIncludeOrganizationChange}
+          />
+        </label>
+      ) : null}
     </div>
   );
 }
