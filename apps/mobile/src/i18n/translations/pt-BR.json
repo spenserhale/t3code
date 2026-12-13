@@ -14124,5 +14124,27 @@
     ")"
   ],
   "c868b348e6b2f4b0": "Remover da fila",
-  "a8edc9a3b31cf829": "Remover da fila?"
+  "a8edc9a3b31cf829": "Remover da fila?",
+  "d2c9cad2ab000d6f": [["amount"], " retido"],
+  "4abd3c5cc3e9ed12": [["amount"], " este mês"],
+  "68b1466d890b73cd": [
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "restantes"
+  ],
+  "2b6d722ca477be23": [
+    "Em",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ]
 }

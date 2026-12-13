@@ -21868,5 +21868,8 @@
   "020d18c320e5dd3f": "下移",
   "f706aecb14cff5d5": ["输入：", ["tokens"], ", ", ["cached"], " 已缓存"],
   "4dfea773d58f15a8": ["输入：", ["tokens"]],
-  "a9de1f058a7e1f55": ["输出：", ["tokens"]]
+  "a9de1f058a7e1f55": ["输出：", ["tokens"]],
+  "b2e726ef35875612": ["剩余 ", ["amount"]],
+  "d2c9cad2ab000d6f": ["预留 ", ["amount"]],
+  "4abd3c5cc3e9ed12": ["本月 ", ["amount"]]
 }
