@@ -6,6 +6,8 @@ import {
   CENTRAL_MAX_VALUE_BYTES,
   EMPTY_CENTRAL_STATE,
   EnvironmentId,
+  managedPolicyDeniedMessage,
+  type ManagedPolicySummary,
   PeerLinkError,
 } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
@@ -105,7 +107,6 @@ const makePair = Effect.fnUntraced(function* (
     central,
     /** The laptop's store, where its copy is kept. */
     store,
-    settings: Context.get(a, ServerSettings.ServerSettingsService),
     sync: Context.get(context, CentralSync.CentralSync),
     /** The revisions each pull said it holds. */
     asked,
@@ -164,7 +165,34 @@ it.effect("pulls what the central server changed, and renews the link", () =>
 it.effect("keeps its copy and says why when a pull fails", () =>
   Effect.scoped(
     Effect.gen(function* () {
-      const pair = yield* makePair();
+      const policy: ManagedPolicySummary = {
+        organization: "Example Corp",
+        lockedSettings: [],
+        limits: { linkedEnvironments: false },
+      };
+      let policyThere: ManagedPolicySummary | undefined;
+      let offHere: string | undefined;
+      const pair = yield* makePair({
+        route: CentralHttp.layer.pipe(
+          HttpRouter.provideRequest(
+            Layer.effect(
+              ServerSettings.ServerSettingsService,
+              Effect.map(ServerSettings.ServerSettingsService, (settings) => ({
+                ...settings,
+                get managedPolicy() {
+                  return policyThere;
+                },
+              })),
+            ).pipe(Layer.provide(ServerSettings.layerTest()), Layer.orDie),
+          ),
+        ),
+        links: (links) => ({
+          ...links,
+          get disabled() {
+            return offHere;
+          },
+        }),
+      });
       yield* pair.central.write("plans", { a: 1 });
       yield* pair.sync.follow(studio.environmentId);
       const copy = (yield* pair.store.state).documents;
@@ -189,16 +217,16 @@ it.effect("keeps its copy and says why when a pull fails", () =>
       });
       yield* pair.central.becomeCentral;
 
-      yield* pair.b.settings.updateSettings({ linkedEnvironmentsEnabled: false });
-      const offThere =
-        "Studio has Linked environments turned off. Turn it on in its Settings → Labs.";
-      expect(yield* failure).toEqual({ status: offThere, link: offThere });
-      yield* pair.b.settings.updateSettings({ linkedEnvironmentsEnabled: true });
+      policyThere = policy;
+      const refusedThere =
+        "Studio has linked environments turned off. If it runs an older T3 Code version, update it or turn them on in its Settings → Labs.";
+      expect(yield* failure).toEqual({ status: refusedThere, link: refusedThere });
+      policyThere = undefined;
 
       yield* Ref.set(pair.b.bearers, []);
-      yield* pair.settings.updateSettings({ linkedEnvironmentsEnabled: false });
-      expect((yield* failure).status).toBe(PeerLinks.LINKED_ENVIRONMENTS_OFF);
-      yield* pair.settings.updateSettings({ linkedEnvironmentsEnabled: true });
+      offHere = managedPolicyDeniedMessage(policy.organization, "linked environments");
+      expect((yield* failure).status).toBe(offHere);
+      offHere = undefined;
       // A version without a central server is never asked for its data.
       yield* Ref.set(pair.b.descriptor, descriptorOf("environment-studio", "Studio"));
       expect((yield* failure).status).toBe(
@@ -549,13 +577,14 @@ it.effect("keeps pulling every day after a pull that broke", () =>
         autoStart: true,
         links: (links) => ({
           ...links,
-          enabled: Effect.flatMap(Deferred.isDone(broke), (done) =>
-            done
-              ? links.enabled
-              : Deferred.succeed(broke, undefined).pipe(
-                  Effect.andThen(Effect.die("fixture failure")),
-                ),
-          ),
+          get: (environmentId) =>
+            Effect.flatMap(Deferred.isDone(broke), (done) =>
+              done
+                ? links.get(environmentId)
+                : Deferred.succeed(broke, undefined).pipe(
+                    Effect.andThen(Effect.die("fixture failure")),
+                  ),
+            ),
         }),
       });
       yield* pair.store.follow(studioRef);

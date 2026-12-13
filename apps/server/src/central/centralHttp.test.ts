@@ -7,6 +7,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
+import { HttpRouter } from "effect/http";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -20,6 +21,7 @@ import {
   linkTo,
   servePeer,
 } from "../peer/PeerLinks.testkit.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as CentralHttp from "./centralHttp.ts";
 import * as CentralStore from "./CentralStore.ts";
 
@@ -37,9 +39,9 @@ const central: CentralState = {
 };
 
 /** Studio, answering with what its store holds, and a laptop linked to it read-only. */
-const makePair = Effect.gen(function* () {
+const makePairWith = Effect.fnUntraced(function* (route: typeof CentralHttp.layer) {
   const state = yield* Ref.make(central);
-  const b = yield* servePeer(studio, Layer.empty, CentralHttp.layer).pipe(
+  const b = yield* servePeer(studio, Layer.empty, route).pipe(
     Effect.provide(Layer.mock(CentralStore.CentralStore)({ state: Ref.get(state) })),
   );
   const a = yield* layerLinkingEnvironment(laptop).pipe(Layer.build);
@@ -74,6 +76,8 @@ const makePair = Effect.gen(function* () {
   };
 });
 
+const makePair = makePairWith(CentralHttp.layer);
+
 const refused = (status: number, error: string) => ({ status, body: { error } });
 const layerTest = Layer.merge(NodeHttpServer.layerTest, FetchHttpClient.layer);
 
@@ -101,7 +105,7 @@ it.effect("gives a link what it does not hold, and renews the link", () =>
   ).pipe(Effect.provide(layerTest)),
 );
 
-it.effect("admits a link's own session only, with Linked environments on", () =>
+it.effect("admits a link's own session only", () =>
   Effect.scoped(
     Effect.gen(function* () {
       const pair = yield* makePair;
@@ -124,14 +128,32 @@ it.effect("admits a link's own session only, with Linked environments on", () =>
       expect(yield* pair.refusal(`?since=${encodeURIComponent('{"../plans":1}')}`)).toEqual(
         refused(400, "invalid_request"),
       );
-
-      yield* pair.b.settings.updateSettings({ linkedEnvironmentsEnabled: false });
-      expect(yield* pair.refusal()).toEqual(refused(403, "linked_environments_off"));
-      yield* pair.b.settings.updateSettings({ linkedEnvironmentsEnabled: true });
       expect((yield* pair.get()).status).toBe(200);
 
       yield* pair.b.auth.revokeSession((yield* pair.b.linkedSessions)[0]!.sessionId);
       expect(yield* pair.refusal()).toEqual(refused(401, "unauthorized"));
+    }),
+  ).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("refuses a link while a managed policy turns linked environments off", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const pair = yield* makePairWith(
+        CentralHttp.layer.pipe(
+          HttpRouter.provideRequest(
+            ServerSettings.layerTest(
+              {},
+              {
+                organization: "Example Corp",
+                lockedSettings: [],
+                limits: { linkedEnvironments: false },
+              },
+            ).pipe(Layer.orDie),
+          ),
+        ),
+      );
+      expect(yield* pair.refusal()).toEqual(refused(403, "linked_environments_off"));
     }),
   ).pipe(Effect.provide(layerTest)),
 );

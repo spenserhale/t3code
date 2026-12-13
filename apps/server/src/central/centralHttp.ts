@@ -21,7 +21,7 @@ const refusal = (status: number, error: string) =>
 /**
  * What a linked machine pulls from its central server. A route and not an MCP tool, so that no
  * agent's tool list can hold it. Admits what `linkThreadHttp` does: a link's own session, from no
- * browser origin, with Linked environments on here. Every access level may read.
+ * browser origin, and no managed policy turning links off here. Every access level may read.
  */
 export const layer = HttpRouter.add(
   "GET",
@@ -35,11 +35,9 @@ export const layer = HttpRouter.add(
     const client = yield* auth.authenticateMcpClient(request).pipe(Effect.option);
     if (Option.isNone(client)) return refusal(401, "unauthorized");
     if (!client.value.peerLink) return refusal(403, "not_a_link_session");
-    const enabled = yield* settings.getSettings.pipe(
-      Effect.map((current) => current.linkedEnvironmentsEnabled),
-      Effect.orElseSucceed(() => false),
-    );
-    if (!enabled) return refusal(403, "linked_environments_off");
+    if (settings.managedPolicy?.limits?.linkedEnvironments === false) {
+      return refusal(403, "linked_environments_off");
+    }
     const params = new URLSearchParams(request.url.split("?", 2)[1] ?? "");
     const since = decodeRevisions(params.get("since") ?? "{}");
     if (Option.isNone(since)) return refusal(400, "invalid_request");

@@ -4,12 +4,11 @@ A central server is one of your environments that keeps shared defaults and pref
 
 ## Set it up
 
-1. Turn on **Settings → Labs → Linked environments** on every machine, the central server included.
-2. In **Settings → Environments → Central server**, click **Make central** on the machine that should hold the data.
-3. Link each other machine to it: **Link to …** on that machine's row opens the link dialog. Any access level works, read-only included.
-4. Click **Follow …** on each other machine.
+1. In **Settings → Environments → Central server**, click **Make central** on the machine that should hold the data.
+2. Link each other machine to it: **Link to …** on that machine's row opens the link dialog. Any access level works, read-only included.
+3. Click **Follow …** on each other machine.
 
-The **Central server** section appears once a connected environment can take part. An environment running a build without central server support shows **Cannot use a central server**.
+The **Central server** section appears once a connected environment can take part. An environment running a build without central server support shows **Cannot use a central server**. A machine whose [managed policy](./managed-policy.md) turns linked environments off cannot follow or serve as the central server.
 
 ## What follows the central server
 

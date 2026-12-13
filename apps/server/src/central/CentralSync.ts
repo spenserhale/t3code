@@ -79,7 +79,7 @@ const fromStatus = (status: number, code: string | undefined, label: string) => 
     return new CentralPullError({
       message:
         code === "linked_environments_off"
-          ? `${label} has Linked environments turned off. Turn it on in its Settings → Labs.`
+          ? `${label} has linked environments turned off. If it runs an older T3 Code version, update it or turn them on in its Settings → Labs.`
           : `${label} refused the sync. Its link may have been revoked there; link it again.`,
     });
   }
@@ -102,8 +102,8 @@ export const make = Effect.fn("CentralSync.make")(function* (
     { environmentId, label }: CentralRef,
     copy: CentralDocuments,
   ) {
-    if (!(yield* links.enabled)) {
-      return yield* new CentralPullError({ message: PeerLinks.LINKED_ENVIRONMENTS_OFF });
+    if (links.disabled !== undefined) {
+      return yield* new CentralPullError({ message: links.disabled });
     }
     if (Option.isNone(yield* links.get(environmentId))) {
       return yield* new CentralPullError({

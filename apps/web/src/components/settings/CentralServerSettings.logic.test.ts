@@ -55,7 +55,7 @@ describe("central server rows", () => {
     ]);
   });
 
-  it("asks for Linked environments before a machine can follow", () => {
+  it("offers no central to follow while linked environments are off", () => {
     expect(centralRow(input({ linksOn: false }), central)).toEqual({
       status: { kind: "none" },
       actions: [],
@@ -69,7 +69,7 @@ describe("central server rows", () => {
     ]);
   });
 
-  it("lets central stop, and warns while its Linked environments is off", () => {
+  it("lets central stop, and warns while its linked environments are off", () => {
     expect(
       centralRow(input({ state: state({ role: "central" }), linksOn: false }), central),
     ).toEqual({ status: { kind: "central" }, actions: [{ kind: "stop-central" }], linksOff: true });
@@ -154,7 +154,7 @@ describe("central server rows", () => {
     });
   });
 
-  it("asks for Linked environments before a failed follower can link again", () => {
+  it("offers a failed follower no new link while linked environments are off", () => {
     const follower = state({ role: "follower", central, lastError: "Not linked." });
     expect(centralRow(input({ state: follower, linksOn: false }), central)).toMatchObject({
       actions: [{ kind: "sync-now" }, { kind: "stop-following" }],

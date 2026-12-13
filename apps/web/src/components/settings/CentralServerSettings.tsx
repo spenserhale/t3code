@@ -179,7 +179,7 @@ export function CentralServerRow({
           ) : null}
           {row.linksOff ? (
             <p className="text-xs text-warning">
-              {gt`Turn on Settings → Labs → Linked environments here. The central server and every machine that follows it need it.`}
+              {gt`A managed policy turns linked environments off here. The central server and every machine that follows it need them.`}
             </p>
           ) : null}
         </div>
