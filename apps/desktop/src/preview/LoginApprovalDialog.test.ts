@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The test port implements Electron's event interface.
 import * as NodeEvents from "node:events";
 import { assert, it } from "@effect/vitest";
 import { vi } from "vite-plus/test";
@@ -82,7 +81,7 @@ it.effect.each(["cancel", "timeout", "disconnect"])(
   (reason) =>
     Effect.gen(function* () {
       const { ask, shown } = yield* setup;
-      // @effect-diagnostics-next-line abortControllerInEffect:off -- The server cancels this request independently of its desktop fiber.
+      // oxlint-disable-next-line effecttsgo/abort-controller-in-effect -- The server cancels this request independently of its desktop fiber.
       const controller = new AbortController();
       const waiting = yield* ask(controller.signal).pipe(Effect.forkChild);
       const { port } = yield* Queue.take(shown);
