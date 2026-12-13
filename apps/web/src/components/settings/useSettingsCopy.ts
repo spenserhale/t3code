@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import {
   EnvironmentAuthorizationError,
   requiredScopesForServerSettingsPatch,
@@ -6,7 +7,8 @@ import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 
 import { persistClientSettingsPatch } from "../../hooks/useSettings";
-import { useEnvironments, usePrimaryEnvironmentId } from "../../state/environments";
+import { useEnvironments } from "../../state/environments";
+import { localEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { serverEnvironment } from "../../state/server";
 import { readEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -24,7 +26,8 @@ import { settingsScopeEnvironmentLabel } from "./settingsScopeAxis";
 /** Every known environment: the connected ones with their own lists, and the rest by name. */
 export function useCompareEnvironments() {
   const { environments } = useEnvironments();
-  const primaryEnvironmentId = usePrimaryEnvironmentId();
+  // The environment Settings opens on: the primary, or this computer's service when Local is off.
+  const primaryEnvironmentId = useAtomValue(localEnvironmentIdAtom);
   const connected = environments.flatMap((environment): CompareEnvironment[] =>
     isConnectedWithConfig(environment) && environment.serverConfig
       ? [
