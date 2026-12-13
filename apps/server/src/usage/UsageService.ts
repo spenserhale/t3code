@@ -1681,8 +1681,11 @@ export const make = Effect.gen(function* () {
       yield* ensurePersistedSummariesLoaded;
       const saved = persistedSummaries.get(persistedSummaryKey(input, settings))?.summary;
       // Market rates are refreshed independently of the persisted LiteLLM table.
-      if (saved !== undefined && persistedSummaryMeta !== null &&
-          !saved.buckets.some((bucket) => bucket.model.startsWith("ollama-cloud/"))) {
+      if (
+        saved !== undefined &&
+        persistedSummaryMeta !== null &&
+        !saved.buckets.some((bucket) => bucket.model.startsWith("ollama-cloud/"))
+      ) {
         const [scanStat, ratesStat] = yield* Effect.all([
           statFingerprint(scanCachePath),
           statFingerprint(ratesCachePath),
