@@ -7,6 +7,7 @@ import {
 import { T, useGT, Var } from "gt-react";
 import { useState, type KeyboardEvent } from "react";
 
+import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import {
   formatCostTick,
@@ -14,6 +15,7 @@ import {
   LABEL_LINE_HEIGHT,
   modelStatHeadRow,
   modelStatLabelLines,
+  modelStatsVisiblePoints,
   modelStatPointKey,
   modelStatsScales,
   placeModelStatLabels,
@@ -83,25 +85,12 @@ export function ModelStatsChart({
     ownership,
   });
 
-  const lines = highlight === null ? [] : (data.linesByInstance.get(highlight.id) ?? []);
-  const highlightedRows = new Set(lines.flatMap((line) => line.rows));
-  const basePoints = data.basePoints
-    .filter((point) => !highlightedRows.has(point.row))
-    .map((point) => toPoint(point.row, point.ownership, highlight !== null));
-  const linePoints =
-    highlight === null
-      ? []
-      : lines.flatMap((line) =>
-          line.rows.map((row) =>
-            toPoint(
-              row,
-              line.borrowedAgent === undefined
-                ? { instance: highlight }
-                : { instance: highlight, borrowedAgent: line.borrowedAgent },
-              false,
-            ),
-          ),
-        );
+  const visible = modelStatsVisiblePoints(data, highlight);
+  const { lines } = visible;
+  const basePoints = visible.basePoints.map(({ row, ownership }) =>
+    toPoint(row, ownership, highlight !== null),
+  );
+  const linePoints = visible.linePoints.map(({ row, ownership }) => toPoint(row, ownership, false));
   const points = [...basePoints, ...linePoints];
   const pointByKey = new Map(points.map((point) => [point.key, point]));
   const navigable = points.toSorted((a, b) => a.x - b.x || b.y - a.y);
@@ -152,9 +141,12 @@ export function ModelStatsChart({
     .join(" ");
 
   return (
-    <div className="relative">
+    <div
+      className="relative mx-auto max-h-full"
+      style={{ aspectRatio: `${MODEL_STATS_VIEW_WIDTH} / ${MODEL_STATS_VIEW_HEIGHT}` }}
+    >
       <svg
-        className="block h-auto w-full select-none"
+        className="block size-full select-none"
         viewBox={`0 0 ${MODEL_STATS_VIEW_WIDTH} ${MODEL_STATS_VIEW_HEIGHT}`}
         role="group"
         aria-label={gt`${{ index: indexName }} against cost per task`}
@@ -343,23 +335,38 @@ function ChartTooltip({
   readonly point: ChartPoint;
   readonly indexName: string;
 }) {
-  const left = (point.x / MODEL_STATS_VIEW_WIDTH) * 100;
-  const top = (point.y / MODEL_STATS_VIEW_HEIGHT) * 100;
-  const translateX = left > 60 ? "calc(-100% - 12px)" : "12px";
-  const translateY = top < 30 ? "-8px" : top > 70 ? "calc(-100% + 8px)" : "-50%";
+  function positionTooltip(tooltip: HTMLDivElement | null) {
+    const plot = tooltip?.parentElement;
+    if (!tooltip || !plot) return;
+    const place = () => {
+      const gap = 12;
+      const width = plot.clientWidth;
+      const height = plot.clientHeight;
+      const x = (point.x / MODEL_STATS_VIEW_WIDTH) * width;
+      const y = (point.y / MODEL_STATS_VIEW_HEIGHT) * height;
+      const w = tooltip.offsetWidth;
+      const h = tooltip.offsetHeight;
+      const fitsRight = x + gap + w <= width;
+      const fitsLeft = x - gap >= w;
+      const left = fitsRight ? x + gap : fitsLeft ? x - gap - w : x - w / 2;
+      const top = fitsRight || fitsLeft ? y - h / 2 : y < height / 2 ? y + gap : y - h - gap;
+      // Position the box itself. A translated box can still enlarge the scrollable area.
+      tooltip.style.left = `${Math.max(0, Math.min(left, width - w))}px`;
+      tooltip.style.top = `${Math.max(0, Math.min(top, height - h))}px`;
+    };
+    place();
+    return observeResize([plot, tooltip], place);
+  }
+
   const borrowedAgent = point.ownership.borrowedAgent;
   return (
     <div
+      ref={positionTooltip}
       role="tooltip"
-      className="surface-glass pointer-events-none absolute z-10 w-max max-w-64 rounded-xl border border-border/50 px-2.5 py-2 text-xs shadow-lg"
-      style={{
-        left: `${left}%`,
-        top: `${top}%`,
-        transform: `translate(${translateX}, ${translateY})`,
-      }}
+      className="surface-glass pointer-events-none absolute top-0 left-0 z-10 w-max max-w-[min(16rem,100%)] rounded-xl border border-border/50 px-2.5 py-2 text-xs wrap-anywhere shadow-lg"
     >
       <div className="mb-1 font-medium text-foreground">{modelStatLabel(point.row)}</div>
-      <div className="grid grid-cols-[1fr_auto] gap-x-3 text-muted-foreground">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-muted-foreground">
         <span>{indexName}</span>
         <span className="text-end text-foreground tabular-nums">
           {formatModelStatScore(point.row.score)}
