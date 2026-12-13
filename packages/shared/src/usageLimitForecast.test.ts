@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- Fixtures are built from fixed instants.
+// oxlint-disable effecttsgo/global-date -- Fixtures are built from fixed instants.
 import type { ServerProviderUsageWindow } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 

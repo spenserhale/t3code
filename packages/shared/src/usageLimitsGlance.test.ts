@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- Token days are listed from fixed epochs.
+// oxlint-disable effecttsgo/global-date -- Token days are listed from fixed epochs.
 import { ProviderDriverKind } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
