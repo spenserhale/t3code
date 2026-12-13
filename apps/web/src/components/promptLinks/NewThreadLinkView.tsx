@@ -3,10 +3,7 @@ import { m } from "~/i18n/messages";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   canCreateProjectInEnvironment,
-  getAddProjectInitialQuery,
-  getCloneDestinationPath,
   getCloneDirectoryName,
-  getCloneDirectoryPath,
 } from "@t3tools/client-runtime/operations/projects";
 import {
   findPromptLinkProjects,
@@ -33,6 +30,8 @@ import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "rea
 
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { isElectron } from "~/env";
+import { useIncludeOrganizationPath } from "~/hooks/useIncludeOrganizationPath";
+import { getCloneSuggestion } from "~/lib/cloneDestination";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { newProjectId } from "~/lib/utils";
@@ -113,6 +112,7 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
   const projects = useProjects();
   const threads = useThreadShells();
   const { environments } = useEnvironments();
+  const [includeOrganization] = useIncludeOrganizationPath();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const handleNewThread = useNewThreadHandler();
   const { scratchEnvironmentId, openScratchProject } = useScratchProject();
@@ -237,12 +237,12 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
         title: getCloneDirectoryName(remoteUrl),
         createdAt: new Date().toISOString(),
         remoteUrl,
-        destinationPath: getCloneDestinationPath(
-          settings.ghqCloneLayout
-            ? getAddProjectInitialQuery(settings.addProjectBaseDirectory)
-            : newProjectsRoot,
-          getCloneDirectoryPath(remoteUrl, settings.ghqCloneLayout === true),
-        ),
+        destinationPath: getCloneSuggestion({
+          remoteUrl,
+          settings,
+          includeOrganization,
+          newProjectsRoot,
+        }).path,
       },
     });
     if (result._tag === "Failure") {

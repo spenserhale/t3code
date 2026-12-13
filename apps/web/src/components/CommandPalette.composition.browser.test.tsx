@@ -1,3 +1,4 @@
+import "~/index.css";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
@@ -24,6 +25,9 @@ const scopes = vi.hoisted(() => ({
   sourceControl: undefined as unknown,
   isBrowsePending: false,
   lookupRepository: vi.fn(),
+  startClone: vi
+    .fn()
+    .mockResolvedValue({ _tag: "Success", value: { projectId: "project-cloned" } }),
   hasRemote: false,
   browse: vi.fn().mockResolvedValue({ _tag: "Success", value: { entries: [] } }),
   moveWorkspace: vi.fn().mockResolvedValue({ _tag: "Success" }),
@@ -43,6 +47,7 @@ const setup = (deniedScope?: string, sourceControl?: unknown, isBrowsePending = 
   scopes.sourceControl = sourceControl;
   scopes.hasRemote = false;
   scopes.browse.mockClear();
+  scopes.startClone.mockClear();
   scopes.moveWorkspace.mockClear();
   scopes.createNewProject.mockReset().mockResolvedValue(createdProject);
   scopes.openDraft.mockReset().mockResolvedValue(undefined);
@@ -93,7 +98,7 @@ vi.mock("../state/use-atom-command", () => ({
         ? scopes.addProject
         : command === projectEnvironment.moveThreadWorkspace
           ? scopes.moveWorkspace
-          : async () => ({ _tag: "Success", value: { projectId: "project-cloned" } }),
+          : scopes.startClone,
 }));
 vi.mock("../state/use-atom-query-runner", () => ({
   // Doubles as the add-project folder scan, which finds nothing to track.
@@ -239,4 +244,45 @@ it.each([
   expect(scopes.openDraft).toHaveBeenLastCalledWith(
     expect.objectContaining({ environmentId, projectId: opened?.input.projectId }),
   );
+});
+
+it("remembers the organization layout, dispatches the previewed path and respects edits", async () => {
+  setup(undefined, {
+    sourceControlProviders: [
+      { kind: "github", status: "available", auth: { status: "authenticated" } },
+    ],
+  });
+  scopes.lookupRepository.mockResolvedValueOnce({
+    _tag: "Success",
+    value: {
+      provider: "github",
+      nameWithOwner: "acme/widget",
+      url: "https://github.com/acme/widget",
+      sshUrl: "git@github.com:acme/widget.git",
+    },
+  });
+  await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+  const input = page.getByRole("combobox");
+  const toggle = page.getByRole("switch", { name: "Include organization path for new checkouts" });
+  await submitProjectAdd("GitHub repository", "acme/widget");
+  await expect.element(input).toHaveValue("/workspace/widget");
+  await toggle.click();
+  await expect.element(input).toHaveValue("/workspace/acme/widget");
+  await toggle.click();
+  await expect.element(input).toHaveValue("/workspace/widget");
+  await toggle.click();
+  await input.click();
+  await userEvent.keyboard("{Enter}");
+  expect(scopes.startClone).toHaveBeenCalledWith(
+    expect.objectContaining({
+      input: expect.objectContaining({ destinationPath: "/workspace/acme/widget" }),
+    }),
+  );
+
+  await submitProjectAdd("Git URL", "git@github.com:other/widget.git");
+  await expect.element(toggle).toBeChecked();
+  await expect.element(input).toHaveValue("/workspace/other/widget");
+  await input.fill("/workspace/custom");
+  await toggle.click();
+  await expect.element(input).toHaveValue("/workspace/custom");
 });
