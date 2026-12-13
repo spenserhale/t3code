@@ -13939,5 +13939,7 @@
       "i": 1,
       "v": "v"
     }
-  ]
+  ],
+  "a28f372569701dcc": "OpenRouter free-tier limits",
+  "9c5a7bc592c9778e": "Show OpenRouter's daily free-model request quota on Limits. Key spend budgets always appear when set."
 }

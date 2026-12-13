@@ -548,6 +548,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("usage quota rate limit reset recover continue")],
   },
   {
+    id: "track-openrouter-free-limits",
+    title: msg("OpenRouter free-tier limits"),
+    to: "/settings/threads",
+    searchTerms: [msg("usage quota openrouter free daily models 50 1000 requests limits")],
+  },
+  {
     id: "working-shelf",
     title: msg("Working section"),
     to: "/settings/general",

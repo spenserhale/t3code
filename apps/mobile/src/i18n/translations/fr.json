@@ -14207,5 +14207,7 @@
       "i": 1,
       "v": "v"
     }
-  ]
+  ],
+  "a28f372569701dcc": "Limites de l'offre gratuite OpenRouter",
+  "9c5a7bc592c9778e": "Afficher le quota quotidien de requêtes des modèles gratuits OpenRouter dans Limites. Les budgets de dépenses par clé s'affichent toujours lorsqu'ils sont définis."
 }

@@ -579,6 +579,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.snoozeLimitedThreads !== DEFAULT_UNIFIED_SETTINGS.snoozeLimitedThreads
       ? [gt`Snooze until limits reset`]
       : []),
+    ...(settings.trackOpenRouterFreeLimits !== DEFAULT_UNIFIED_SETTINGS.trackOpenRouterFreeLimits
+      ? [gt`OpenRouter free-tier limits`]
+      : []),
     ...(!sameSnoozePresets(settings.snoozePresets, DEFAULT_UNIFIED_SETTINGS.snoozePresets)
       ? [gt`Snooze options`]
       : []),
@@ -766,6 +769,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       sidebarAutoSettleOnMerge: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleOnMerge,
       autoResumeLimitedThreads: DEFAULT_UNIFIED_SETTINGS.autoResumeLimitedThreads,
       snoozeLimitedThreads: DEFAULT_UNIFIED_SETTINGS.snoozeLimitedThreads,
+      trackOpenRouterFreeLimits: DEFAULT_UNIFIED_SETTINGS.trackOpenRouterFreeLimits,
       snoozePresets: DEFAULT_UNIFIED_SETTINGS.snoozePresets,
       responseStreamingMode: DEFAULT_UNIFIED_SETTINGS.responseStreamingMode,
       enableProviderUpdateChecks: DEFAULT_UNIFIED_SETTINGS.enableProviderUpdateChecks,
@@ -2153,6 +2157,22 @@ export function ThreadsSettingsPanel() {
                 updateSettings({ snoozeLimitedThreads: Boolean(checked) })
               }
               aria-label={gt`Snooze until limits reset`}
+            />
+          }
+        />
+        <SettingsRow
+          serverScoped
+          {...setting("track-openrouter-free-limits")}
+          description={gt`Show OpenRouter's daily free-model request quota on Limits. Key spend budgets always appear when set.`}
+          settingKeys={["trackOpenRouterFreeLimits"]}
+          control={
+            <ScopedSwitch
+              settingKeys={["trackOpenRouterFreeLimits"]}
+              checked={settings.trackOpenRouterFreeLimits}
+              onCheckedChange={(checked) =>
+                updateSettings({ trackOpenRouterFreeLimits: Boolean(checked) })
+              }
+              aria-label={gt`OpenRouter free-tier limits`}
             />
           }
         />

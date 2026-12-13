@@ -14020,5 +14020,7 @@
       "i": 1,
       "v": "v"
     }
-  ]
+  ],
+  "a28f372569701dcc": "Gränser för OpenRouter gratisnivå",
+  "9c5a7bc592c9778e": "Visa OpenRouters dagliga förfrågningskvot för gratismodeller under Gränser. Utgiftsbudgetar för nycklar visas alltid när de är inställda."
 }

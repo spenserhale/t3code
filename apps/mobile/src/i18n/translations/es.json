@@ -14166,5 +14166,7 @@
       "i": 1,
       "v": "v"
     }
-  ]
+  ],
+  "a28f372569701dcc": "Límites del nivel gratuito de OpenRouter",
+  "9c5a7bc592c9778e": "Mostrar la cuota diaria de solicitudes de modelos gratuitos de OpenRouter en Límites. Los presupuestos de gasto por clave siempre aparecen si están configurados."
 }
