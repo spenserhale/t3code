@@ -153,6 +153,27 @@ export function buildModelStatsChartData(input: {
   };
 }
 
+/** Both views replace a highlighted model's default point with its measured efforts. */
+export function modelStatsVisiblePoints(
+  data: ModelStatsChartData,
+  highlight: ModelStatsInstance | null,
+) {
+  if (highlight === null) return { lines: [], basePoints: data.basePoints, linePoints: [] };
+  const lines = data.linesByInstance.get(highlight.id) ?? [];
+  const linePoints = lines.flatMap((line) =>
+    line.rows.map((row) => ({
+      row,
+      ownership: { instance: highlight, borrowedAgent: line.borrowedAgent },
+    })),
+  );
+  const highlightedRows = new Set(linePoints.map((point) => point.row));
+  return {
+    lines,
+    basePoints: data.basePoints.filter((point) => !highlightedRows.has(point.row)),
+    linePoints,
+  };
+}
+
 function modelStatsAxes(rows: ReadonlyArray<PricedModelStatRow>) {
   const costs = rows.map((row) => row.costPerTaskUsd);
   const scores = rows.map((row) => row.score);

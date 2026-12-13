@@ -1,9 +1,11 @@
 import type { ModelStatsMetric, ModelStatsSnapshot } from "@t3tools/contracts";
 import type { ClientSettings } from "@t3tools/contracts/settings";
 import { Link } from "@tanstack/react-router";
+import * as Schema from "effect/Schema";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useState, type ReactNode } from "react";
 
+import { useLocalStorage } from "../../hooks/useLocalStorage";
 import type { ModelStatsState } from "../../hooks/useModelStats";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import type { ProviderInstanceEntry } from "../../providerInstances";
@@ -17,7 +19,14 @@ import {
   ModelStatsChart,
 } from "./ModelStatsChart";
 import { ModelStatsProviderRail } from "./ModelStatsProviderRail";
+import { ModelStatsTable } from "./ModelStatsTable";
 import { buildModelStatsChartData, type ModelStatsInstance } from "./modelStatsChart.logic";
+
+const DisplayOptions = Schema.Struct({
+  view: Schema.Literals(["graph", "table"]),
+  frontierOnly: Schema.Boolean,
+});
+const DEFAULT_DISPLAY: typeof DisplayOptions.Type = { view: "graph", frontierOnly: false };
 
 const SOURCE_NAME = "Artificial Analysis";
 const SOURCE_URL = "https://artificialanalysis.ai/agents/coding-agents";
@@ -54,6 +63,11 @@ export function ModelStatsPanel({
   const gt = useGT();
   const messages = useMessages();
   const metric = useClientSettings(selectMetric);
+  const [display, setDisplay] = useLocalStorage(
+    "t3code:model-stats-display:v1",
+    DEFAULT_DISPLAY,
+    DisplayOptions,
+  );
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const instances = instanceEntries.map(toModelStatsInstance);
@@ -65,7 +79,7 @@ export function ModelStatsPanel({
   const highlightId = previewId ?? pinnedId;
   const highlight = instances.find((instance) => instance.id === highlightId) ?? null;
 
-  const view =
+  const content =
     source === undefined
       ? status === "unavailable"
         ? "failed"
@@ -78,10 +92,10 @@ export function ModelStatsPanel({
             : "failed"
           : data.axes === null
             ? "empty"
-            : "chart";
+            : "scores";
 
   const when =
-    view === "chart" && source?.fetchedAt !== undefined && nowMs !== null
+    content === "scores" && source?.fetchedAt !== undefined && nowMs !== null
       ? formatRelativeTimeLabel(source.fetchedAt, nowMs, messages)
       : "";
   const stamp =
@@ -99,8 +113,8 @@ export function ModelStatsPanel({
   };
 
   return (
-    <div className="flex max-h-(--available-height) w-160 max-w-full flex-col overflow-y-auto text-xs">
-      <div className="flex items-center gap-3 border-b border-border/60 px-3 py-2">
+    <div className="flex max-h-(--available-height) w-[min(40rem,calc(100vw-1rem))] max-w-full flex-col overflow-y-auto text-xs">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border/60 px-3 py-2">
         <h2 className="font-medium text-foreground text-sm">
           <T>Model scores</T>
         </h2>
@@ -112,6 +126,17 @@ export function ModelStatsPanel({
         >
           <Toggle value="codingAgent">{gt`Coding agent`}</Toggle>
           <Toggle value="intelligence">{gt`Intelligence`}</Toggle>
+        </ToggleGroup>
+        <ToggleGroup
+          aria-label={gt`Score view`}
+          variant="segmented"
+          value={[display.view]}
+          onValueChange={([view]) => {
+            if (view === "graph" || view === "table") setDisplay({ ...display, view });
+          }}
+        >
+          <Toggle value="graph">{gt`Graph`}</Toggle>
+          <Toggle value="table">{gt`Table`}</Toggle>
         </ToggleGroup>
         {stamp === null ? null : (
           <span className="ms-auto text-muted-foreground tabular-nums">{stamp}</span>
@@ -130,20 +155,31 @@ export function ModelStatsPanel({
           />
         ) : null}
         <div className="relative min-w-0 flex-1 p-2">
-          {view === "chart" && data !== null ? (
-            <>
-              <ModelStatsChart data={data} metric={metric} highlight={highlight} />
-              {highlight !== null && (data.linesByInstance.get(highlight.id)?.length ?? 0) === 0 ? (
-                <p className="pointer-events-none absolute inset-x-0 top-3 text-center text-muted-foreground">
-                  {gt`No scores for the models of ${{ provider: highlight.name }}`}
-                </p>
-              ) : null}
-            </>
+          {content === "scores" && data !== null ? (
+            display.view === "table" ? (
+              <ModelStatsTable
+                data={data}
+                metric={metric}
+                highlight={highlight}
+                frontierOnly={display.frontierOnly}
+                onFrontierOnlyChange={(frontierOnly) => setDisplay({ ...display, frontierOnly })}
+              />
+            ) : (
+              <>
+                <ModelStatsChart data={data} metric={metric} highlight={highlight} />
+                {highlight !== null &&
+                (data.linesByInstance.get(highlight.id)?.length ?? 0) === 0 ? (
+                  <p className="pointer-events-none absolute inset-x-0 top-3 text-center text-muted-foreground">
+                    {gt`No scores for the models of ${{ provider: highlight.name }}`}
+                  </p>
+                ) : null}
+              </>
+            )
           ) : (
-            <PanelMessage busy={view === "loading"}>
-              {view === "loading" ? (
+            <PanelMessage busy={content === "loading"}>
+              {content === "loading" ? (
                 <span className="sr-only">{gt`Loading scores`}</span>
-              ) : view === "missingKey" ? (
+              ) : content === "missingKey" ? (
                 <T>
                   Add an <Var>{SOURCE_NAME}</Var> API key in{" "}
                   <Link
@@ -155,7 +191,7 @@ export function ModelStatsPanel({
                   </Link>{" "}
                   to load the <Var>{MODEL_STATS_INDEX_NAMES.intelligence}</Var>.
                 </T>
-              ) : view === "failed" ? (
+              ) : content === "failed" ? (
                 <T>
                   Could not load scores. They are fetched again on the next open after 15 minutes.
                 </T>
@@ -167,8 +203,10 @@ export function ModelStatsPanel({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 px-3 py-2 text-muted-foreground">
-        {view === "chart" ? <ModelStatsLegend metric={metric} /> : null}
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 px-3 py-2 text-muted-foreground">
+        {content === "scores" ? (
+          <ModelStatsLegend metric={metric} graph={display.view === "graph"} />
+        ) : null}
         <span className="ms-auto">
           <T>
             Data:{" "}
@@ -214,7 +252,13 @@ function LegendSwatch({ children }: { readonly children: ReactNode }) {
   );
 }
 
-function ModelStatsLegend({ metric }: { readonly metric: ModelStatsMetric }) {
+function ModelStatsLegend({
+  metric,
+  graph,
+}: {
+  readonly metric: ModelStatsMetric;
+  readonly graph: boolean;
+}) {
   return (
     <>
       {metric === "codingAgent" ? (
@@ -240,21 +284,23 @@ function ModelStatsLegend({ metric }: { readonly metric: ModelStatsMetric }) {
           </span>
         </>
       ) : null}
-      <span className="flex items-center gap-1.5">
-        <LegendSwatch>
-          <line
-            x1={1}
-            x2={11}
-            y1={6}
-            y2={6}
-            className="stroke-muted-foreground"
-            strokeWidth={1.5}
-            strokeDasharray="0.5 3"
-            strokeLinecap="round"
-          />
-        </LegendSwatch>
-        <T>Best score for the cost</T>
-      </span>
+      {graph ? (
+        <span className="flex items-center gap-1.5">
+          <LegendSwatch>
+            <line
+              x1={1}
+              x2={11}
+              y1={6}
+              y2={6}
+              className="stroke-muted-foreground"
+              strokeWidth={1.5}
+              strokeDasharray="0.5 3"
+              strokeLinecap="round"
+            />
+          </LegendSwatch>
+          <T>Best score for the cost</T>
+        </span>
+      ) : null}
     </>
   );
 }
