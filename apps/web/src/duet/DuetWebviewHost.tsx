@@ -10,7 +10,6 @@ import { usePreviewWebviewConfig } from "~/browser/previewWebviewConfigState";
 import { previewBridge } from "~/components/preview/previewBridge";
 import { isElectron } from "~/env";
 import { useClientSettings, useClientSettingsHydrated } from "~/hooks/useSettings";
-import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "~/localApi";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 
@@ -155,8 +154,6 @@ function DuetWebview(props: { readonly environmentId: EnvironmentId; readonly pr
   const wrapperStyle = resolveHostedBrowserWebviewWrapperStyle({
     active,
     renderingActive: false,
-    // Electron 43 can permanently blank a macOS webview after `visibility: hidden`.
-    keepPaintableWhenInactive: isMacPlatform(navigator.platform),
     cornerRadius: presentation.cornerRadius,
     zIndex: presentation.zIndex,
     rect: presentation.rect,
