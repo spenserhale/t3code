@@ -10,6 +10,7 @@ import type * as HttpClient from "effect/http/HttpClient";
 
 import { makeOpenCodeGitHubCopilotUsageLimits } from "./githubCopilotUsageLimits.ts";
 import { makeOllamaCloudUsageLimits } from "./ollamaCloudUsageLimits.ts";
+import { readOpenCodeOpenRouterUsageLimits } from "./openRouterUsageLimits.ts";
 import { readUnlidUsageLimits } from "./unlidUsageLimits.ts";
 import {
   combineUsageLimits,
@@ -42,6 +43,9 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
       yield* makeOllamaCloudUsageLimits(input),
     );
     const readUnlidLimits = yield* keepLastGoodUsageLimits(readUnlidUsageLimits(input));
+    const readOpenRouterLimits = yield* keepLastGoodUsageLimits(
+      readOpenCodeOpenRouterUsageLimits(input),
+    );
     const readCopilotLimits = yield* keepLastGoodUsageLimits(
       yield* makeOpenCodeGitHubCopilotUsageLimits({ ...input, integrationId: "github-copilot" }),
     );
@@ -57,6 +61,7 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
         zaiLimits: readZaiLimits,
         ollamaLimits: readOllamaLimits,
         unlidLimits: readUnlidLimits,
+        openRouterLimits: readOpenRouterLimits,
         copilotLimits: readCopilotLimits,
         copilotEnterpriseLimits: readCopilotEnterpriseLimits,
       },
@@ -68,6 +73,7 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
           zaiLimits,
           ollamaLimits,
           unlidLimits,
+          openRouterLimits,
           copilotLimits,
           copilotEnterpriseLimits,
         }) =>
@@ -76,6 +82,7 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
             { id: "zai-coding-plan", label: "Z.ai", limits: zaiLimits },
             { id: "ollama-cloud", label: "Ollama Cloud", limits: ollamaLimits },
             { id: "unlid", label: "Unlid", limits: unlidLimits },
+            { id: "openrouter", label: "OpenRouter", limits: openRouterLimits },
             { id: "github-copilot", label: "GitHub Copilot", limits: copilotLimits },
             {
               id: "github-copilot-enterprise",
