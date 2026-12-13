@@ -22,6 +22,7 @@
   "apps/desktop/src/preview/BrowserImport/BrowserImport.test.ts",
   "apps/desktop/src/preview/BrowserImport/ChromiumKeys.test.ts",
   "apps/desktop/src/preview/BrowserSession.test.ts",
+  "apps/desktop/src/preview/LoginApprovalDialog.test.ts",
   "apps/desktop/src/preview/LoopbackTunnel.test.ts",
   "apps/desktop/src/preview/Manager.test.ts",
   "apps/desktop/src/preview/Passkeys.test.ts",
