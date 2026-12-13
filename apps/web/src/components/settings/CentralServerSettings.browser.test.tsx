@@ -71,7 +71,7 @@ describe("CentralServerRow", () => {
     await expect.element(page.getByRole("button", { name: "Stop following" })).toBeDisabled();
   });
 
-  it("holds the actions while one runs, and says when Linked environments is off", async () => {
+  it("holds the actions while one runs, and says when a policy turns linked environments off", async () => {
     await using _screen = await render(
       <CentralServerRow
         label="Studio"
@@ -82,6 +82,8 @@ describe("CentralServerRow", () => {
       />,
     );
     await expect.element(page.getByRole("button", { name: "Stopping…" })).toBeDisabled();
-    await expect.element(page.getByText(/Labs → Linked environments/)).toBeVisible();
+    await expect
+      .element(page.getByText(/managed policy turns linked environments off/))
+      .toBeVisible();
   });
 });
