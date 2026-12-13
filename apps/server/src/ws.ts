@@ -136,6 +136,7 @@ import {
   ThreadId,
   type TerminalMetadataStreamEvent,
   type PullRequestRef,
+  SecretProviderVaultsError,
   WS_METHODS,
   WsRpcGroup,
 } from "@t3tools/contracts";
@@ -165,6 +166,7 @@ import * as DocumentText from "./provider/DocumentText.ts";
 import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
 import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
+import * as SecretProviderVaults from "./secrets/SecretProviderVaults.ts";
 import * as SecretRelay from "./secrets/SecretRelay.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
 import * as FeedbackStore from "./feedback/FeedbackStore.ts";
@@ -2095,6 +2097,9 @@ export const layerWsRpc = (
       // Optional, so a socket built without the relay answers nothing and finds no device.
       const secretRelay = yield* Effect.serviceOption(SecretRelay.SecretRelay);
       const secretRelayDevice = yield* Effect.serviceOption(SecretRelayDevice.SecretRelayDevice);
+      const secretProviderVaults = yield* Effect.serviceOption(
+        SecretProviderVaults.SecretProviderVaults,
+      );
       const guestShares = yield* GuestShareService.GuestShareService;
       const pullRequests = yield* PullRequestService.PullRequestService;
       const issues = yield* IssueService.IssueService;
@@ -2602,6 +2607,7 @@ export const layerWsRpc = (
             tanstackSource: featureFlags.tanstackSource,
           },
           secretProviderCredentials: true,
+          secretProviderVaults: Option.isSome(secretProviderVaults),
           secretRelay: true,
           secretRelayLoginChoice: true,
           ...Option.match(scratchWorkspaceRoot, {
@@ -3800,6 +3806,14 @@ export const layerWsRpc = (
         [WS_METHODS.serverRetryResourceTelemetry]: (_input) => resourceTelemetry.retry,
         [WS_METHODS.serverCheckOtlpEndpoint]: (input) => otlpEndpointCheck.check(input),
         [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
+        [WS_METHODS.serverListSecretProviderVaults]: (input) =>
+          Option.match(secretProviderVaults, {
+            onNone: () =>
+              Effect.fail(
+                new SecretProviderVaultsError({ message: "This server cannot list vaults." }),
+              ),
+            onSome: (vaults) => vaults.list(input.secretProviderId),
+          }),
         [WS_METHODS.serverPrepareTriage]: (input) => triage.prepare(input),
         [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),
         [WS_METHODS.serverReportClientActivity]: (input, metadata) =>
@@ -4819,6 +4833,9 @@ export const layer = Layer.unwrap(
     const threadHandoff = yield* ThreadHandoff.ThreadHandoff;
     const secretRelay = yield* Effect.serviceOption(SecretRelay.SecretRelay);
     const secretRelayDevice = yield* Effect.serviceOption(SecretRelayDevice.SecretRelayDevice);
+    const secretProviderVaults = yield* Effect.serviceOption(
+      SecretProviderVaults.SecretProviderVaults,
+    );
     const sql = yield* SqlClient.SqlClient;
     return HttpRouter.add(
       "GET",
@@ -4966,6 +4983,16 @@ export const layer = Layer.unwrap(
               ),
             ),
           ),
+          // A socket sees only what is handed to it here, not what the routes were built with.
+          // Given around the socket's layer, whose pipe is at its 20-argument limit.
+          (effect) =>
+            Option.isSome(secretProviderVaults)
+              ? Effect.provideService(
+                  effect,
+                  SecretProviderVaults.SecretProviderVaults,
+                  secretProviderVaults.value,
+                )
+              : effect,
         );
         const splitFrames = url.value.searchParams.has(SOCKET_FRAME_PARTS_QUERY_PARAM);
         const framedRpcWebSocketHttpEffect = rpcWebSocketHttpEffect.pipe(
