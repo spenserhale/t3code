@@ -90,7 +90,6 @@ describe("scoped default model selections", () => {
       resolveEffectiveDefaultModelSelection(settings, missingFamily, selected),
     );
   });
-
 });
 
 describe("instance-scoped model selection", () => {
