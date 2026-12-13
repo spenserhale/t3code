@@ -914,6 +914,7 @@ describe("Working shelf (beta)", () => {
         moved: ReturnType<typeof thread>;
         order: ReturnType<typeof thread>[];
         from?: "active" | "pinned";
+        timeOrdered?: boolean;
         connectedEnvironmentIds?: EnvironmentId[];
       }) => {
         const writable = resolveSidebarReorderableThreadKeys({
@@ -939,6 +940,7 @@ describe("Working shelf (beta)", () => {
           target: { section: input.section, pinnedOrder: targetOrder, activeOrder: targetOrder },
           pinnedOrder: originalOrder,
           activeOrder: originalOrder,
+          activeTimeOrdered: input.timeOrdered ?? false,
           pinnedKeysById: keysById,
           activeKeysById: keysById,
           reorderableKeys: writable,
@@ -965,6 +967,28 @@ describe("Working shelf (beta)", () => {
 
         return { plan, assignments, actualOrder, targetOrder };
       };
+
+      it("keeps custom inbox order while allowing a writable pinned thread to return", () => {
+        const moved = thread("online");
+        const other = thread("other");
+        const input = {
+          section: "active" as const,
+          rows: [other, moved],
+          order: [moved, other],
+          moved,
+          timeOrdered: true,
+        };
+        expect(planDrop(input).plan.kind).toBe("none");
+        expect(planDrop({ ...input, from: "pinned" }).plan).toMatchObject({
+          kind: "move-active",
+          unpin: true,
+          assignments: [],
+          order: null,
+        });
+        expect(planDrop({ ...input, from: "pinned", connectedEnvironmentIds: [] }).plan.kind).toBe(
+          "none",
+        );
+      });
 
       it.each(["active", "pinned"] as const)("preserves a keyed offline bound in %s", (section) => {
         const bound = thread("offline", offlineEnvironmentId, "m");
