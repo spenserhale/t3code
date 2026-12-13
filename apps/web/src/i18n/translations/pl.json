@@ -25110,5 +25110,8 @@
   "a9de1f058a7e1f55": ["Wyjście: ", ["tokens"]],
   "b2e726ef35875612": ["Pozostało ", ["amount"]],
   "d2c9cad2ab000d6f": ["Zarezerwowano ", ["amount"]],
-  "4abd3c5cc3e9ed12": [["amount"], " w tym miesiącu"]
+  "4abd3c5cc3e9ed12": [["amount"], " w tym miesiącu"],
+  "e321d312eb7386a8": "Zastosuj",
+  "01643a409291a20b": "Brak pasujących środowisk",
+  "2c51853629296acf": ["Ten model jest niedostępny w ", ["environment"], "."]
 }
