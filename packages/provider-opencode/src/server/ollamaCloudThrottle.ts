@@ -19,7 +19,9 @@ export function retryDelayMs(retryAfter: string | undefined, nowMs: number): num
 }
 
 /** A read that a caller was waiting on did not produce a result. */
-export class ReadFailed extends Schema.TaggedError<ReadFailed>()("OllamaCloudReadFailed", {}) {}
+export class ReadFailed extends Schema.TaggedError<ReadFailed>()("OllamaCloudReadFailed", {
+  cause: Schema.optional(Schema.Defect()),
+}) {}
 
 /**
  * Runs one read at a time per credential: a caller that arrives while it runs waits for it and
@@ -33,13 +35,13 @@ export function makeSingleFlight<A>() {
       const mine = { key, done: Deferred.makeUnsafe<A, ReadFailed>() };
       flight = mine;
       return read.pipe(
-        Effect.mapError(() => new ReadFailed()),
+        Effect.mapError((cause) => new ReadFailed({ cause })),
         Effect.onExit((exit) =>
           Effect.suspend(() => {
             if (flight === mine) flight = undefined;
             return Deferred.done(
               mine.done,
-              Exit.hasInterrupts(exit) ? Exit.fail(new ReadFailed()) : exit,
+              Exit.hasInterrupts(exit) ? Exit.fail(new ReadFailed({})) : exit,
             );
           }),
         ),
