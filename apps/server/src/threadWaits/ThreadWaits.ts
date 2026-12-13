@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - rows live in the synchronous sidebar store.
 /**
  * Snooze a thread until another one is done. A wait is a row in `sidebar.sqlite`; the snooze
  * itself is upstream's `thread.snooze`, one year out, so official clients see a plain snooze.
