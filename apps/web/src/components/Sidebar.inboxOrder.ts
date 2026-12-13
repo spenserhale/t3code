@@ -7,6 +7,8 @@ import {
   createInboxChangeTracker,
   sortInboxThreadsByOrder,
 } from "@t3tools/client-runtime/state/inbox-thread-order";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { adjacentGroupMembers } from "@t3tools/client-runtime/state/thread-groups";
 import type { SidebarInboxThreadOrder } from "@t3tools/contracts/settings";
 import * as Schema from "effect/Schema";
 import { getLocalStorageItem, setLocalStorageItem } from "../hooks/useLocalStorage";
@@ -65,15 +67,44 @@ export function isSidebarInboxStatusOrdered(order: SidebarInboxThreadOrder): boo
   return order === "last_status_change" || order === "status";
 }
 
+/** Thread groups list above ungrouped threads, as in the default order, each at its first member's place. */
 export function sortSidebarInboxThreads(
   threads: readonly EnvironmentThreadShell[],
   order: Exclude<SidebarInboxThreadOrder, "default">,
   now: string,
-): EnvironmentThreadShell[] {
-  return sortInboxThreadsByOrder(threads, order, {
-    now,
-    statusRank: (thread) => STATUS_RANK[resolveThreadListStatus(thread)],
-    changedAt: inboxChanges.changedAt,
+): readonly EnvironmentThreadShell[] {
+  return adjacentGroupMembers(
+    sortInboxThreadsByOrder(threads, order, {
+      now,
+      statusRank: (thread) => STATUS_RANK[resolveThreadListStatus(thread)],
+      changedAt: inboxChanges.changedAt,
+    }),
+    true,
+  );
+}
+
+/** The inbox's row keys after a drop, with each group's heading before its first member. */
+export function previewSidebarInboxRows(input: {
+  readonly activeThreads: readonly EnvironmentThreadShell[];
+  readonly dragged: EnvironmentThreadShell;
+  /** The group the drop leaves the thread in. */
+  readonly group: EnvironmentThreadShell["group"];
+  readonly order: Exclude<SidebarInboxThreadOrder, "default">;
+  readonly now: string;
+  readonly headingKey: (groupId: string) => string | undefined;
+}): string[] {
+  const { dragged, now } = input;
+  const rest = input.activeThreads.filter(
+    (thread) => thread.id !== dragged.id || thread.environmentId !== dragged.environmentId,
+  );
+  const dropped = { ...projectSidebarInboxDrop(dragged, now), group: input.group };
+  const rows = sortSidebarInboxThreads([...rest, dropped], input.order, now);
+  return rows.flatMap((thread, index) => {
+    const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+    const groupId = thread.group?.id;
+    if (groupId === undefined || rows[index - 1]?.group?.id === groupId) return [key];
+    const heading = input.headingKey(groupId);
+    return heading === undefined ? [key] : [heading, key];
   });
 }
 
