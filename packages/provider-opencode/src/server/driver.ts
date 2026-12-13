@@ -910,7 +910,9 @@ export const OpenCodeDriver: ProviderDriver<
       snapshot,
       consumeResetCredit: () =>
         Effect.flatMap(usageAccess, (allowed) =>
-          allowed ? subscriptionLimits.consumeResetCredit(snapshot.refresh)() : Effect.succeed("noCredit" as const),
+          allowed
+            ? subscriptionLimits.consumeResetCredit(snapshot.refresh)()
+            : Effect.succeed("noCredit" as const),
         ),
       // A scan never installs OpenCode: without an offline probe result it fails and keeps the
       // last inventory rather than guessing 1.x.
