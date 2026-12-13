@@ -5,6 +5,7 @@ import type { ContextMenuItem } from "@t3tools/contracts";
 import {
   buildSidebarThreadMenuItems,
   buildThreadActionMenuItems,
+  threadActionRequiresOperate,
   type ThreadActionMenuState,
 } from "./threadActionMenu.logic";
 
@@ -82,9 +83,52 @@ describe("buildThreadActionMenuItems", () => {
     expect(items.find((item) => item.id === "turn-into-project")?.disabled).toBe(true);
     expect(items.find((item) => item.id === "continue-elsewhere")?.disabled).toBe(true);
   });
+
+  it("lists the machines a thread can continue on, and omits the submenu with none", () => {
+    const continueOn = [
+      { environmentId: "laptop", label: "Laptop", disabled: false },
+      { environmentId: "server", label: "Server (offline)", disabled: true },
+    ];
+    const submenu = buildThreadActionMenuItems({ ...baseState, continueOn }).find(
+      (item) => item.id === "continue-on",
+    );
+    expect(submenu?.children?.map(({ id, label, disabled }) => ({ id, label, disabled }))).toEqual([
+      { id: "continue-on:laptop", label: "Laptop", disabled: false },
+      { id: "continue-on:server", label: "Server (offline)", disabled: true },
+    ]);
+    for (const state of [baseState, { ...baseState, continueOn: [] }]) {
+      expect(buildThreadActionMenuItems(state).some((item) => item.id === "continue-on")).toBe(
+        false,
+      );
+    }
+  });
+
+  it("keeps a read-only connection from handing a thread off", () => {
+    const submenu = buildThreadActionMenuItems({
+      ...baseState,
+      canOperate: false,
+      continueOn: [{ environmentId: "laptop", label: "Laptop", disabled: false }],
+    }).find((item) => item.id === "continue-on");
+    expect(submenu?.disabled).toBe(true);
+    expect(submenu?.children?.every((child) => child.disabled)).toBe(true);
+    expect(threadActionRequiresOperate("continue-on:laptop")).toBe(true);
+  });
 });
 
 describe("buildSidebarThreadMenuItems", () => {
+  it("lists the machines a thread can continue on under Hand off", () => {
+    const items = buildSidebarThreadMenuItems({
+      ...baseState,
+      canContinueElsewhere: true,
+      continueOn: [{ environmentId: "laptop", label: "Laptop", disabled: false }],
+      confirmsDelete: true,
+    });
+    const submenu = items
+      .find((item) => item.id === "hand-off")
+      ?.children?.find((item) => item.id === "continue-on");
+    expect(submenu?.children?.map((child) => child.id)).toEqual(["continue-on:laptop"]);
+  });
+
   it("keeps guest sharing, copying and triage open to read-only clients", () => {
     const items = buildSidebarThreadMenuItems({
       ...baseState,

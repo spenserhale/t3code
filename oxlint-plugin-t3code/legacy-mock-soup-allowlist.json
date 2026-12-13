@@ -278,6 +278,7 @@
   "apps/server/src/peer/PeerMcpClient.test.ts",
   "apps/server/src/peer/PeerThreadRelay.test.ts",
   "apps/server/src/peer/RemoteDelegation.test.ts",
+  "apps/server/src/peer/ThreadMachineHandoff.test.ts",
   "apps/server/src/peer/handoff/HandoffImport.test.ts",
   "apps/server/src/peer/handoff/ThreadHandoff.test.ts",
   "apps/server/src/persistence/Sqlite.test.ts",
