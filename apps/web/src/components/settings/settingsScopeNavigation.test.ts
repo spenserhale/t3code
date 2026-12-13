@@ -191,7 +191,6 @@ describe("settings scope navigation", () => {
     await reloaded.navigate({ to: "/settings/general", search: { machine: "desktop" } });
     expect(reloaded.state.location.search).toEqual({ machine: "desktop" });
   });
-
 });
 
 describe("scheduled task scope navigation", () => {

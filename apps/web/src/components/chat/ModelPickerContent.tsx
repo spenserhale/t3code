@@ -1195,7 +1195,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     highlighted !== null &&
                     highlightedModelKeyRef.current !== activeModelKey &&
                     handleModelSelect(highlighted.slug, highlighted.instanceId) !== null;
-                  if (pickedNew) window.requestAnimationFrame(focusEffort);
+                  if (pickedNew) view.requestAnimationFrame(focusEffort);
                   else focusEffort();
                   return;
                 }
