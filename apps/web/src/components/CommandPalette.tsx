@@ -15,8 +15,6 @@ import {
   getCloneDestinationBrowsePath,
   getCloneDestinationForPickedFolder,
   getCloneDestinationPath,
-  getCloneDirectoryLeafName,
-  getCloneDirectoryPath,
   getDefaultCloneUrl,
   getNewProjectPathPreview,
   getNewProjectPublishTarget,
@@ -126,6 +124,8 @@ import {
   copyPromptLink,
   promptLinkRepositoryOf,
 } from "./promptLinks/copyPromptLink";
+import { useIncludeOrganizationPath } from "../hooks/useIncludeOrganizationPath";
+import { getCloneSuggestion } from "../lib/cloneDestination";
 import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { readLocalApi } from "../localApi";
@@ -686,6 +686,7 @@ function OpenCommandPaletteDialog(props: {
     null,
   );
   const [isPickingProjectFolder, setIsPickingProjectFolder] = useState(false);
+  const [includeOrganization, setIncludeOrganization] = useIncludeOrganizationPath();
   const [addProjectCloneFlow, setAddProjectCloneFlow] = useState<AddProjectCloneFlow | null>(null);
   const [newProjectFlow, setNewProjectFlow] = useState<{
     readonly environmentId: EnvironmentId;
@@ -933,16 +934,18 @@ function OpenCommandPaletteDialog(props: {
   );
   const isRemoteProjectCloneFlow = addProjectCloneFlow !== null;
   const isRemoteProjectRepositoryStep = addProjectCloneFlow?.step === "repository";
-  const pinnedCloneDirectoryName =
-    addProjectCloneFlow?.step === "confirm"
-      ? getCloneDirectoryLeafName(
-          addProjectCloneFlow.remoteUrl,
-          environments.find(
-            (candidate) => candidate.environmentId === addProjectCloneFlow.environmentId,
-          )?.serverConfig?.settings.ghqCloneLayout === true,
-          addProjectCloneFlow.repository?.nameWithOwner ?? addProjectCloneFlow.remoteUrl,
-        )
-      : "";
+  type CloneConfirmation = Extract<AddProjectCloneFlow, { step: "confirm" }>;
+  function suggestDestination(flow: CloneConfirmation, grouped = includeOrganization) {
+    return getCloneSuggestion({
+      remoteUrl: flow.remoteUrl,
+      repository: flow.repository?.nameWithOwner,
+      settings: browseEnvironment?.serverConfig?.settings,
+      includeOrganization: grouped,
+    });
+  }
+  const cloneSuggestion =
+    addProjectCloneFlow?.step === "confirm" ? suggestDestination(addProjectCloneFlow) : null;
+  const pinnedCloneDirectoryName = cloneSuggestion?.leafName ?? "";
   const canBrowsePaths =
     browseEnvironmentId !== null && !isRemoteProjectRepositoryStep && newProjectFlow === null;
   const browsePath = getFilesystemBrowsePath(query, browseEnvironmentPlatform, canBrowsePaths);
@@ -2679,20 +2682,22 @@ function OpenCommandPaletteDialog(props: {
     if (created.value) closeProjectView();
   }
 
-  function getDefaultCloneDestination(
-    environmentId: EnvironmentId,
-    remoteUrl: string,
-    repository?: string,
-  ): string {
-    const environment = environments.find((candidate) => candidate.environmentId === environmentId);
-    return getCloneDestinationPath(
-      getAddProjectInitialQueryForEnvironment(environmentId),
-      getCloneDirectoryPath(
-        remoteUrl,
-        environment?.serverConfig?.settings.ghqCloneLayout === true,
-        repository,
-      ),
-    );
+  function confirmClone(flow: CloneConfirmation): void {
+    setAddProjectCloneFlow(flow);
+    setHighlightedItemValue(null);
+    setQuery(suggestDestination(flow).path);
+    setBrowseGeneration((generation) => generation + 1);
+  }
+
+  function changeOrganizationPath(checked: boolean): void {
+    if (addProjectCloneFlow?.step !== "confirm") return;
+    setIncludeOrganization(checked);
+    // Keep an explicitly typed or browsed destination.
+    if (query !== cloneSuggestion?.path) return;
+    browseNavigation.invalidate();
+    clearTypedHighlight();
+    setQuery(suggestDestination(addProjectCloneFlow, checked).path);
+    setBrowseGeneration((generation) => generation + 1);
   }
 
   async function submitAddProjectCloneFlow(destinationPathInput?: string): Promise<void> {
@@ -2741,11 +2746,7 @@ function OpenCommandPaletteDialog(props: {
           settings: browseEnvironment?.serverConfig?.settings,
           projects,
         });
-        const destinationPath = getDefaultCloneDestination(
-          addProjectCloneFlow.environmentId,
-          remoteUrl,
-        );
-        setAddProjectCloneFlow({
+        confirmClone({
           step: "confirm",
           environmentId: addProjectCloneFlow.environmentId,
           source: addProjectCloneFlow.source,
@@ -2753,9 +2754,6 @@ function OpenCommandPaletteDialog(props: {
           repository: null,
           remoteUrl,
         });
-        setHighlightedItemValue(null);
-        setQuery(destinationPath);
-        setBrowseGeneration((generation) => generation + 1);
         return;
       }
 
@@ -2784,12 +2782,7 @@ function OpenCommandPaletteDialog(props: {
       }
       const repository = lookupResult.value;
       const remoteUrl = getDefaultCloneUrl(repository);
-      const destinationPath = getDefaultCloneDestination(
-        addProjectCloneFlow.environmentId,
-        remoteUrl,
-        repository.nameWithOwner,
-      );
-      setAddProjectCloneFlow({
+      confirmClone({
         step: "confirm",
         environmentId: addProjectCloneFlow.environmentId,
         source: addProjectCloneFlow.source,
@@ -2797,9 +2790,6 @@ function OpenCommandPaletteDialog(props: {
         repository,
         remoteUrl,
       });
-      setHighlightedItemValue(null);
-      setQuery(destinationPath);
-      setBrowseGeneration((generation) => generation + 1);
       return;
     }
 
@@ -3775,6 +3765,8 @@ function OpenCommandPaletteDialog(props: {
             addProjectCloneFlow.repository?.nameWithOwner ?? addProjectCloneFlow.repositoryInput
           }
           description={addProjectCloneFlow.repository?.url ?? addProjectCloneFlow.remoteUrl}
+          includeOrganization={cloneSuggestion?.hasOrganization ? includeOrganization : null}
+          onIncludeOrganizationChange={changeOrganizationPath}
         />
       ) : null}
       {workspaceFolderError ? (
