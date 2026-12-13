@@ -19171,6 +19171,7 @@
   "cdc4bd4153a3c440": "Modo de los hilos nuevos",
   "7977c8bfe083b169": "Los worktrees nuevos parten del remoto",
   "31024bdb03ce8c2e": "Directorio base para añadir proyectos",
+  "5c82bae7d550e618": ["Fork de ", ["repository"]],
   "b55e5e8e9366486c": "Incluir la ruta de la organización al clonar repositorios",
   "0515115a707117e7": "Clonar en carpetas por host",
   "40bd3f35b245e2d4": "Confirmación al desfijar",

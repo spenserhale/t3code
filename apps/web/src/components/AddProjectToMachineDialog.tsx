@@ -23,7 +23,7 @@ import { create } from "zustand";
 
 import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { useAddProjectTargets } from "../hooks/useAddProjectTargets";
-import { useIncludeOrganizationPath } from "../hooks/useIncludeOrganizationPath";
+import { useGitHubFork, useIncludeOrganizationPath } from "../hooks/useIncludeOrganizationPath";
 import { getCloneSuggestion } from "../lib/cloneDestination";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import { useLogicalProjectEnvironments } from "../hooks/useLogicalProjectEnvironments";
@@ -132,8 +132,13 @@ function AddProjectToMachineDialog({ request }: { request: AddProjectToMachineRe
     (protocol === "ssh" ? sshUrl : protocol === "https" ? httpsUrl : null) ?? sourceUrl;
 
   const targetEnvironment = environments.find((env) => env.environmentId === target?.environmentId);
+  const { fork, forkPending } = useGitHubFork(
+    target?.environmentId,
+    includeOrganization ? sourceUrl : null,
+  );
   const defaultPath = getCloneSuggestion({
     remoteUrl: sourceUrl,
+    parentNameWithOwner: fork?.parentNameWithOwner,
     settings: targetEnvironment?.serverConfig?.settings,
     includeOrganization,
   }).path;
@@ -181,6 +186,7 @@ function AddProjectToMachineDialog({ request }: { request: AddProjectToMachineRe
   // The project or every target can vanish while the dialog is open. Submitting
   // before the file list loads would silently skip the default .env copies.
   const unavailable =
+    forkPending ||
     project === null ||
     target === null ||
     (canListFiles && allIgnoredFiles.data === null && allIgnoredFiles.error === null);
@@ -226,7 +232,7 @@ function AddProjectToMachineDialog({ request }: { request: AddProjectToMachineRe
   };
 
   const submit = async () => {
-    if (!project || !target || submitting) return;
+    if (!project || !target || submitting || forkPending) return;
     if (destinationPath.trim().length === 0) {
       setError(gt`Choose a folder on the other machine.`);
       return;

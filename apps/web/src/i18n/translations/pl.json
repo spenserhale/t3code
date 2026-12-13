@@ -20661,6 +20661,7 @@
   "cdc4bd4153a3c440": "Tryb nowego wątku",
   "7977c8bfe083b169": "Nowe worktree zaczynają się od zdalnego repo",
   "31024bdb03ce8c2e": "Dodaj katalog bazowy projektu",
+  "5c82bae7d550e618": ["Fork repozytorium ", ["repository"]],
   "b55e5e8e9366486c": "Uwzględniaj ścieżkę organizacji przy klonowaniu repozytoriów",
   "0515115a707117e7": "Klonuj do folderów hosta",
   "40bd3f35b245e2d4": "Potwierdzenie odpięcia",

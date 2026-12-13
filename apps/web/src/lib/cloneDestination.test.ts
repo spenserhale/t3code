@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { getCloneSuggestion } from "./cloneDestination";
+import { getCloneSuggestion, githubForkLookup } from "./cloneDestination";
 
 describe("clone destinations", () => {
   const input = {
@@ -18,6 +18,40 @@ describe("clone destinations", () => {
     expect(
       getCloneSuggestion({ ...input, remoteUrl: "https://github.com/other/widget" }).path,
     ).toBe("~/Code/other/widget");
+  });
+
+  it("uses the fork's direct parent owner but keeps the fork's checkout name", () => {
+    const fork = { ...input, parentNameWithOwner: "Automattic/original" };
+    expect(getCloneSuggestion(fork).path).toBe("~/Code/automattic/widget");
+    expect(getCloneSuggestion({ ...fork, includeOrganization: false }).path).toBe("~/Code/widget");
+    expect(
+      getCloneSuggestion({
+        ...fork,
+        settings: { ...input.settings, addProjectBaseDirectory: "~/Code/automattic" },
+      }).path,
+    ).toBe("~/Code/automattic/widget");
+  });
+
+  it.each(["../escape", "group/team/name", "CON/name", "%2e%2e/name"])(
+    "ignores invalid parent metadata %s",
+    (parentNameWithOwner) => {
+      expect(getCloneSuggestion({ ...input, parentNameWithOwner }).path).toBe("~/Code/acme/widget");
+    },
+  );
+
+  it("limits automatic parent lookup to GitHub repository paths without credentials", () => {
+    const expected = {
+      provider: "github",
+      repository: "github.com/acme/widget",
+      includeForkParent: true,
+    };
+    expect(githubForkLookup(input.remoteUrl)).toEqual(expected);
+    expect(githubForkLookup("https://user:pass@github.com/acme/widget.git?key=secret")).toEqual(
+      expected,
+    );
+    expect(githubForkLookup("git@gitlab.com:team/widget.git")).toBeNull();
+    expect(githubForkLookup("https://github.com.example.org/acme/widget")).toBeNull();
+    expect(githubForkLookup("/srv/git/widget.git")).toBeNull();
   });
 
   it("keeps the previous flat, link and ghq defaults when switched off", () => {
