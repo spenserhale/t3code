@@ -423,6 +423,10 @@ const make = Effect.gen(function* () {
         },
       ),
       Effect.map((masker) => masker.end()),
+      // Its kind alone: nothing a command with secrets did goes into a log.
+      Effect.tapError(({ reason }) =>
+        Effect.logWarning("A command's output could not be read.", { reason: reason._tag }),
+      ),
       Effect.mapError(
         () =>
           new SecretCommandError({ reason: "failed", message: "The output could not be read." }),
