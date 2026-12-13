@@ -2456,7 +2456,9 @@ export const layerWsRpc = (
             keybindingsConfig: options.omitKeybindings
               ? Effect.succeed({ keybindings: [], issues: [] })
               : keybindings.loadConfigState,
-            currentProviders: providerRegistry.getProviders.pipe(Effect.map((providers) => providersFor(providers, options))),
+            currentProviders: providerRegistry.getProviders.pipe(
+              Effect.map((providers) => providersFor(providers, options)),
+            ),
             currentSettings: serverSettings.getSettings,
             environment: serverEnvironment.getDescriptor,
             auth: serverAuth.getDescriptor(),
