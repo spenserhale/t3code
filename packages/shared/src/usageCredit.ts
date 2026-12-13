@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- The reset date is a calendar day in the viewer's zone, via Intl.
+// oxlint-disable effecttsgo/global-date -- The reset date is a calendar day in the viewer's zone, via Intl.
 import type { ServerProviderUsageCredit } from "@t3tools/contracts";
 
 import { formatUsd } from "./usageFormat.ts";

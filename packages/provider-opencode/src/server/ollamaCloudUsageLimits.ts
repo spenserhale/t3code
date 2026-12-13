@@ -325,7 +325,7 @@ export const makeOllamaCloudUsageLimits = Effect.fn("makeOllamaCloudUsageLimits"
     }
     // The history from before still says which models the period used.
     if (lastGood !== undefined) return lastGood.buckets;
-    return yield* new ReadFailed();
+    return yield* new ReadFailed({});
   });
 
   const readUsage = (apiKey: string, fingerprint: string) =>
@@ -336,7 +336,7 @@ export const makeOllamaCloudUsageLimits = Effect.fn("makeOllamaCloudUsageLimits"
     fingerprint: string,
   ) {
     const nowMs = yield* Clock.currentTimeMillis;
-    if (holdsOff(yield* Ref.get(balanceHold), fingerprint, nowMs)) return yield* new ReadFailed();
+    if (holdsOff(yield* Ref.get(balanceHold), fingerprint, nowMs)) return yield* new ReadFailed({});
     const client = yield* HttpClient.HttpClient;
     const response = yield* client.execute(
       HttpClientRequest.get(`${API_ORIGIN}/api/balance`).pipe(
