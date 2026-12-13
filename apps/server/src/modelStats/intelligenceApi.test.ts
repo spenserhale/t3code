@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - fixtures are read once at module load, outside any Effect.
+// oxlint-disable effecttsgo/node-builtin-import -- fixtures are read once at module load, outside any Effect.
 import { describe, expect, it } from "@effect/vitest";
 import * as Result from "effect/Result";
 import * as NodeFS from "node:fs";
