@@ -129,6 +129,7 @@ const makeDebuggee = (
   const webContents = Object.assign(new NodeEvents.EventEmitter(), {
     reload: () => {
       reloads += 1;
+      loads.push("reload");
     },
     capturePage: () => {
       nativeCaptures += 1;
@@ -141,7 +142,6 @@ const makeDebuggee = (
     getUserAgent: () => "Electron",
     isLoadingMainFrame: () => options.loading === true,
     isDestroyed: () => destroyed,
-    reload: () => void loads.push("reload"),
     loadURL: (url: string) => {
       loads.push(url);
       return new Promise<void>((resolve) => loading.push(resolve));

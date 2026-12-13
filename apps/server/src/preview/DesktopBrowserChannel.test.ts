@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - the channel writes its commands to a raw file descriptor.
+// oxlint-disable effecttsgo/node-builtin-import -- the channel writes its commands to a raw file descriptor.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeStream from "@effect/platform-node/NodeStream";
 import { expect, it } from "@effect/vitest";
