@@ -47,10 +47,8 @@ import {
 import { isThreadPoppedOut, isThreadPopoutFocused, revealThreadPopout } from "../threadPopoutStore";
 import { toastManager } from "./ui/toast";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
-import {
-  buildSidebarProjectSnapshots,
-  resolveSidebarProjectScope,
-} from "../sidebarProjectGrouping";
+import { resolveSidebarScope } from "../sidebarEnvironmentScope";
+import { buildSidebarProjectSnapshots } from "../sidebarProjectGrouping";
 import { useUiStateStore } from "../uiStateStore";
 import { environmentProjects } from "../state/projects";
 import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
@@ -492,12 +490,18 @@ export function startThreadNotifications(
       primaryEnvironmentId: registry.get(primaryEnvironmentIdAtom),
       resolveEnvironmentLabel: () => null,
     });
-    const scope = resolveSidebarProjectScope({
+    const scope = resolveSidebarScope({
       groups,
+      // Only the ids decide the scope; no label shows here.
+      environments: registry
+        .get(environmentSummaries.environmentIdsAtom)
+        .map((environmentId) => ({ environmentId, label: environmentId })),
       keys: useUiStateStore.getState().sidebarProjectScopeKeys,
       settings,
     });
-    scopedProjectKeys = scope.scopedProjectKeys;
+    // A chosen environment that is offline or still loading covers no projects yet, which must not
+    // silence the alerts of every other one.
+    scopedProjectKeys = scope.scopedProjectKeys?.size === 0 ? null : scope.scopedProjectKeys;
     closeHiddenPending();
   };
   const unsubscribeProjectScope = useUiStateStore.subscribe((state, previous) => {
@@ -517,6 +521,7 @@ export function startThreadNotifications(
     environmentSummaries.environmentIdsAtom,
     () => {
       pruneRemovedEnvironments();
+      syncProjectScope();
       syncEnvironments();
     },
   );

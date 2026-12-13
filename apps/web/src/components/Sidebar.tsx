@@ -120,9 +120,13 @@ import {
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
 import {
+  resolveSidebarScope,
+  sidebarScopeFolderProject,
+  sidebarScopeFolders,
+} from "../sidebarEnvironmentScope";
+import {
   buildSidebarProjectPickerEntries,
   projectGroupsSpanEnvironments,
-  resolveSidebarProjectScope,
   getSidebarProjectSettingsKey,
   type SidebarProjectSnapshot,
 } from "../sidebarProjectGrouping";
@@ -912,6 +916,7 @@ function useSidebarLookups() {
   );
   return {
     projects,
+    environments,
     serverConfigs,
     projectGroups,
     environmentLabelById,
@@ -971,6 +976,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const messages = useMessages();
   const {
     projects,
+    environments,
     serverConfigs,
     projectGroups,
     environmentLabelById,
@@ -1162,9 +1168,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const {
     projectScopeKeys: chosenProjectScopeKeys,
     projectGroups: chosenProjectGroups,
+    projectRefs: chosenProjectRefs,
     scopedProjectKeys: chosenScopeProjectKeys,
-  } = resolveSidebarProjectScope({
+    environmentScopes,
+    chosenEnvironmentScopes,
+  } = resolveSidebarScope({
     groups: projectGroups,
+    environments,
     keys: persistedProjectScopeKeys,
     settings: projectGroupingSettings,
     canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
@@ -1245,7 +1255,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
   const rowLayout = resolveSidebarRowLayout(storedRowLayout);
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
-  const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
+  const scopedEnvironments = revealWidensScope ? [] : chosenEnvironmentScopes;
+  const scopedProjectRefs = revealWidensScope ? [] : chosenProjectRefs;
   const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
   const searchEnvironmentLabels =
     environmentLabelById.size > 1
@@ -1257,7 +1268,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         )
       : undefined;
   const threadSearch = useThreadSearch(connectedEnvironmentIds, threadSearchQuery, {
-    ...(scopedProjectGroups.length === 0
+    ...(scopedProjectKeys === null
       ? {}
       : { projectIdsByEnvironment: groupProjectIdsByEnvironment(scopedProjectRefs) }),
     ...(searchEnvironmentLabels === undefined
@@ -1295,7 +1306,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         activeThread: newThreadContext.activeThread ?? undefined,
       }),
     });
-    const target = entry?.targetProject ?? group;
+    // Outside the scope, the folder starts on the member the scope covers.
+    const target = sidebarScopeFolderProject(
+      { ...(entry?.targetProject ?? group), memberProjects: group.memberProjects },
+      scopedProjectKeys,
+    );
     void handleNewThread(scopeProjectRef(target.environmentId, target.id));
   });
   const handleProjectFolderContextMenu = useStableCallback(
@@ -1330,9 +1345,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "new-thread":
             startThreadInProjectFolder(group);
             return;
-          case "copy-path":
-            copyPathToClipboard(group.workspaceRoot, { path: group.workspaceRoot });
+          case "copy-path": {
+            const { workspaceRoot } = sidebarScopeFolderProject(group, scopedProjectKeys);
+            copyPathToClipboard(workspaceRoot, { path: workspaceRoot });
             return;
+          }
           case "pin":
           case "unpin":
             setProjectGroupPinned(group, clicked.value === "pin");
@@ -1345,6 +1362,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   );
 
+  const scopeFolders =
+    scopedProjectKeys === null
+      ? null
+      : sidebarScopeFolders({
+          groups: scopeGroups,
+          chosenGroups: scopedProjectGroups,
+          scopedProjectKeys,
+        });
   const {
     pinnedThreads,
     draggableThreadKeys,
@@ -1391,13 +1416,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeRowThreadKey,
     departingThreadKey,
     folderGroups: boringSidebarEnabled
-      ? scopedProjectGroups.length === 0
+      ? scopeFolders === null
         ? // An archived project keeps a folder for its active threads, below the rest.
           [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
-        : scopedProjectGroups
+        : scopeFolders.groups
       : null,
     keepEmptyFolders: (group) =>
-      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
+      scopeFolders === null ? group.pinned && !group.archived : scopeFolders.keepEmpty(group),
   });
 
   const setThreadGroups = useSetThreadGroups();
@@ -2264,7 +2289,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     !hasProjectFolders &&
     pinnedThreads.length + activeThreads.length + workingThreads.length + snoozedThreads.length ===
       0 &&
-    (settledCount === 0 || scopedProjectGroups.length > 0);
+    (settledCount === 0 || scopedProjectGroups.length + scopedEnvironments.length > 0);
   const showEmptyState = useComposerDraftStore(
     (store) =>
       canShowEmptyState &&
@@ -3514,7 +3539,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               projectScope={
                 <SidebarProjectScopeMenu
                   scopeGroups={scopeGroups}
+                  environmentScopes={environmentScopes}
                   scopedProjectGroups={scopedProjectGroups}
+                  scopedEnvironments={scopedEnvironments}
                   projectScopeKeys={projectScopeKeys}
                   showProjectEnvironments={showProjectEnvironments}
                   primaryEnvironmentId={primaryEnvironmentId}
@@ -3655,16 +3682,28 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     <T>Add project</T>
                   </button>
                 </>
-              ) : scopedProjectGroups.length > 0 ? (
+              ) : scopedProjectGroups.length + scopedEnvironments.length > 0 ? (
                 <>
                   <span>
                     {settledCount > 0
-                      ? scopedProjectGroups.length > 1
+                      ? scopedProjectGroups.length + scopedEnvironments.length > 1
                         ? gt`No active threads in these projects`
-                        : gt`No active threads in ${{ project: scopedProjectGroups[0]!.displayName }}`
-                      : scopedProjectGroups.length > 1
+                        : scopedEnvironments[0]
+                          ? gt`No active threads on ${{
+                              environment: scopedEnvironments[0].label,
+                            }}`
+                          : gt`No active threads in ${{
+                              project: scopedProjectGroups[0]!.displayName,
+                            }}`
+                      : scopedProjectGroups.length + scopedEnvironments.length > 1
                         ? gt`No threads in these projects yet`
-                        : gt`No threads in ${{ project: scopedProjectGroups[0]!.displayName }} yet`}
+                        : scopedEnvironments[0]
+                          ? gt`No threads on ${{
+                              environment: scopedEnvironments[0].label,
+                            }} yet`
+                          : gt`No threads in ${{
+                              project: scopedProjectGroups[0]!.displayName,
+                            }} yet`}
                   </span>
                   <button
                     type="button"
