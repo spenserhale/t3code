@@ -277,23 +277,23 @@ describe("filling a saved identity", () => {
         skipped: [{ value: "jobTitle", reason: "The identity has no jobTitle." }],
       });
       const values = Object.fromEntries(
-        yield* Effect.promise(() =>
-          Promise.all(
-            [
-              "#first",
-              "#last",
-              "#full",
-              "#email",
-              "#company",
-              "#hiddenTel",
-              "#zip",
-              "#state",
-              "#country",
-              "#countryName",
-              "#bday",
-              "#job",
-            ].map(async (selector) => [selector, await valueOf(selector)] as const),
-          ),
+        yield* Effect.forEach(
+          [
+            "#first",
+            "#last",
+            "#full",
+            "#email",
+            "#company",
+            "#hiddenTel",
+            "#zip",
+            "#state",
+            "#country",
+            "#countryName",
+            "#bday",
+            "#job",
+          ],
+          (selector) => Effect.promise(async () => [selector, await valueOf(selector)] as const),
+          { concurrency: "unbounded" },
         ),
       );
       expect(values).toEqual({
@@ -336,11 +336,16 @@ describe("filling a saved identity", () => {
         fillIdentity(identity, await tab(), {}, NO_DEADLINE),
       );
       expect(filled).toMatchObject({ status: "filled" });
+      const frames = yield* Effect.forEach(
+        page.frames(),
+        (frame) => Effect.promise(() => frame.content()),
+        { concurrency: "unbounded" },
+      );
       const state = yield* Effect.promise(async () => ({
         first: await valueOf("#first"),
         last: await valueOf("#last"),
         email: await valueOf("#email"),
-        frames: await Promise.all(page.frames().map((frame) => frame.content())),
+        frames,
       }));
       expect(state).toMatchObject({ first: "Ada", last: "", email: "" });
       expect(JSON.stringify(state)).not.toMatch(/hunter\d-secret/);
@@ -374,8 +379,10 @@ describe("filling a saved identity", () => {
         ),
       );
       expect(whole).toMatchObject({ filled: ["address"], skipped: [] });
-      const values = yield* Effect.promise(async () =>
-        Promise.all(["#street", "#city", "#whole"].map((selector) => valueOf(selector))),
+      const values = yield* Effect.forEach(
+        ["#street", "#city", "#whole"],
+        (selector) => Effect.promise(() => valueOf(selector)),
+        { concurrency: "unbounded" },
       );
       expect(values).toEqual(["", "", address]);
 
