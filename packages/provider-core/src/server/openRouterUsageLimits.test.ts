@@ -25,7 +25,7 @@ function openRouterApi(routes: Readonly<Record<string, Response>>) {
 
 describe("readOpenRouterUsageLimits", () => {
   it.effect(
-    "reads effective weekly budget, free-model daily requests, and prepaid credits balance",
+    "reads effective weekly budget and prepaid credits by default, omitting free-tier daily quota",
     () => {
       const api = openRouterApi({
         "/api/v1/key": Response.json({
@@ -78,15 +78,6 @@ describe("readOpenRouterUsageLimits", () => {
             resetsAt: "2026-12-14T00:00:00.000Z",
             windowDurationMins: 7 * 24 * 60,
           },
-          {
-            id: "openrouter_free_daily",
-            kind: "other",
-            label: "OpenRouter · Free daily",
-            modelIds: [],
-            usedPercent: 1.2,
-            resetsAt: "2026-12-14T00:00:00.000Z",
-            windowDurationMins: 24 * 60,
-          },
         ]);
         assert.deepStrictEqual(limits.credit, {
           windowId: "openrouter_budget_weekly",
@@ -95,9 +86,7 @@ describe("readOpenRouterUsageLimits", () => {
           periodStart: "2026-12-07T00:00:00.000Z",
           periodEnd: "2026-12-14T00:00:00.000Z",
         });
-        assert.deepStrictEqual(limits.windowNotes, {
-          openrouter_free_daily: "12 / 1,000 free requests · 20/min",
-        });
+        assert.strictEqual(limits.windowNotes, undefined);
         assert.deepStrictEqual(limits.balance, {
           balanceUsd: 4.6,
           monthSpendUsd: 0.39,
@@ -105,6 +94,73 @@ describe("readOpenRouterUsageLimits", () => {
       }).pipe(Effect.provide(api.layer));
     },
   );
+
+  it.effect("includes free-model daily requests when includeFreeDaily is enabled", () => {
+    const api = openRouterApi({
+      "/api/v1/key": Response.json({
+        data: {
+          label: "sk-or-v1-fc1...d6f",
+          effective_budget: {
+            scope: "key_limit",
+            limit_usd: 50,
+            spend_usd: 0,
+            remaining_usd: 50,
+            reset_interval: "weekly",
+            resets_at: "2026-12-14T00:00:00.000Z",
+          },
+          free_model_daily_requests: {
+            used: 12,
+            limit: 1000,
+            remaining: 988,
+          },
+          usage_monthly: 0.39,
+        },
+      }),
+      "/api/v1/credits": Response.json({
+        data: { total_credits: 10, total_usage: 5.398364776 },
+      }),
+    });
+
+    return Effect.gen(function* () {
+      yield* TestClock.setTime(Date.parse(NOW_ISO));
+      const limits = yield* readOpenRouterUsageLimits({
+        apiKey: "sk-or-test",
+        credentialFingerprint: "fp-or",
+        checkedAt: NOW_ISO,
+        providerIds: ["openrouter"],
+        includeFreeDaily: true,
+      });
+
+      assert.strictEqual(limits.unavailable, undefined);
+      assert.deepStrictEqual(limits.windows, [
+        {
+          id: "openrouter_budget_weekly",
+          kind: "weekly",
+          label: "OpenRouter · Weekly budget",
+          providerIds: ["openrouter"],
+          usedPercent: 0,
+          resetsAt: "2026-12-14T00:00:00.000Z",
+          windowDurationMins: 7 * 24 * 60,
+        },
+        {
+          id: "openrouter_free_daily",
+          kind: "other",
+          label: "OpenRouter · Free daily",
+          modelIds: [],
+          usedPercent: 1.2,
+          resetsAt: "2026-12-14T00:00:00.000Z",
+          windowDurationMins: 24 * 60,
+        },
+      ]);
+      assert.deepStrictEqual(limits.windowNotes, {
+        openrouter_free_daily: "12 / 1,000 free requests · 20/min",
+      });
+      assert.deepStrictEqual(limits.balance, {
+        balanceUsd: 4.6,
+        monthSpendUsd: 0.39,
+      });
+    }).pipe(Effect.provide(api.layer));
+  });
 
   it.effect(
     "handles a named key with a lifetime cap and keeps limits when /credits is restricted",
@@ -129,6 +185,7 @@ describe("readOpenRouterUsageLimits", () => {
           apiKey: "sk-or-work",
           credentialFingerprint: "fp-work",
           checkedAt: NOW_ISO,
+          includeFreeDaily: true,
         });
 
         assert.strictEqual(limits.subscriptionLabel, "OpenRouter · Work Agent");
@@ -156,30 +213,82 @@ describe("readOpenRouterUsageLimits", () => {
     },
   );
 
-  it.effect("returns balance-only limits when a key has no budget and no free daily quota", () => {
-    const api = openRouterApi({
-      "/api/v1/key": Response.json({
-        data: { label: "sk-or-v1-aaa...bbb", limit: null, usage_monthly: 1.25 },
-      }),
-      "/api/v1/credits": Response.json({
-        data: { total_credits: 20, total_usage: 5 },
-      }),
-    });
-
-    return Effect.gen(function* () {
-      yield* TestClock.setTime(Date.parse(NOW_ISO));
-      const limits = yield* readOpenRouterUsageLimits({
-        apiKey: "sk-or-payg",
-        credentialFingerprint: "fp-payg",
-        checkedAt: NOW_ISO,
+  it.effect(
+    "returns unsupported without calling /credits when a key has no budget and free-tier tracking is off",
+    () => {
+      const api = openRouterApi({
+        "/api/v1/key": Response.json({
+          data: {
+            label: "sk-or-v1-aaa...bbb",
+            limit: null,
+            usage_monthly: 1.25,
+            free_model_daily_requests: { used: 0, limit: 1000, remaining: 1000 },
+          },
+        }),
+        "/api/v1/credits": Response.json({
+          data: { total_credits: 20, total_usage: 5 },
+        }),
       });
 
-      assert.strictEqual(limits.unavailable, undefined);
-      assert.deepStrictEqual(limits.windows, []);
-      assert.strictEqual(limits.credit, undefined);
-      assert.deepStrictEqual(limits.balance, { balanceUsd: 15, monthSpendUsd: 1.25 });
-    }).pipe(Effect.provide(api.layer));
-  });
+      return Effect.gen(function* () {
+        yield* TestClock.setTime(Date.parse(NOW_ISO));
+        const limits = yield* readOpenRouterUsageLimits({
+          apiKey: "sk-or-payg",
+          credentialFingerprint: "fp-payg",
+          checkedAt: NOW_ISO,
+        });
+
+        assert.deepStrictEqual(limits.unavailable, { reason: "unsupported" });
+        assert.deepStrictEqual(limits.windows, []);
+        assert.strictEqual(limits.credit, undefined);
+        assert.strictEqual(limits.balance, undefined);
+        assert.deepStrictEqual(
+          api.requests.map((request) => new URL(request.url).pathname),
+          ["/api/v1/key"],
+        );
+      }).pipe(Effect.provide(api.layer));
+    },
+  );
+
+  it.effect(
+    "shows free-tier daily quota and prepaid balance when a budgetless key enables includeFreeDaily",
+    () => {
+      const api = openRouterApi({
+        "/api/v1/key": Response.json({
+          data: {
+            label: "sk-or-v1-aaa...bbb",
+            limit: null,
+            usage_monthly: 1.25,
+            free_model_daily_requests: { used: 5, limit: 1000, remaining: 995 },
+          },
+        }),
+        "/api/v1/credits": Response.json({
+          data: { total_credits: 20, total_usage: 5 },
+        }),
+      });
+
+      return Effect.gen(function* () {
+        yield* TestClock.setTime(Date.parse(NOW_ISO));
+        const limits = yield* readOpenRouterUsageLimits({
+          apiKey: "sk-or-payg",
+          credentialFingerprint: "fp-payg",
+          checkedAt: NOW_ISO,
+          includeFreeDaily: true,
+        });
+
+        assert.strictEqual(limits.unavailable, undefined);
+        assert.deepStrictEqual(
+          limits.windows.map((window) => window.id),
+          ["openrouter_free_daily"],
+        );
+        assert.strictEqual(limits.credit, undefined);
+        assert.deepStrictEqual(limits.windowNotes, {
+          openrouter_free_daily: "5 / 1,000 free requests · 20/min",
+        });
+        assert.deepStrictEqual(limits.balance, { balanceUsd: 15, monthSpendUsd: 1.25 });
+      }).pipe(Effect.provide(api.layer));
+    },
+  );
 
   it.effect("fails with OpenRouterKeyRejected on 401/403 without calling /credits", () => {
     const api = openRouterApi({

@@ -7761,6 +7761,8 @@
   "4abd3c5cc3e9ed12": [["amount"], " ce mois-ci"],
   "68b1466d890b73cd": [{ "t": "Text", "i": 1, "c": { "i": 2, "v": "v" } }, " ", "restants"],
   "2b6d722ca477be23": ["Au", " ", { "i": 1, "v": "v" }],
+  "a28f372569701dcc": "Limites de l'offre gratuite OpenRouter",
+  "9c5a7bc592c9778e": "Afficher le quota quotidien de requêtes des modèles gratuits OpenRouter dans Limites. Les budgets de dépenses par clé s'affichent toujours lorsqu'ils sont définis.",
   "eaf3beb8101eccd9": "Aucune sélection",
   "a6a0b3a2fd82fcfe": "Balayage complet",
   "53e02d9eaab60f5a": "Deuxième bouton",

@@ -65,7 +65,7 @@ describe("readOpenCodeOpenRouterUsageLimits", () => {
 
       return Effect.gen(function* () {
         yield* TestClock.setTime(Date.parse(NOW_ISO));
-        const limits = yield* readOpenCodeOpenRouterUsageLimits({
+        const defaultLimits = yield* readOpenCodeOpenRouterUsageLimits({
           enabled: true,
           serverUrl: "",
           environment: {
@@ -75,11 +75,32 @@ describe("readOpenCodeOpenRouterUsageLimits", () => {
           },
         });
 
-        assert.strictEqual(limits.unavailable, undefined);
-        assert.strictEqual(limits.subscriptionLabel, "OpenRouter");
-        assert.deepStrictEqual(limits.windows[0]?.providerIds, ["openrouter"]);
-        assert.deepStrictEqual(limits.balance, { balanceUsd: 4.6, monthSpendUsd: 0 });
-        assert.deepStrictEqual(limits.windowNotes, {
+        assert.strictEqual(defaultLimits.unavailable, undefined);
+        assert.strictEqual(defaultLimits.subscriptionLabel, "OpenRouter");
+        assert.deepStrictEqual(
+          defaultLimits.windows.map((window) => window.id),
+          ["openrouter_budget_weekly"],
+        );
+        assert.deepStrictEqual(defaultLimits.windows[0]?.providerIds, ["openrouter"]);
+        assert.deepStrictEqual(defaultLimits.balance, { balanceUsd: 4.6, monthSpendUsd: 0 });
+        assert.strictEqual(defaultLimits.windowNotes, undefined);
+
+        const withFreeLimits = yield* readOpenCodeOpenRouterUsageLimits({
+          enabled: true,
+          serverUrl: "",
+          environment: {
+            OPENCODE_AUTH_CONTENT: encodeJson({
+              openrouter: { type: "api", key: "sk-or-test" },
+            }),
+          },
+          includeFreeDaily: Effect.succeed(true),
+        });
+
+        assert.deepStrictEqual(
+          withFreeLimits.windows.map((window) => window.id),
+          ["openrouter_budget_weekly", "openrouter_free_daily"],
+        );
+        assert.deepStrictEqual(withFreeLimits.windowNotes, {
           openrouter_free_daily: "0 / 1,000 free requests · 20/min",
         });
       }).pipe(Effect.provide(api.layer));
