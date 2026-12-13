@@ -1,0 +1,46 @@
+name: Sign and notarize macOS distribution
+description: Package a macOS Electron app or standalone Mach-O executable with Developer ID.
+inputs:
+  payload:
+    description: Path to an unsigned Electron app bundle or compiled macOS executable
+    required: true
+  identifier:
+    description: Expected application bundle ID or CLI signing identifier
+    required: true
+  output:
+    description: Path to a new DMG for an app or ZIP for an executable
+    required: true
+  electron-signer:
+    description: Path to the installed @electron/osx-sign entry point for app bundles
+    required: false
+  team-id:
+    description: Apple Developer team identifier
+    required: true
+  certificate:
+    description: Base64-encoded Developer ID Application PKCS#12 identity
+    required: true
+  certificate-password:
+    description: PKCS#12 password
+    required: true
+  apple-id:
+    description: Apple Account email
+    required: true
+  notary-password:
+    description: Apple Account app-specific password
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Sign, package and notarize
+      shell: bash
+      env:
+        PAYLOAD: ${{ inputs.payload }}
+        IDENTIFIER: ${{ inputs.identifier }}
+        OUTPUT: ${{ inputs.output }}
+        ELECTRON_SIGNER: ${{ inputs.electron-signer }}
+        TEAM_ID: ${{ inputs.team-id }}
+        CERTIFICATE: ${{ inputs.certificate }}
+        CERTIFICATE_PASSWORD: ${{ inputs.certificate-password }}
+        APPLE_ID: ${{ inputs.apple-id }}
+        NOTARY_PASSWORD: ${{ inputs.notary-password }}
+      run: bash "$GITHUB_ACTION_PATH/distribute.sh"
