@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalTimers:off - Playwright callbacks run outside the Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date, effecttsgo/global-timers -- Playwright callbacks run outside the Effect runtime.
 import type { PreviewAutomationEvaluateInput, PreviewLoginField } from "@t3tools/contracts";
 import { loadedFresh } from "@t3tools/shared/browserLoginExposure";
 import * as Schema from "effect/Schema";
