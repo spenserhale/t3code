@@ -31,7 +31,7 @@ export function ModelStatsTable({
   const frontier = new Set(data.frontier);
   const rows = points
     .filter(({ row }) => !frontierOnly || frontier.has(row))
-    .sort((a, b) => a.row.costPerTaskUsd - b.row.costPerTaskUsd || b.row.score - a.row.score);
+    .sort((a, b) => b.row.score - a.row.score || a.row.costPerTaskUsd - b.row.costPerTaskUsd);
 
   return (
     <div className="flex h-80 max-h-full w-full flex-col">
@@ -55,14 +55,14 @@ export function ModelStatsTable({
               <th scope="col" className="px-2 py-1.5 text-start font-medium">
                 <T>Model</T>
               </th>
-              <th scope="col" className="w-1/5 px-2 py-1.5 text-end font-medium wrap-anywhere">
-                <T>Score</T>
-              </th>
               <th
                 scope="col"
-                aria-sort="ascending"
-                className="w-1/4 px-2 py-1.5 text-end font-medium wrap-anywhere"
+                aria-sort="descending"
+                className="w-1/5 px-2 py-1.5 text-end font-medium wrap-anywhere"
               >
+                <T>Score</T>
+              </th>
+              <th scope="col" className="w-1/4 px-2 py-1.5 text-end font-medium wrap-anywhere">
                 <T>Cost per task</T>
               </th>
             </tr>

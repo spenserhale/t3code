@@ -130,7 +130,7 @@ it("flips a wide borrowed-harness tooltip before it overflows the panel", async 
   expect(panel.scrollWidth).toBe(panel.clientWidth);
 });
 
-it("lists the plotted rows by cost and keeps the dotted frontier when a provider expands", async () => {
+it("lists the plotted rows by descending score and keeps the dotted frontier when a provider expands", async () => {
   setup("codingAgent");
   const rows = CODING_AGENT_ROWS.map((row) =>
     row.model === "Claude Fable 5.2" && row.isDefault ? { ...row, score: 55.1 } : row,
@@ -142,6 +142,7 @@ it("lists the plotted rows by cost and keeps the dotted frontier when a provider
       rows: [
         { model: "GPT-6.2 Sol", score: 66.4, costPerTaskUsd: 1.12 },
         { model: "GPT-6.2 Astra", score: 64.7, costPerTaskUsd: 2.12 },
+        { model: "Claude Opus 5.5", score: 66.4, costPerTaskUsd: 1.98 },
       ],
     },
   } satisfies ModelStatsSnapshot;
@@ -156,11 +157,14 @@ it("lists the plotted rows by cost and keeps the dotted frontier when a provider
       .elements()
       .map((element) => element.textContent);
   expect(names()).toEqual([
-    expect.stringContaining("GPT-6.2 Sol"),
-    expect.stringContaining("GPT-6.2 Astra"),
     expect.stringContaining("Claude Opus"),
     expect.stringContaining("Claude Fable"),
+    expect.stringContaining("GPT-6.2 Astra"),
+    expect.stringContaining("GPT-6.2 Sol"),
   ]);
+  await expect
+    .element(screen.getByRole("columnheader", { name: "Score" }))
+    .toHaveAttribute("aria-sort", "descending");
   const toggle = screen.getByRole("switch", { name: "Pareto frontier only" });
   await userEvent.click(toggle);
   const frontier = names();
@@ -177,9 +181,13 @@ it("lists the plotted rows by cost and keeps the dotted frontier when a provider
   await expect.element(screen.getByText("$1.12")).toBeVisible();
   await expect.element(screen.getByText("66.4")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Graph" }));
-  expect(count(screen.container, "[data-model-stats-point]")).toBe(2);
+  expect(count(screen.container, "[data-model-stats-point]")).toBe(3);
   await userEvent.click(table);
   await expect.element(toggle).toBeChecked();
   await userEvent.click(toggle);
-  expect(names()).toHaveLength(2);
+  expect(names()).toEqual([
+    expect.stringContaining("GPT-6.2 Sol"),
+    expect.stringContaining("Claude Opus"),
+    expect.stringContaining("GPT-6.2 Astra"),
+  ]);
 });
