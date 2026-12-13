@@ -7,6 +7,7 @@ import { groupSidebarThreadsByProject } from "./components/Sidebar.logic";
 import {
   buildSidebarEnvironmentScopes,
   resolveChosenSidebarScope,
+  resolveSidebarScope,
   resolveSidebarScopeKeys,
   sidebarScopeFolderProject,
   sidebarScopeFolders,
@@ -355,6 +356,51 @@ describe("resolveChosenSidebarScope", () => {
         keys: [remoteKey],
       }),
     ).toEqual({ environmentScopes: [], projectRefs: [], projectKeys: null });
+  });
+});
+
+describe("resolveSidebarScope", () => {
+  const groups = groupsOf([
+    makeProject({ id: ProjectId.make("alpha"), workspaceRoot: "/work/alpha" }),
+    makeProject({
+      id: ProjectId.make("beta"),
+      environmentId: remoteEnvironmentId,
+      workspaceRoot: "/srv/beta",
+    }),
+    makeProject({
+      id: ProjectId.make("old"),
+      environmentId: remoteEnvironmentId,
+      workspaceRoot: "/srv/old",
+      archivedAt: "2026-01-02T00:00:00.000Z",
+    }),
+  ]);
+  const environments = [primaryIdentity, remoteIdentity];
+  const keyOf = (id: string) => groups.find((group) => group.id === id)!.projectKey;
+  const [, remoteScope] = buildSidebarEnvironmentScopes({ groups, environments });
+
+  it("joins chosen projects and environments, leaving archived projects out of both", () => {
+    const scope = resolveSidebarScope({
+      groups,
+      environments,
+      keys: [remoteScope!.key, keyOf("old"), keyOf("alpha")],
+      canClearMissingScope: true,
+    });
+
+    expect(scope.projectScopeKeys).toEqual([remoteScope!.key, keyOf("alpha")]);
+    expect(scope.projectGroups.map((group) => group.id)).toEqual(["alpha"]);
+    expect(scope.chosenEnvironmentScopes.map((chosen) => chosen.label)).toEqual(["Build box"]);
+    expect([...scope.scopedProjectKeys!]).toEqual(["env-primary:alpha", "env-remote:beta"]);
+  });
+
+  it("scopes nothing once a missing environment can be cleared", () => {
+    const keys = ["\0environment:env-idle"];
+    const input = { groups, environments: [...environments, idleIdentity], keys };
+
+    expect(resolveSidebarScope(input).scopedProjectKeys).toEqual(new Set());
+    expect(resolveSidebarScope({ ...input, canClearMissingScope: true })).toMatchObject({
+      projectScopeKeys: [],
+      scopedProjectKeys: null,
+    });
   });
 });
 

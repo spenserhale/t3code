@@ -494,6 +494,32 @@ it("follows this tab's project filter without replaying suppressed alerts", asyn
   expect(state.badge).toHaveBeenLastCalledWith(0);
 });
 
+it("follows this tab's environment filter", async () => {
+  await using app = setup();
+  useUiStateStore.setState({ sidebarProjectScopeKeys: ["\0environment:one"] });
+  app.start();
+  const completed = shell({
+    latestTurn: { turnId: "turn", state: "completed", completedAt: "2026-09-13T07:00:01.000Z" },
+  });
+  state.shells.set("two", completed);
+  expect(TestNotification.sent).toEqual([]);
+  state.shells.set("one", completed);
+  expect(TestNotification.sent.map(({ title }) => title)).toEqual(["Thread completed"]);
+});
+
+it("still notifies about the other environments while the filtered one has no projects loaded", async () => {
+  await using app = setup();
+  useUiStateStore.setState({ sidebarProjectScopeKeys: ["\0environment:two"] });
+  app.start();
+  state.shells.set(
+    "one",
+    shell({
+      latestTurn: { turnId: "turn", state: "completed", completedAt: "2026-09-13T07:00:01.000Z" },
+    }),
+  );
+  expect(TestNotification.sent.map(({ title }) => title)).toEqual(["Thread completed"]);
+});
+
 it("notifies like the sidebar when the filtered project has not loaded", async () => {
   await using app = setup();
   useUiStateStore.setState({ sidebarProjectScopeKeys: ["offline:/repo/elsewhere"] });
