@@ -326,6 +326,7 @@ export const consumeZaiResetCredit = Effect.fn("consumeZaiResetCredit")(function
 export type SubscriptionLimits = ServerProviderUsageLimits & {
   readonly credit?: ServerProviderUsageCredit | undefined;
   readonly balance?: ServerProviderUsageBalance | undefined;
+  readonly windowNotes?: Readonly<Record<string, string>> | undefined;
   readonly subscriptionLabel?: string | undefined;
 };
 
@@ -365,6 +366,7 @@ export const combineUsageLimits = Effect.fn("combineUsageLimits")(function* (
             ...(entry.resetCredits ? { resetCredits: entry.resetCredits } : {}),
             ...(entry.credit ? { credit: entry.credit } : {}),
             ...(entry.balance ? { balance: entry.balance } : {}),
+            ...(entry.windowNotes ? { windowNotes: entry.windowNotes } : {}),
           },
         ]
       : [],

@@ -387,6 +387,8 @@ export interface LimitAccount {
   readonly credit?: ServerProviderUsageCredit | undefined;
   /** The prepaid pay-as-you-go balance of that subscription, when its plan reports one. */
   readonly balance?: ServerProviderUsageBalance | undefined;
+  /** Per-window summary notes (e.g. request quotas) keyed by window id. */
+  readonly windowNotes?: Readonly<Record<string, string>> | undefined;
   readonly accentColor: string | undefined;
   readonly environments: ReadonlyArray<{
     readonly environmentId: EnvironmentId;
@@ -433,6 +435,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
   const accounts = new Map<string, LimitAccount>();
   const creditSources = new Map<string, LimitAccount>();
   const poolSources = new Map<string, LimitAccount>();
+  const noteSources = new Map<string, LimitAccount>();
   const hubRedeems = new Map<string, LimitAccount>();
   const planSources = new Map<string, LimitAccount>();
   const merge = (key: string, next: LimitAccount) => {
@@ -460,6 +463,14 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
         Date.parse(next.limits.checkedAt) > Date.parse(previousPool.limits.checkedAt))
     ) {
       poolSources.set(key, next);
+    }
+    const previousNotes = noteSources.get(key);
+    if (
+      next.windowNotes &&
+      (!previousNotes ||
+        Date.parse(next.limits.checkedAt) > Date.parse(previousNotes.limits.checkedAt))
+    ) {
+      noteSources.set(key, next);
     }
     const previousPlan = planSources.get(key);
     if (
@@ -500,6 +511,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
       subscription: previous.subscription ?? next.subscription,
       balance: previous.balance ?? next.balance,
       credit: poolSources.get(key)?.credit,
+      windowNotes: noteSources.get(key)?.windowNotes,
       accentColor: previous.accentColor ?? next.accentColor,
       environments,
       sourceLabel: environments.length > 0 ? null : (previous.sourceLabel ?? next.sourceLabel),

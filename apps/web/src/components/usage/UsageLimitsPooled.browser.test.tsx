@@ -120,4 +120,58 @@ describe("UsageLimitsPooled pay-as-you-go balances", () => {
     await expect.element(screen.getByText("$0.00 left")).toBeVisible();
     await expect.element(screen.getByText("held $0.00 · $0.00 this month")).toBeVisible();
   });
+
+  it("scopes credit lines by windowId, renders windowNotes, and shows balance beside windows", async () => {
+    const presentations = deskPresentation([
+      opencodeProvider({
+        checkedAt,
+        windows: [
+          {
+            id: "openrouter_budget_weekly",
+            kind: "weekly",
+            label: "OpenRouter · Weekly budget",
+            usedPercent: 10,
+            resetsAt: "2026-10-26T00:00:00.000Z",
+          },
+          {
+            id: "openrouter_free_daily",
+            kind: "other",
+            label: "OpenRouter · Free daily",
+            usedPercent: 1.2,
+            resetsAt: "2026-10-26T00:00:00.000Z",
+          },
+        ],
+        subscriptions: [
+          {
+            id: "openrouter",
+            label: "OpenRouter",
+            credentialFingerprint: "or-key",
+            checkedAt,
+            windowIds: ["openrouter_budget_weekly", "openrouter_free_daily"],
+            credit: {
+              windowId: "openrouter_budget_weekly",
+              allowanceUsd: 50,
+              balanceUsd: 45,
+              periodStart: "2026-10-19T00:00:00.000Z",
+              periodEnd: "2026-10-26T00:00:00.000Z",
+            },
+            windowNotes: {
+              openrouter_free_daily: "12 / 1,000 free requests · 20/min",
+            },
+            balance: { balanceUsd: 4.6, monthSpendUsd: 0.39 },
+          },
+        ],
+      }),
+    ]);
+    await using screen = await render(
+      <UsageLimitsPooled presentations={presentations} now={Date.parse(checkedAt)} />,
+    );
+
+    // Budget credit appears only once (under the weekly budget bar, not under free daily).
+    const creditMatches = screen.container.textContent?.match(/\$5\.00 of \$50 used/g) ?? [];
+    expect(creditMatches).toHaveLength(1);
+    await expect.element(screen.getByText("12 / 1,000 free requests · 20/min")).toBeVisible();
+    await expect.element(screen.getByText("$4.60 left", { exact: false })).toBeVisible();
+    await expect.element(screen.getByText("$0.39 this month")).toBeVisible();
+  });
 });

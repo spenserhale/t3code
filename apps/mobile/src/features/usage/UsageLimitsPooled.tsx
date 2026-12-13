@@ -4,7 +4,7 @@ import { useNavigation, type StaticScreenProps } from "@react-navigation/native"
 import { EnvironmentId } from "@t3tools/contracts";
 import { providerClients } from "@t3tools/client-runtime/provider-clients";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
-import { creditSummary } from "@t3tools/shared/usageCredit";
+import { creditAppliesToWindow, creditSummary } from "@t3tools/shared/usageCredit";
 import {
   collectHttpQuotaSources,
   collectLimitAccounts,
@@ -216,16 +216,19 @@ function PoolWindowRow({
   const inlineReset = wide && segmentWidth >= 150;
   const inlineName = wide && segmentWidth >= 220;
   const nextRefill = pool.resets.find((reset) => reset.at > now && reset.restoresPercent > 0);
-  const creditAccounts = pool.members.flatMap(({ account }) =>
-    account.credit ? [{ account, credit: account.credit }] : [],
-  );
-  const creditLines = creditAccounts.map(({ account, credit }) => {
-    const line = creditSummary(credit).join(" · ");
-    return {
-      key: account.key,
-      text: creditAccounts.length > 1 ? `${accountName(account, m)}: ${line}` : line,
-    };
+  const creditEntries = pool.members.flatMap(({ account }) => {
+    const parts = [
+      ...(account.credit && creditAppliesToWindow(account.credit, pool.id)
+        ? creditSummary(account.credit)
+        : []),
+      ...(account.windowNotes?.[pool.id] ? [account.windowNotes[pool.id]!] : []),
+    ];
+    return parts.length > 0 ? [{ account, line: parts.join(" · ") }] : [];
   });
+  const creditLines = creditEntries.map(({ account, line }) => ({
+    key: account.key,
+    text: creditEntries.length > 1 ? `${accountName(account, m)}: ${line}` : line,
+  }));
   const openAccount = (account: LimitAccount) =>
     navigation.navigate("SettingsUsageAccount", {
       accountKey: account.key,
@@ -856,7 +859,7 @@ export function UsageLimitAccountScreen({ route }: AccountScreenProps) {
                 </Text>
               ) : null}
             </View>
-            {account.credit ? (
+            {account.credit && creditAppliesToWindow(account.credit, route.params.windowId) ? (
               <View className="gap-1 rounded-[24px] border-continuous bg-grouped-card p-4">
                 <Text className="text-sm font-t3-medium text-foreground">
                   <T context="a plan's prepaid usage credit, section heading">Credit</T>
@@ -866,6 +869,13 @@ export function UsageLimitAccountScreen({ route }: AccountScreenProps) {
                     {part}
                   </Text>
                 ))}
+              </View>
+            ) : null}
+            {account.windowNotes?.[route.params.windowId] ? (
+              <View className="gap-1 rounded-[24px] border-continuous bg-grouped-card p-4">
+                <Text className="text-sm text-foreground-muted">
+                  {account.windowNotes[route.params.windowId]}
+                </Text>
               </View>
             ) : null}
             <View className="gap-2 rounded-[24px] border-continuous bg-grouped-card p-4">

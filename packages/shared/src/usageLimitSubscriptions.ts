@@ -57,6 +57,7 @@ function subscriptionAccounts(
         subscription: subscription.id,
         ...(subscription.credit ? { credit: subscription.credit } : {}),
         ...(subscription.balance ? { balance: subscription.balance } : {}),
+        ...(subscription.windowNotes ? { windowNotes: subscription.windowNotes } : {}),
         redeem: subscription.resetCredits ? native : null,
         limits: {
           checkedAt: subscription.checkedAt,
