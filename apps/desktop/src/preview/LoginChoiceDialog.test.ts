@@ -53,6 +53,7 @@ const setup = Effect.gen(function* () {
     pickFolder: () => Effect.succeedNone,
     pickFiles: () => Effect.succeed([]),
     showErrorBox: () => Effect.void,
+    showMessageBoxSync: () => Effect.die("unused"),
     // Like Electron's, an aborted signal closes an open box as if Cancel were pressed.
     showMessageBox: (options, window) =>
       failed
