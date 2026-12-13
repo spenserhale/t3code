@@ -270,7 +270,7 @@ vi.mock("../state/entities", () => {
     defaultModelSelection: null,
   };
   return {
-    readProjects: () => [project],
+    readProjects: () => [project, { ...project, id: "other", workspaceRoot: "/other" }],
     readThreadShell: () => null,
     readThreadShells: () => [],
     useProjects: () => [],
@@ -293,8 +293,10 @@ vi.mock("../uiStateStore", () => ({
   legacyProjectCwdPreferenceKey: () => "remote-project",
   useUiStateStore: () => [],
 }));
+const pool = vi.hoisted(() => ({ enabled: false, reserve: vi.fn() }));
+vi.mock("../lib/checkoutPool", () => ({ reservePoolProject: pool.reserve }));
 vi.mock("./useSettings", () => ({
-  getClientSettings: () => ({}),
+  getClientSettings: () => (pool.enabled ? { checkoutPools: { "remote-project": {} } } : {}),
   mergeEnvironmentSettings: (settings: unknown) => settings,
 }));
 
@@ -451,4 +453,75 @@ describe("default project selection", () => {
       ),
     ).toEqual({ environmentId: "first", projectId: "project" });
   });
+});
+
+it("stops when full and pins the reserved local checkout before applying workspace defaults", async () => {
+  testState.reset(null, { envMode: "worktree", startFromOrigin: true });
+  pool.enabled = true;
+  try {
+    const start = useNewThreadHandler();
+    const ref = {
+      environmentId: "environment-ssh" as EnvironmentId,
+      projectId: "project-remote" as ProjectId,
+    };
+    pool.reserve.mockResolvedValueOnce(null);
+    expect(await start(ref)).toBeNull();
+    expect(testState.router.navigate).not.toHaveBeenCalled();
+    pool.reserve.mockResolvedValueOnce({
+      project: { environmentId: ref.environmentId, id: "other", workspaceRoot: "/other" },
+      manual: false,
+    });
+    const opened = await start(ref);
+    expect(pool.reserve).toHaveBeenLastCalledWith("remote-project", opened?.threadId);
+    expect(testState.draftStore.setLogicalProjectDraftThreadId).toHaveBeenCalledWith(
+      "remote-project",
+      { ...ref, projectId: "other" },
+      opened?.draftId,
+      expect.objectContaining({
+        checkoutPoolRoot: "/other",
+        environmentSelection: "manual",
+        envMode: "local",
+        worktreePath: null,
+        branch: null,
+        startFromOrigin: false,
+      }),
+    );
+  } finally {
+    pool.enabled = false;
+  }
+});
+
+it("reserves a pooled checkout for the group's draft, never the project's ordinary one", async () => {
+  testState.reset(null);
+  pool.enabled = true;
+  const lookup = testState.draftStore.getDraftSessionByLogicalProjectKey;
+  const ordinary = {
+    draftId: "draft-ordinary",
+    environmentId: "environment-ssh",
+    promotedTo: null,
+    threadId: "thread-ordinary",
+  };
+  lookup.mockImplementation(((_key: string, groupId?: string) =>
+    groupId === undefined ? ordinary : null) as never);
+  try {
+    const ref = {
+      environmentId: "environment-ssh" as EnvironmentId,
+      projectId: "project-remote" as ProjectId,
+    };
+    const group = { id: "group-1", name: "Launch" };
+    pool.reserve.mockResolvedValueOnce({
+      project: { environmentId: ref.environmentId, id: "other", workspaceRoot: "/other" },
+      manual: false,
+    });
+    const opened = await useNewThreadHandler()(ref, { group });
+    expect(opened).toEqual({ draftId: "draft-delayed", threadId: "thread-delayed" });
+    expect(pool.reserve).toHaveBeenLastCalledWith("remote-project", "thread-delayed");
+    expect(testState.draftStore.setLogicalProjectDraftThreadId.mock.lastCall?.[3]).toMatchObject({
+      checkoutPoolRoot: "/other",
+      group,
+    });
+  } finally {
+    lookup.mockReset();
+    pool.enabled = false;
+  }
 });

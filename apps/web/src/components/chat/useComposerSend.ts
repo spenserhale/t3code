@@ -1012,6 +1012,23 @@ export function useComposerSend(input: ComposerSendInput) {
       );
       return;
     }
+    const poolRoot =
+      isLocalDraftThread && sendEnvMode === "local" && !activeThread.worktreePath
+        ? draftThread?.checkoutPoolRoot
+        : undefined;
+    if (
+      poolRoot &&
+      (poolRoot !== activeProject.workspaceRoot ||
+        !appAtomRegistry.get(environmentServerConfigsAtom).get(environmentId)?.checkoutPools)
+    ) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: m(msg("Reconnect to a server with checkout pools before sending.")),
+        }),
+      );
+      return;
+    }
     const threadIdForSend = activeThread.id;
     const sendSnapshot = snapshotComposerSend({
       prompt: promptForSend,
@@ -1613,6 +1630,7 @@ export function useComposerSend(input: ComposerSendInput) {
           ? {
               ...(isLocalDraftThread
                 ? {
+                    ...(poolRoot ? { checkoutPoolRoot: poolRoot } : {}),
                     createThread: {
                       projectId: activeProject.id,
                       title,
@@ -1686,11 +1704,13 @@ export function useComposerSend(input: ComposerSendInput) {
           backgroundDraftOpened = Boolean(
             await handleNewThread(
               scopeProjectRef(activeProject.environmentId, activeProject.id),
-              resolveBackgroundDraftWorkspaceOptions({
-                envMode: sendEnvMode,
-                branch: activeThreadBranch,
-                startFromOrigin,
-              }),
+              poolRoot
+                ? undefined
+                : resolveBackgroundDraftWorkspaceOptions({
+                    envMode: sendEnvMode,
+                    branch: activeThreadBranch,
+                    startFromOrigin,
+                  }),
             ),
           );
         } catch (error) {
