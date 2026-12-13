@@ -3,12 +3,33 @@ import {
   getCloneDestinationPath,
   getCloneDirectoryPath,
 } from "@t3tools/client-runtime/operations/projects";
-import type { ServerSettings } from "@t3tools/contracts";
+import {
+  type ServerSettings,
+  SourceControlProviderKind,
+  type SourceControlRepositoryLookupInput,
+} from "@t3tools/contracts";
 import { cloneUrlRepositoryPath } from "@t3tools/shared/cloneUrl";
+
+function githubRepositoryPath(remoteUrl: string) {
+  const path = cloneUrlRepositoryPath(remoteUrl);
+  return path && /^github\.com\/[a-z\d][a-z\d-]*\/[a-z\d_.-]+$/i.test(path) ? path : null;
+}
+
+// Only send the host and repository path to lookup, never credentials from a pasted URL.
+export function githubForkLookup(remoteUrl: string): SourceControlRepositoryLookupInput | null {
+  const repository = githubRepositoryPath(remoteUrl);
+  if (!repository) return null;
+  return {
+    provider: SourceControlProviderKind.make("github"),
+    repository,
+    includeForkParent: true,
+  };
+}
 
 export function getCloneSuggestion(input: {
   readonly remoteUrl: string;
   readonly repository?: string | undefined;
+  readonly parentNameWithOwner?: string | undefined;
   readonly settings: Pick<ServerSettings, "ghqCloneLayout" | "addProjectBaseDirectory"> | undefined;
   readonly includeOrganization: boolean;
   readonly newProjectsRoot?: string;
@@ -17,6 +38,13 @@ export function getCloneSuggestion(input: {
   const segments = cloneUrlRepositoryPath(input.remoteUrl)?.split("/").slice(1) ?? [];
   const hasOrganization = segments.length > 1;
   const grouped = input.includeOrganization && hasOrganization;
+  // A renamed fork still checks out under its own name. Validate parent paths like clone URLs.
+  if (grouped && input.parentNameWithOwner) {
+    const parentOwner = githubRepositoryPath(
+      `https://github.com/${input.parentNameWithOwner}`,
+    )?.split("/")[1];
+    if (parentOwner) segments[0] = parentOwner.toLowerCase();
+  }
   const ghq = input.settings?.ghqCloneLayout === true;
   const base = getAddProjectInitialQuery(input.settings?.addProjectBaseDirectory);
   const directory = grouped

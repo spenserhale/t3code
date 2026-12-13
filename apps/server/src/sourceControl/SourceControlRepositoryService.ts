@@ -291,7 +291,10 @@ export const make = Effect.gen(function* () {
         cwd: input.cwd ?? config.cwd,
         repository: input.repository.trim(),
       });
-      return toRepositoryInfo(providerKind, urls);
+      const repository = toRepositoryInfo(providerKind, urls);
+      return input.includeForkParent && urls.parentNameWithOwner
+        ? { ...repository, parentNameWithOwner: urls.parentNameWithOwner }
+        : repository;
     },
     // Someone adding or cloning a repository is waiting, so a background rate-limit pause must not
     // refuse the lookup.

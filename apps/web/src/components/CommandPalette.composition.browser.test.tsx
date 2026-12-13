@@ -3,7 +3,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, SourceControlProviderKind } from "@t3tools/contracts";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { act, render } from "../../test/render";
@@ -172,6 +172,28 @@ vi.mock("../state/filesystem", async (original) => ({
 vi.mock("../state/query", async (original) => ({
   ...(await original<typeof import("../state/query")>()),
   useEnvironmentQuery: (atom: unknown) => {
+    if (
+      atom ===
+      sourceControlEnvironment.repository({
+        environmentId,
+        input: {
+          provider: SourceControlProviderKind.make("github"),
+          repository: "github.com/me/renamed",
+          includeForkParent: true,
+        },
+      })
+    ) {
+      return {
+        data: {
+          provider: "github",
+          nameWithOwner: "me/renamed",
+          url: "https://github.com/me/renamed",
+          sshUrl: "git@github.com:me/renamed.git",
+          parentNameWithOwner: "Automattic/original",
+        },
+        isPending: false,
+      };
+    }
     const remoteBrowse = (partialPath: string) =>
       filesystemEnvironment.browse({
         environmentId: EnvironmentId.make("remote"),
@@ -257,6 +279,7 @@ it("remembers the organization layout, dispatches the previewed path and respect
     value: {
       provider: "github",
       nameWithOwner: "acme/widget",
+      parentNameWithOwner: "Tools/widget",
       url: "https://github.com/acme/widget",
       sshUrl: "git@github.com:acme/widget.git",
     },
@@ -265,9 +288,14 @@ it("remembers the organization layout, dispatches the previewed path and respect
   const input = page.getByRole("combobox");
   const toggle = page.getByRole("switch", { name: "Include organization path for new checkouts" });
   await submitProjectAdd("GitHub repository", "acme/widget");
+  expect(scopes.lookupRepository).toHaveBeenCalledWith({
+    environmentId,
+    input: { provider: "github", repository: "acme/widget", includeForkParent: true },
+  });
+  await expect.element(page.getByText("Fork of Tools/widget")).toBeVisible();
   await expect.element(input).toHaveValue("/workspace/widget");
   await toggle.click();
-  await expect.element(input).toHaveValue("/workspace/acme/widget");
+  await expect.element(input).toHaveValue("/workspace/tools/widget");
   await toggle.click();
   await expect.element(input).toHaveValue("/workspace/widget");
   await toggle.click();
@@ -275,7 +303,10 @@ it("remembers the organization layout, dispatches the previewed path and respect
   await userEvent.keyboard("{Enter}");
   expect(scopes.startClone).toHaveBeenCalledWith(
     expect.objectContaining({
-      input: expect.objectContaining({ destinationPath: "/workspace/acme/widget" }),
+      input: expect.objectContaining({
+        destinationPath: "/workspace/tools/widget",
+        remoteUrl: "https://github.com/acme/widget",
+      }),
     }),
   );
 
@@ -285,4 +316,26 @@ it("remembers the organization layout, dispatches the previewed path and respect
   await input.fill("/workspace/custom");
   await toggle.click();
   await expect.element(input).toHaveValue("/workspace/custom");
+});
+
+it("groups a pasted fork by parent owner and clones the original SSH URL", async () => {
+  setup();
+  await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+  const remoteUrl = "git@github.com:me/renamed.git";
+  await submitProjectAdd("Git URL", remoteUrl);
+  const toggle = page.getByRole("switch", { name: "Include organization path for new checkouts" });
+  if (!toggle.element().hasAttribute("data-checked")) await toggle.click();
+  await expect.element(page.getByText("Fork of Automattic/original")).toBeVisible();
+  const input = page.getByRole("combobox");
+  await expect.element(input).toHaveValue("/workspace/automattic/renamed");
+  await input.click();
+  await userEvent.keyboard("{Enter}");
+  expect(scopes.startClone).toHaveBeenCalledWith(
+    expect.objectContaining({
+      input: expect.objectContaining({
+        destinationPath: "/workspace/automattic/renamed",
+        remoteUrl,
+      }),
+    }),
+  );
 });

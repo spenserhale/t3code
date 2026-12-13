@@ -19165,6 +19165,7 @@
   "cdc4bd4153a3c440": "Mode des nouveaux fils",
   "7977c8bfe083b169": "Les nouveaux worktrees partent du distant",
   "31024bdb03ce8c2e": "Répertoire de base pour l’ajout de projets",
+  "5c82bae7d550e618": ["Fork de ", ["repository"]],
   "b55e5e8e9366486c": "Inclure le chemin de l’organisation pour les nouveaux clonages",
   "0515115a707117e7": "Cloner dans des dossiers par hôte",
   "40bd3f35b245e2d4": "Confirmation avant de désépingler",
