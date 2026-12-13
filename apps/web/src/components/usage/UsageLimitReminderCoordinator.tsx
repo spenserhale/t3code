@@ -1,4 +1,3 @@
-// @effect-diagnostics globalDate:off globalTimers:off -- A background service on the wall clock, outside any Effect runtime.
 import type { AnyRouter } from "@tanstack/react-router";
 import { carryOverLimitGroups, formerHubAccountKeys } from "@t3tools/shared/usageLimitGroups";
 import { collectLimitAccounts, type LimitAccount } from "@t3tools/shared/usageLimits";

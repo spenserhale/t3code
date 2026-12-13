@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- Calendar days in a named zone come from wall-clock epochs through Intl.
+// oxlint-disable effecttsgo/global-date -- Calendar days in a named zone come from wall-clock epochs through Intl.
 /**
  * When a subscription is meant to be used, so pace and forecasts count only
  * the time that matters. A schedule is weekdays, optional daily hours and an
