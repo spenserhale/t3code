@@ -448,3 +448,38 @@ it("stops when full and pins the reserved local checkout before applying workspa
     pool.enabled = false;
   }
 });
+
+it("reserves a pooled checkout for the group's draft, never the project's ordinary one", async () => {
+  testState.reset(null);
+  pool.enabled = true;
+  const lookup = testState.draftStore.getDraftSessionByLogicalProjectKey;
+  const ordinary = {
+    draftId: "draft-ordinary",
+    environmentId: "environment-ssh",
+    promotedTo: null,
+    threadId: "thread-ordinary",
+  };
+  lookup.mockImplementation(((_key: string, groupId?: string) =>
+    groupId === undefined ? ordinary : null) as never);
+  try {
+    const ref = {
+      environmentId: "environment-ssh" as EnvironmentId,
+      projectId: "project-remote" as ProjectId,
+    };
+    const group = { id: "group-1", name: "Launch" };
+    pool.reserve.mockResolvedValueOnce({
+      project: { environmentId: ref.environmentId, id: "other", workspaceRoot: "/other" },
+      manual: false,
+    });
+    const opened = await useNewThreadHandler()(ref, { group });
+    expect(opened).toEqual({ draftId: "draft-delayed", threadId: "thread-delayed" });
+    expect(pool.reserve).toHaveBeenLastCalledWith("remote-project", "thread-delayed");
+    expect(testState.draftStore.setLogicalProjectDraftThreadId.mock.lastCall?.[3]).toMatchObject({
+      checkoutPoolRoot: "/other",
+      group,
+    });
+  } finally {
+    lookup.mockReset();
+    pool.enabled = false;
+  }
+});
