@@ -34,6 +34,7 @@ it.effect.each([120_000, 119_992.40869140625])(
           assert.equal(options.signal.aborted, false);
           return { response: 1, checkboxChecked: false };
         }),
+      showMessageBoxSync: () => Effect.die("unused"),
       showErrorBox: () => Effect.void,
     } satisfies ElectronDialog.ElectronDialog["Service"]);
 
