@@ -136,8 +136,7 @@ function getSelectedTraits(
   const caps = getProviderModelCapabilities(models, model, provider, includePlanAgent);
   const normalizedModelSlug = resolveSelectableModel(provider, model, models);
   const modelIsUnavailable =
-    keepsUnavailableModelOptions(provider, model) &&
-    normalizedModelSlug === null;
+    keepsUnavailableModelOptions(provider, model) && normalizedModelSlug === null;
   const realDescriptors = modelIsUnavailable
     ? buildUnavailableModelOptionDescriptors(
         includePlanAgent
