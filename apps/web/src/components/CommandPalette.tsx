@@ -124,7 +124,7 @@ import {
   copyPromptLink,
   promptLinkRepositoryOf,
 } from "./promptLinks/copyPromptLink";
-import { useIncludeOrganizationPath } from "../hooks/useIncludeOrganizationPath";
+import { useGitHubFork, useIncludeOrganizationPath } from "../hooks/useIncludeOrganizationPath";
 import { getCloneSuggestion } from "../lib/cloneDestination";
 import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
@@ -939,12 +939,27 @@ function OpenCommandPaletteDialog(props: {
     return getCloneSuggestion({
       remoteUrl: flow.remoteUrl,
       repository: flow.repository?.nameWithOwner,
+      parentNameWithOwner: flow.repository?.parentNameWithOwner,
       settings: browseEnvironment?.serverConfig?.settings,
       includeOrganization: grouped,
     });
   }
   const cloneSuggestion =
     addProjectCloneFlow?.step === "confirm" ? suggestDestination(addProjectCloneFlow) : null;
+  const { fork, forkPending } = useGitHubFork(
+    addProjectCloneFlow?.environmentId,
+    includeOrganization &&
+      addProjectCloneFlow?.step === "confirm" &&
+      !addProjectCloneFlow.repository
+      ? addProjectCloneFlow.remoteUrl
+      : null,
+  );
+  if (fork && addProjectCloneFlow?.step === "confirm" && !addProjectCloneFlow.repository) {
+    // Keep the pasted transport and any destination edited while the parent lookup ran.
+    const confirmed = { ...addProjectCloneFlow, repository: fork };
+    setAddProjectCloneFlow(confirmed);
+    if (query === cloneSuggestion?.path) setQuery(suggestDestination(confirmed).path);
+  }
   const pinnedCloneDirectoryName = cloneSuggestion?.leafName ?? "";
   const canBrowsePaths =
     browseEnvironmentId !== null && !isRemoteProjectRepositoryStep && newProjectFlow === null;
@@ -2764,6 +2779,7 @@ function OpenCommandPaletteDialog(props: {
         input: {
           provider,
           repository: rawRepository,
+          ...(provider === "github" ? { includeForkParent: true } : {}),
         },
       });
       if (lookupGeneration !== cloneLookupGeneration.current) return;
@@ -2793,6 +2809,7 @@ function OpenCommandPaletteDialog(props: {
       return;
     }
 
+    if (forkPending) return;
     const rawDestination = (destinationPathInput ?? query).trim();
     if (
       !readEnvironmentScope(addProjectCloneFlow.environmentId, AuthSourceControlWriteScope) ||
@@ -3144,6 +3161,7 @@ function OpenCommandPaletteDialog(props: {
   const isCloneDestinationStep = addProjectCloneFlow?.step === "confirm";
   const canSubmitBrowsePath =
     isBrowsing &&
+    !forkPending &&
     !relativePathNeedsActiveProject &&
     canCreateProject &&
     (workspaceFolder === null || (!workspaceFolderPending && query.trim().length > 0)) &&
@@ -3186,7 +3204,7 @@ function OpenCommandPaletteDialog(props: {
       ? gt`Continue`
       : gt`Lookup`
     : null;
-  const isRemoteProjectPending = isRemoteProjectLookingUp || isRemoteProjectCloning;
+  const isRemoteProjectPending = isRemoteProjectLookingUp || isRemoteProjectCloning || forkPending;
   const canSubmitRemoteProjectFlow =
     addProjectCloneFlow?.step === "repository" &&
     query.trim().length > 0 &&
@@ -3624,9 +3642,11 @@ function OpenCommandPaletteDialog(props: {
         label={
           workspaceFolderPending
             ? gt`Saving…`
-            : isCloneDestinationStep && isRemoteProjectPending
-              ? gt`Cloning`
-              : submitActionLabel
+            : forkPending
+              ? gt`Working`
+              : isCloneDestinationStep && isRemoteProjectPending
+                ? gt`Cloning`
+                : submitActionLabel
         }
         shortcutLabel={addShortcutLabel}
         ariaLabel={browseSubmitLabel}
@@ -3764,7 +3784,12 @@ function OpenCommandPaletteDialog(props: {
           title={
             addProjectCloneFlow.repository?.nameWithOwner ?? addProjectCloneFlow.repositoryInput
           }
-          description={addProjectCloneFlow.repository?.url ?? addProjectCloneFlow.remoteUrl}
+          description={
+            addProjectCloneFlow.source === "url"
+              ? addProjectCloneFlow.remoteUrl
+              : (addProjectCloneFlow.repository?.url ?? addProjectCloneFlow.remoteUrl)
+          }
+          parentNameWithOwner={addProjectCloneFlow.repository?.parentNameWithOwner}
           includeOrganization={cloneSuggestion?.hasOrganization ? includeOrganization : null}
           onIncludeOrganizationChange={changeOrganizationPath}
         />
