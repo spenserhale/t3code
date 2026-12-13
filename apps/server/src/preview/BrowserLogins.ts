@@ -218,6 +218,10 @@ export const make = Effect.fn("BrowserLogins.make")(function* (
   );
 
   const current = settingsService.getSettings.pipe(
+    // Without the cause: a decoding failure can quote the settings file.
+    Effect.tapError(({ operation, settingsPath }) =>
+      Effect.logWarning("Browser logins could not read the settings.", { operation, settingsPath }),
+    ),
     Effect.mapError(
       () => new BrowserLoginError({ reason: "unreadable", message: "Settings could not be read." }),
     ),
