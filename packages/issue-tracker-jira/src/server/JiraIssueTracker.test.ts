@@ -130,9 +130,12 @@ describe("JiraIssueTracker", () => {
       const { tracker, requests } = fakeJira(
         {
           "GET /rest/api/3/myself": () => JULIUS,
-          "GET /rest/api/3/project/search": () => ({
-            values: [{ key: "ENG", name: "Engineering" }],
-          }),
+          "GET /rest/api/3/project/search": ({ query }) => {
+            expect(query.get("action")).toBe("browse");
+            return query.get("startAt") === "0"
+              ? { values: [{ key: "ENG", name: "Engineering" }], isLast: false }
+              : { values: [{ key: "OPS", name: " " }], isLast: true };
+          },
         },
         null,
       );
@@ -142,9 +145,12 @@ describe("JiraIssueTracker", () => {
         fields: { site: "https://other.atlassian.net/jira/software", email: "j@acme.test" },
       });
       expect(probe).toEqual({
-        account: "Julius",
+        account: "julius@acme.test on other.atlassian.net",
         workspace: "other.atlassian.net",
-        scopes: [{ key: "ENG", name: "Engineering" }],
+        scopes: [
+          { key: "ENG", name: "Engineering" },
+          { key: "OPS", name: "OPS" },
+        ],
       });
       expect(new Set(requests.map((request) => request.url))).toEqual(
         new Set(["https://other.atlassian.net"]),
@@ -213,11 +219,14 @@ describe("JiraIssueTracker", () => {
     Effect.gen(function* () {
       const { tracker } = fakeJira({
         "GET /rest/api/3/myself": () => JULIUS,
+        "GET /rest/api/3/field": () => [{ id: "customfield_23", name: "Acceptance Criteria" }],
         "GET /rest/api/3/issue/ENG-7": ({ query }) => {
+          expect(query.get("fields")?.split(",")).toContain("customfield_23");
           expect(query.get("expand")).toBe("transitions,changelog");
           return issue(
             "ENG-7",
             {
+              customfield_23: ["Works on mobile"],
               description: {
                 type: "doc",
                 content: [{ type: "paragraph", content: [{ type: "text", text: "Body" }] }],
@@ -282,6 +291,7 @@ describe("JiraIssueTracker", () => {
       expect(detail).toMatchObject({
         key: "ENG-7",
         body: "Body",
+        supplementalBody: "## Acceptance Criteria\n\n- Works on mobile",
         viewer: "Julius",
         commentCount: 51,
         commentsCursor: "1",
