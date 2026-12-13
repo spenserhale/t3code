@@ -306,6 +306,7 @@ const CLIENT_SERVER_CONFIG_OPT_INS = {
   settingsDefaultsDigest: SERVER_SETTINGS_DEFAULTS_DIGEST,
   environmentThemes: true,
   usageLimitSources: true,
+  usageLimitSubscriptions: true,
   hostPressure: true,
   usageLimitsCommand: true,
   workspaceSnapshotsOnDemand: true,
