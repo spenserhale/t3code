@@ -79,4 +79,65 @@ describe("makeSubscriptionUsageLimits", () => {
       );
     }).pipe(Effect.provide(api.layer));
   });
+
+  it.effect("wires GitHub Copilot limits and credit pool into the account's subscriptions", () => {
+    const api = probesApi({
+      "/copilot_internal/user": {
+        id: 102779279,
+        login: "spenserhale-rw",
+        copilot_plan: "enterprise",
+        quota_reset_date_utc: "2027-01-01T00:00:00.000Z",
+        token_based_billing: true,
+        quota_snapshots: {
+          premium_interactions: {
+            unlimited: false,
+            entitlement: 75000,
+            credits_used: 3207,
+            quota_remaining: 71793.3,
+            token_based_billing: true,
+          },
+        },
+      },
+    });
+    return Effect.gen(function* () {
+      const { usageLimits } = yield* makeSubscriptionUsageLimits({
+        ...account(),
+        environment: {
+          OPENCODE_AUTH_CONTENT: encodeJson({
+            "github-copilot": { type: "oauth", refresh: "gho_copilot" },
+          }),
+        },
+      });
+      const combined = yield* usageLimits;
+      assert.deepStrictEqual(
+        combined.subscriptions?.map(({ id, label, windowIds, credit }) => ({
+          id,
+          label,
+          windowIds,
+          allowanceUsd: credit?.allowanceUsd,
+          creditsUsed: credit?.creditsUsed,
+        })),
+        [
+          {
+            id: "github-copilot",
+            label: "GitHub Copilot · spenserhale-rw",
+            windowIds: ["copilot_monthly"],
+            allowanceUsd: 750,
+            creditsUsed: 3207,
+          },
+        ],
+      );
+      assert.deepStrictEqual(
+        combined.windows.map((window) => ({
+          id: window.id,
+          providerIds: window.providerIds,
+        })),
+        [{ id: "copilot_monthly", providerIds: ["github-copilot"] }],
+      );
+      assert.deepStrictEqual(
+        api.requests.map((request) => new URL(request.url).pathname),
+        ["/copilot_internal/user"],
+      );
+    }).pipe(Effect.provide(api.layer));
+  });
 });

@@ -236,4 +236,40 @@ describe("subscriptionUsage", () => {
       ).map(([key, , costUsd]) => [key, costUsd]),
     ).toEqual([["claudeAgent:me@home.dev", 10]]);
   });
+
+  it("attributes OpenCode github-copilot usage to each machine's GitHub Copilot subscription", () => {
+    const mini = EnvironmentId.make("mini");
+    const result = subscriptionUsage(
+      [
+        usage(home, [bucket("opencode", "github-copilot/claude-fable-5.2", 8)]),
+        usage(mini, [bucket("opencode", "github-copilot/gpt-5", 3)]),
+        usage(work, [bucket("opencode", "github-copilot/claude-fable-5.2", 5)]),
+      ],
+      presentations({
+        home: [openCode([["github-copilot", "GitHub Copilot · spenserhale", "user-personal"]])],
+        mini: [openCode([["github-copilot", "GitHub Copilot · spenserhale", "user-personal"]])],
+        work: [openCode([["github-copilot", "GitHub Copilot · spenserhale-rw", "user-work"]])],
+      }),
+      driverOf,
+      USAGE_CONTRACT_VERSION,
+    );
+    expect(
+      result.subscriptions.map(({ subscription, costUsd, environments: machines }) => [
+        subscription.key,
+        subscription.kind,
+        subscription.name,
+        costUsd,
+        machines.join("+"),
+      ]),
+    ).toEqual([
+      [
+        "opencode:credential:user-personal",
+        "plan",
+        "GitHub Copilot · spenserhale",
+        11,
+        "home+mini",
+      ],
+      ["opencode:credential:user-work", "plan", "GitHub Copilot · spenserhale-rw", 5, "work"],
+    ]);
+  });
 });

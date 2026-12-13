@@ -41,12 +41,19 @@ function subscriptionAccounts(
       (window) => !claimed.has(window.id) && subscription.windowIds.includes(window.id),
     );
     for (const window of windows) claimed.add(window.id);
+    const redundantPrefix =
+      instanceName !== null &&
+      (subscription.label.toLowerCase() === instanceName.toLowerCase() ||
+        subscription.label.toLowerCase().startsWith(`${instanceName.toLowerCase()} · `));
     accounts.push([
       `${provider.driver}:credential:${subscription.credentialFingerprint}`,
       {
         ...instance,
         key: `${instanceKey}:${subscription.credentialFingerprint}`,
-        displayName: instanceName ? `${instanceName} · ${subscription.label}` : subscription.label,
+        displayName:
+          instanceName && !redundantPrefix
+            ? `${instanceName} · ${subscription.label}`
+            : subscription.label,
         subscription: subscription.id,
         ...(subscription.credit ? { credit: subscription.credit } : {}),
         ...(subscription.balance ? { balance: subscription.balance } : {}),
