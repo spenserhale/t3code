@@ -263,6 +263,11 @@ export function createSidebarSortingStrategy(input: {
           : target.rows;
     const ranks = new Map(order.map((key, index) => [key, index]));
     const rank = ranks.get(active.key) ?? Number.POSITIVE_INFINITY;
+    if (target.section === "active" && input.activeOrder) {
+      // A time order places groups too, so a drop that brings a member can move its whole group.
+      const rankOf = (item: Row) => ranks.get(item.key) ?? order.length;
+      group.sort((left, right) => rankOf(left) - rankOf(right));
+    }
     // The settled order has no headings. There, a thread that sorts first in a group goes above it.
     let index = group.findIndex(
       (item) =>

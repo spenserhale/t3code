@@ -3,7 +3,11 @@ import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts"
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "../test-fixtures";
-import { projectSidebarInboxDrop, sortSidebarInboxThreads } from "./Sidebar.inboxOrder";
+import {
+  previewSidebarInboxRows,
+  projectSidebarInboxDrop,
+  sortSidebarInboxThreads,
+} from "./Sidebar.inboxOrder";
 
 const now = "2026-06-01T12:00:00.000Z";
 
@@ -87,5 +91,60 @@ describe("sortSidebarInboxThreads", () => {
     expect(
       sortSidebarInboxThreads([idle, preparing, failed], "status", now).map((entry) => entry.id),
     ).toEqual(["failed", "preparing", "idle"]);
+  });
+});
+
+describe("thread groups in a time-ordered inbox", () => {
+  const groupG = { id: "G", name: "G" };
+  const groupH = { id: "H", name: "H" };
+  const make = (id: string, hour: string, group: typeof groupG | null = null) =>
+    makeThreadFixture({
+      id: ThreadId.make(id),
+      environmentId: shell.environmentId,
+      createdAt: "2026-05-01T00:00:00.000Z",
+      latestUserMessageAt: `2026-06-01T${hour}:00:00.000Z`,
+      group,
+    });
+  const loose = make("loose", "11");
+  const g1 = make("g1", "04", groupG);
+  const g2 = make("g2", "09", groupG);
+  const h1 = make("h1", "07", groupH);
+
+  it.each(["last_user_message", "status"] as const)(
+    "keeps each group together above ungrouped threads by %s",
+    (order) => {
+      expect(
+        sortSidebarInboxThreads([g1, h1, loose, g2], order, now).map((entry) => entry.id),
+      ).toEqual(["g2", "g1", "h1", "loose"]);
+    },
+  );
+
+  it("previews a drop in the group it ends in, with the whole group at its new place", () => {
+    const rows = (group: typeof groupG | null) =>
+      previewSidebarInboxRows({
+        activeThreads: [g2, g1, h1, loose],
+        dragged: loose,
+        group,
+        order: "last_user_message",
+        now,
+        headingKey: (groupId) => `heading:${groupId}`,
+      });
+    const key = (id: string) => `${shell.environmentId}:${id}`;
+    expect(rows(null)).toEqual([
+      "heading:G",
+      key("g2"),
+      key("g1"),
+      "heading:H",
+      key("h1"),
+      key("loose"),
+    ]);
+    expect(rows(groupH)).toEqual([
+      "heading:H",
+      key("loose"),
+      key("h1"),
+      "heading:G",
+      key("g2"),
+      key("g1"),
+    ]);
   });
 });
