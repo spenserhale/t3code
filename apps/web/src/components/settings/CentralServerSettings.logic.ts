@@ -11,7 +11,7 @@ export interface CentralRowInput {
   readonly supported: boolean;
   /** Null until the environment answers. */
   readonly state: CentralState | null;
-  /** Linked environments is on there. Central and every follower need it. */
+  /** No managed policy turns linked environments off there. Central and every follower need them. */
   readonly linksOn: boolean;
   /** The machines it holds a link to. */
   readonly linkedTo: ReadonlySet<EnvironmentId>;
@@ -44,7 +44,7 @@ export type CentralRowAction =
 export interface CentralRow {
   readonly status: CentralRowStatus;
   readonly actions: readonly CentralRowAction[];
-  /** Linked environments is off where this machine's role needs it. */
+  /** A managed policy turns linked environments off where this machine's role needs them. */
   readonly linksOff: boolean;
 }
 
