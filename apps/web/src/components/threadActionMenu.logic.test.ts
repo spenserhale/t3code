@@ -82,10 +82,19 @@ describe("buildThreadActionMenuItems", () => {
     expect(items.find((item) => item.id === "turn-into-project")?.disabled).toBe(true);
     expect(items.find((item) => item.id === "continue-elsewhere")?.disabled).toBe(true);
   });
+});
 
+describe.each([
+  ["thread menu", buildThreadActionMenuItems],
+  [
+    "sidebar row menu",
+    (state: ThreadActionMenuState) =>
+      buildSidebarThreadMenuItems({ ...state, confirmsDelete: true }),
+  ],
+] as const)("thread waits in the %s", (_name, build) => {
   it("offers snoozing until a thread only on servers that can link threads", () => {
     const snoozeChildren = (state: Partial<ThreadActionMenuState>) =>
-      buildThreadActionMenuItems({ ...baseState, ...state })
+      build({ ...baseState, ...state })
         .find((item) => item.id === "snooze")
         ?.children?.map((child) => child.id);
     expect(snoozeChildren({})).toEqual(["snooze:hour", "snooze:custom"]);
@@ -96,11 +105,9 @@ describe("buildThreadActionMenuItems", () => {
     ]);
   });
 
-  it("offers Stop waiting instead of Wake thread on a waiting thread", () => {
+  it("offers Stop waiting instead of waking on a waiting thread", () => {
     const ids = (threadWait: ThreadActionMenuState["threadWait"]) =>
-      buildThreadActionMenuItems({ ...baseState, isSnoozed: true, threadWait }).map(
-        (item) => item.id,
-      );
+      build({ ...baseState, isSnoozed: true, threadWait }).map((item) => item.id);
     expect(ids({ waiting: true })).toContain("stop-waiting");
     expect(ids({ waiting: true })).not.toContain("unsnooze");
     expect(ids({ waiting: false })).toContain("unsnooze");
