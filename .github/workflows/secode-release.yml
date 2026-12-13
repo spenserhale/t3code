@@ -1,8 +1,7 @@
-name: SECode macOS release
+name: SECode macOS signing test
 on:
   push:
     tags:
-      - 'secode-v*'
       - 'secode-signing-test-*'
 
 permissions:
@@ -28,12 +27,7 @@ jobs:
         shell: bash
         run: |
           git merge-base --is-ancestor HEAD refs/remotes/origin/secode
-          if [[ "$GITHUB_REF_NAME" == secode-v* ]]; then
-            version="${GITHUB_REF_NAME#secode-v}"
-            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          else
-            version="$(jq -r .version apps/desktop/package.json)"
-          fi
+          version="$(jq -r .version apps/desktop/package.json)"
           echo "SECODE_BUILD_VERSION=$version" >> "$GITHUB_ENV"
       - uses: ./.github/actions/setup-ci-deps
         with:
@@ -67,21 +61,3 @@ jobs:
           name: secode-macos
           path: dist/*.dmg
           if-no-files-found: error
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/secode-v')
-    needs: macos
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: secode-macos
-      - name: Publish verified DMG
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" ./*.dmg --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --generate-notes --title "SECode ${GITHUB_REF_NAME#secode-v}"
