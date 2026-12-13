@@ -637,6 +637,37 @@ describe("GitHubSourceControlProvider writes", () => {
     }).pipe(Effect.provide(layer));
   });
 
+  it.effect("keeps a fork's clone URLs and reads its direct parent in the same request", () =>
+    Effect.gen(function* () {
+      const requests: string[] = [];
+      const github = yield* makeProvider({
+        rest: (input) =>
+          Effect.sync(() => {
+            requests.push(input.path);
+            return restResponse({
+              full_name: "me/renamed",
+              html_url: "https://github.com/me/renamed",
+              ssh_url: "git@github.com:me/renamed.git",
+              fork: true,
+              parent: { full_name: "Upstream/project" },
+              source: { full_name: "original/project" },
+            });
+          }),
+      });
+      const result = yield* github.getRepositoryCloneUrls({
+        cwd: "/repo",
+        repository: "github.com/me/renamed",
+      });
+      assert.deepStrictEqual(result, {
+        nameWithOwner: "me/renamed",
+        url: "https://github.com/me/renamed",
+        sshUrl: "git@github.com:me/renamed.git",
+        parentNameWithOwner: "Upstream/project",
+      });
+      assert.deepStrictEqual(requests, ["repos/me/renamed"]);
+    }),
+  );
+
   it.effect("looks up a bare repository name under the signed-in account on that host", () => {
     const requests: Array<string> = [];
     return Effect.gen(function* () {
