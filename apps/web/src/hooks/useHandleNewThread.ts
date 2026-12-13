@@ -145,7 +145,7 @@ export function createNewThreadHandler(router: AnyRouter) {
         pendingPools.add(key);
         try {
           const store = useComposerDraftStore.getState();
-          const previous = store.getDraftSessionByLogicalProjectKey(key);
+          const previous = store.getDraftSessionByLogicalProjectKey(key, options?.group?.id);
           const threadId =
             previous &&
             !previous.promotedTo &&

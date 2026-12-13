@@ -150,7 +150,7 @@ export function DraftHeroHeadline({
   );
   const resolvedProjectTitle =
     poolRoot && activeProject
-      ? activeProject.workspaceRoot.split(/[\\/]/).pop()
+      ? (activeProject.workspaceRoot.split(/[\\/]/).pop() ?? null)
       : activeProject
         ? resolveProjectDisplayTitle(activeProject, projects, projectGroupingSettings)
         : activeProjectTitle;
