@@ -10,6 +10,18 @@ import type {
 
 // The opt-in raw feed identifies each chunk by the preceding assistant.*_delta task call id.
 
+export function isCopilotAcpSettings(settings: {
+  readonly source: "registry" | "local";
+  readonly agentId: string;
+  readonly commandPath: string;
+}): boolean {
+  return (
+    (settings.source !== "local" && settings.agentId.trim() === "github-copilot-cli") ||
+    (settings.source === "local" &&
+      /^copilot(\.exe|\.cmd)?$/i.test(settings.commandPath.split(/[\\/]/).pop() ?? ""))
+  );
+}
+
 const COPILOT_META_KEY = "github.com/copilot";
 const COPILOT_SESSION_EVENT = "github.com/copilot/sessionEvent";
 
