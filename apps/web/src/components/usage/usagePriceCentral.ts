@@ -8,9 +8,9 @@ import {
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 
 import { parseUsagePriceForm, USAGE_PRICE_FIELDS, usagePriceForm } from "./usagePriceForm";
 import {
@@ -43,7 +43,7 @@ export type AllEnvironmentsSave =
 export function allEnvironmentsSave(
   view: CentralView,
   central: CentralRef | null,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): AllEnvironmentsSave {
   if (view.source === "none" || central === null) return { kind: "machines" };
   if (view.source === "copy") return { kind: "unreachable", central };
@@ -136,7 +136,7 @@ export function centralPriceChanges(
   central: UsagePriceTarget,
   machines: readonly UsagePriceTarget[],
   drafts: readonly UsagePriceDraft[],
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ) {
   return diffCentral(central, centralPlanTarget(central, machines), machines, drafts, resolve);
 }
@@ -196,7 +196,7 @@ export function planUsagePriceSave(
     readonly inherited: readonly UsagePriceChange[] | null;
     readonly drafts: readonly UsagePriceDraft[];
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ) {
   const { save, machines, targets = machines, inheritors, drafts } = input;
   const planned = save?.kind === "central" ? planCentral(save, machines, drafts, resolve) : null;
@@ -290,7 +290,7 @@ export function usagePriceFooterText(
     /** Where a save that skips central applies. */
     readonly destination: string;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ) {
   const connect = (central: string) =>
     resolve(msg`Connect to ${{ central }} to change prices for all environments.`);
