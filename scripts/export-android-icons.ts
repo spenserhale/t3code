@@ -156,6 +156,7 @@ const exportAndroidIcons = Effect.gen(function* () {
   const outputs = [
     ["android-icon-foreground.png", wordmark],
     ["android-icon-mark.png", wordmark],
+    ["android-notification-icon.png", yield* renderForeground(repositoryRoot, 96)],
     [
       "android-icon-background-dev.png",
       yield* renderDevelopmentBackground(repositoryRoot, ADAPTIVE_CANVAS),
