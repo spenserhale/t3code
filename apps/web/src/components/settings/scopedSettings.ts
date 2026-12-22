@@ -533,6 +533,7 @@ export function planScopedModelDefaults(
                   {
                     environmentId: environment.environmentId,
                     label: environment.label,
+                    serverVersion: environment.serverConfig?.environment?.serverVersion,
                     previous,
                     patch: { defaultModelSelection: selection },
                   },
