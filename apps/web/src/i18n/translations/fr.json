@@ -22312,6 +22312,11 @@
   "542b6cc324265cb6": "Via",
   "b542cf2e60ab1a0a": "Restant",
   "d842db45f35ec58e": "Réinitialisation",
+  "f2ccba63d277ebc7": "Pace",
+  "e9d2ea325aa26dbd": "Expected",
+  "35661d5b8b64fb3b": "Outlook",
+  "f8fdd52d4df264c9": "Against",
+  "7b4b92b0c9a72105": "Schedule",
   "1c882890d60a10ff": "Restaure",
   "978ddc74c8ebe025": ["+", ["percent"], " % du quota"],
   "1d276746d73a51bd": "Utilisation du crédit de réinitialisation…",
@@ -22319,6 +22324,13 @@
   "a8a79aa2f38c0d46": "Segment",
   "6bbf019322d4310a": "Plafond de 0 $",
   "809a44f7d19a7a67": "Gérer l’utilisation",
+  "53e8fb6295d33083": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "% used by now"
+  ],
   "a00e74aaa421c524": "restant",
   "79dc57b3b1a40f91": [
     {

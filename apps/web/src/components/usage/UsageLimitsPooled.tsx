@@ -241,14 +241,34 @@ function SegmentPopover({
             {resetsIn ? ` · ${resetsIn}` : ""}
           </Row>
         ) : null}
-        {pace ? <Row label="Pace">{paceLabel(pace)}</Row> : null}
         {pace ? (
-          <Row label="Expected">{Math.round(pace.expectedUsedPercent)}% used by now</Row>
+          <Row label={gt({ context: "row label: how a usage window is pacing" })`Pace`}>
+            {paceLabel(pace)}
+          </Row>
         ) : null}
-        {outlook ? <Row label="Outlook">{outlook}</Row> : null}
-        {pace ? <Row label="Against">{PACE_REFERENCE_NAME[pace.reference]}</Row> : null}
+        {pace ? (
+          <Row label={gt({ context: "row label: share expected to be used by now" })`Expected`}>
+            <T context="share of the allowance that even spending would have used by now">
+              <Var>{Math.round(pace.expectedUsedPercent)}</Var>% used by now
+            </T>
+          </Row>
+        ) : null}
+        {outlook ? (
+          <Row
+            label={gt({ context: "row label: whether the window lasts until it resets" })`Outlook`}
+          >
+            {outlook}
+          </Row>
+        ) : null}
+        {pace ? (
+          <Row label={gt({ context: "row label: the line pace is judged against" })`Against`}>
+            {PACE_REFERENCE_NAME[pace.reference]}
+          </Row>
+        ) : null}
         {schedule && limitSchedulePreset(schedule) !== "everyDay" ? (
-          <Row label="Schedule">{describeLimitSchedule(schedule)}</Row>
+          <Row label={gt({ context: "row label: when the account is meant to be used" })`Schedule`}>
+            {describeLimitSchedule(schedule)}
+          </Row>
         ) : null}
         {reset && reset.restoresPercent > 0 ? (
           <Row label={gt({ context: "a reset credit restores part of the pool" })`Restores`}>
