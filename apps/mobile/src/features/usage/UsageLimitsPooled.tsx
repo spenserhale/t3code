@@ -38,6 +38,7 @@ import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { environmentPresentations } from "../../state/presentation";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
 import { useAtomValueWhileVisible } from "../home/home-route-visibility";
+import { AccountBalanceRows } from "./UsageBalanceRows";
 import { refillLabel, ResetCredits, resetLabels } from "./UsageLimitsSection";
 import { usageProviderKind, useProviderColors } from "./usageProviders";
 
@@ -678,6 +679,10 @@ export function UsageLimitsSection({
                 wide={wide}
               />
             ))}
+            <AccountBalanceRows
+              accounts={pool.accounts}
+              nameOf={(account) => accountName(account, m)}
+            />
           </View>
         );
       })}
