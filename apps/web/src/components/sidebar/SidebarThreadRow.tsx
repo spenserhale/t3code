@@ -39,6 +39,7 @@ import {
   type EnvironmentMachineKind,
   type ProjectIconColor,
   type ScopedThreadRef,
+  type ThreadId,
 } from "@t3tools/contracts";
 
 import type { TimestampFormat } from "@t3tools/contracts/settings";
@@ -173,6 +174,12 @@ import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { ThreadUsageHoverRow } from "../usage/ThreadUsageDisplay";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
+import { threadWaitBlockerAtom } from "../../state/threadWaits";
+import {
+  SidebarThreadBlocksMarker,
+  SidebarThreadWaitLabel,
+  ThreadWaitSnoozeMenuItem,
+} from "./SidebarThreadWait";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -506,6 +513,7 @@ function SnoozeMenuButton(props: {
   environmentId: EnvironmentId;
   /** Set while the thread shows Woke: the button turns into the Woke alarm and the menu leads with Dismiss. */
   onDismissWoke: (() => void) | null;
+  threadId: ThreadId;
 }) {
   const { open, onOpenChange, onSnooze, timestampFormat, environmentId, onDismissWoke } = props;
   const gt = useGT();
@@ -586,6 +594,7 @@ function SnoozeMenuButton(props: {
         >
           <T>Custom…</T>
         </MenuItem>
+        <ThreadWaitSnoozeMenuItem environmentId={environmentId} threadId={props.threadId} />
       </MenuPopup>
     </Menu>
   );
@@ -1049,6 +1058,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   } = props;
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   const threadKey = scopedThreadKey(threadRef);
+  const waitBlockerId = useAtomValue(threadWaitBlockerAtom(threadKey));
   const canOperateThread = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
   const canTriageThread = !useEnvironmentScopeDenied(
     thread.environmentId,
@@ -2004,6 +2014,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {outline ? projectFavicon : null}
             {draftIndicator}
             {title}
+            {variantAction === "unsnooze" && waitBlockerId !== null ? (
+              <SidebarThreadWaitLabel
+                environmentId={thread.environmentId}
+                blockerThreadId={waitBlockerId}
+                onOpen={onThreadActivate}
+              />
+            ) : null}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
               <span className="flex max-w-[40%] min-w-0 items-center gap-1.5">
@@ -2013,6 +2030,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               titleLineItems
             ) : null}
             {pinIndicator}
+            <SidebarThreadBlocksMarker
+              threadKey={threadKey}
+              environmentId={thread.environmentId}
+              threadId={thread.id}
+            />
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
             {multiline || !shows("issues") ? null : issueBadge}
@@ -2049,7 +2071,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     <span className="text-xs">
                       <PendingSyncLabel />
                     </span>
-                  ) : variantAction === "unsnooze" && props.snoozedUntil !== null ? (
+                  ) : variantAction === "unsnooze" &&
+                    waitBlockerId !== null ? null : variantAction === "unsnooze" &&
+                    props.snoozedUntil !== null ? (
                     <span className="inline-flex items-center gap-1 text-xs text-info-foreground tabular-nums">
                       {/* The clock tells a wake time from an age at a glance. */}
                       <AlarmClockIcon aria-hidden className="size-3" />
@@ -2133,6 +2157,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         timestampFormat={props.timestampFormat}
                         environmentId={thread.environmentId}
                         onDismissWoke={handleDismissWoke}
+                        threadId={thread.id}
                       />
                     ) : null}
                     {props.settlementSupported ? (
@@ -2237,6 +2262,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {/* Left of the status slot, the pin would slide when hover swaps the
                   label for the wider row controls. */}
               {pinIndicator}
+              <SidebarThreadBlocksMarker
+                threadKey={threadKey}
+                environmentId={thread.environmentId}
+                threadId={thread.id}
+              />
               {hostPressureIcon}
               {renderLine("top", topTokens.slice(leadingTopTokens))}
             </div>
@@ -2306,6 +2336,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         timestampFormat={props.timestampFormat}
                         environmentId={thread.environmentId}
                         onDismissWoke={handleDismissWoke}
+                        threadId={thread.id}
                       />
                     ) : null}
                     {props.settlementSupported ? (
