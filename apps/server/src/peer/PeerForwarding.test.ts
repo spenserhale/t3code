@@ -31,12 +31,14 @@ import { McpSchema, McpServer } from "effect/ai";
 
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
+import { createPendingAttachmentId } from "../attachmentStore.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import { idleThreadProjection, liveThreadShell } from "../mcp/McpToolAccess.testkit.ts";
+import { ProjectToolkit } from "../mcp/toolkits/project/tools.ts";
 import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as EventStore from "../orchestration-v2/EventStore.ts";
@@ -546,7 +548,7 @@ const makeLaptop = Effect.gen(function* () {
     Layer.provide(DocumentText.layer),
     Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
     Layer.provide(layerNamedProjectsRoot),
-    Layer.provide(McpToolkitSupport.layerMcpToolkitSupport),
+    Layer.provideMerge(McpToolkitSupport.layerMcpToolkitSupport),
     Layer.provide(seedLaptopThreads),
     Layer.provide(FetchHttpClient.layer),
     Layer.provide(Layer.succeedContext(linking)),
@@ -601,7 +603,13 @@ const makeLaptop = Effect.gen(function* () {
       }),
       Effect.provideService(McpSchema.McpServerClient, mcpClient),
     );
-  return { links: Context.get(linking, PeerLinks.PeerLinks), call, callAsClient };
+  return {
+    links: Context.get(linking, PeerLinks.PeerLinks),
+    forwarding: Context.get(here, PeerForwarding.PeerForwarding),
+    scopeOf,
+    call,
+    callAsClient,
+  };
 });
 
 const setupLinked = (access: AuthMcpClientAccess = "auto") =>
@@ -857,6 +865,48 @@ it.effect("launches in a linked environment with the caller's modes, retry-safe"
       expect((yield* Ref.get(seen)).launches).toHaveLength(2);
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect(
+  "sends attachments to a linked environment only when the caller uploaded them there",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { a, b } = yield* setupLinked("full-access");
+        yield* Ref.set(b.bearers, []);
+        const launch = (options?: { readonly attachmentsOnPeer?: boolean }) =>
+          a.forwarding
+            .call(
+              a.scopeOf("thread:laptop-full"),
+              ProjectToolkit.tools.t3_thread_launch,
+              box.environmentId,
+              {
+                projectId: boxProject,
+                title: "Read the conversation",
+                modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5" },
+                attachments: [
+                  {
+                    type: "file",
+                    id: createPendingAttachmentId(),
+                    name: "chat.jsonl",
+                    mimeType: "application/x-ndjson",
+                    sizeBytes: 1,
+                  },
+                ],
+              },
+              options,
+            )
+            .pipe(Effect.flip);
+        expect((yield* launch()).message).toContain("cannot carry attachments");
+        expect(yield* Ref.get(b.bearers)).toEqual([]);
+        // With the upload there, the call goes; the box then looks for the file, which this test
+        // never uploaded.
+        expect((yield* launch({ attachmentsOnPeer: true })).message).toContain(
+          "attachment not found",
+        );
+        expect((yield* Ref.get(b.bearers)).length).toBeGreaterThan(0);
+      }),
+    ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
 
 it.effect("brings a repository to a linked environment, only through full access", () =>

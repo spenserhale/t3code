@@ -118,6 +118,13 @@ export interface GitRunStackedActionOptions {
   readonly progressReporter?: GitActionProgressReporter;
   /** Runs right before a feature branch is checked out, after its name is prepared. */
   readonly beforeCheckout?: Effect.Effect<void, GitManagerServiceError>;
+  /**
+   * Refuses to commit or push unless the checkout is on this branch and it is not the default.
+   * Checked under the checkout lease the action runs in, so a switch since the caller looked
+   * cannot put the work on another branch. A turn may start during the push and switch it, so the
+   * commit and the push check again.
+   */
+  readonly expectedBranch?: string;
 }
 
 export interface GitLocalStatusOptions {
@@ -4897,10 +4904,26 @@ export const make = Effect.gen(function* () {
       const createdBranch = yield* Ref.make<string | undefined>(undefined);
       const wantsPr = input.action === "create_pr" || input.action === "commit_push_pr";
       // A feature branch moves the checkout on purpose; otherwise later steps keep the same branch.
-      const stepBranch = input.featureBranch ? undefined : input.expectedBranch;
+      const stepBranch = input.featureBranch
+        ? undefined
+        : (input.expectedBranch ?? options?.expectedBranch);
 
       const prepare = Effect.fn("runStackedAction.prepare")(function* () {
         const initialStatus = yield* gitCore.statusDetails(input.cwd, { includeNumstat: false });
+        const expectedBranch = options?.expectedBranch;
+        if (
+          expectedBranch !== undefined &&
+          (initialStatus.branch !== expectedBranch || initialStatus.isDefaultBranch)
+        ) {
+          return yield* new GitManagerError({
+            operation: "runStackedAction",
+            cwd: input.cwd,
+            detail:
+              initialStatus.branch === expectedBranch
+                ? `${expectedBranch} is the default branch, so nothing was committed or pushed.`
+                : `The checkout is on ${initialStatus.branch ?? "no branch"}, not ${expectedBranch}, so nothing was committed or pushed.`,
+          });
+        }
         const wantsCommit = isCommitAction(input.action);
         const wantsPush =
           input.action === "push" ||
