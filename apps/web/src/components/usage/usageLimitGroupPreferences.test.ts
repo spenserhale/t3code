@@ -2,8 +2,10 @@ import { ProviderDriverKind } from "@t3tools/contracts";
 import {
   assignLimitGroup,
   carryOverLimitGroups,
+  mergeLimitAccountIds,
   setLimitGroupsEnabled,
   setLimitSchedule,
+  unmergeLimitAccountId,
 } from "@t3tools/shared/usageLimitGroups";
 import type { LimitAccount } from "@t3tools/shared/usageLimits";
 import { WEEKDAYS, WORK_HOURS } from "@t3tools/shared/usageLimitSchedule";
@@ -153,6 +155,37 @@ describe("Limits group preferences", () => {
     expect(JSON.parse(values.get(key)!).schedules).toEqual({
       "named:Work": { days: [1, 5] },
       other: WEEKDAYS,
+    });
+  });
+
+  it("round-trips and normalizes stored account merges without losing assignments or schedules", () => {
+    values.set(
+      key,
+      JSON.stringify({
+        enabled: true,
+        assignments: { "opencode:credential:a": "Personal" },
+        merges: {
+          "opencode:credential:c": "opencode:credential:b",
+          "opencode:credential:b": "opencode:credential:a",
+          "opencode:credential:a": "opencode:credential:a",
+        },
+      }),
+    );
+    expect(readUsageLimitGroups()).toEqual({
+      enabled: true,
+      assignments: { "opencode:credential:a": "Personal" },
+      merges: {
+        "opencode:credential:b": "opencode:credential:a",
+        "opencode:credential:c": "opencode:credential:a",
+      },
+    });
+    updateUsageLimitGroups((groups) =>
+      mergeLimitAccountIds(groups, "opencode:credential:d", "opencode:credential:a"),
+    );
+    updateUsageLimitGroups((groups) => unmergeLimitAccountId(groups, "opencode:credential:c"));
+    expect(readUsageLimitGroups().merges).toEqual({
+      "opencode:credential:b": "opencode:credential:a",
+      "opencode:credential:d": "opencode:credential:a",
     });
   });
 

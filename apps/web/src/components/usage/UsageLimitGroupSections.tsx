@@ -1,4 +1,5 @@
 import {
+  applyLimitAccountMerges,
   carryOverLimitGroups,
   formerHubAccountKeys,
   groupLimitAccounts,
@@ -11,6 +12,7 @@ import {
   type LimitPool,
   type LimitPresentations,
 } from "@t3tools/shared/usageLimits";
+import { useGT } from "gt-react";
 import { useEffect } from "react";
 
 import { cn } from "../../lib/utils";
@@ -57,13 +59,14 @@ export function useLimitPools(
   now: number,
 ) {
   const [groups] = useCarriedLimitGroups(accounts, presentations);
+  const merged = applyLimitAccountMerges(accounts, groups.merges);
   const groupSections = groups.enabled
-    ? groupLimitAccounts(accounts, groups.assignments).map((group) => ({
+    ? groupLimitAccounts(merged, groups.assignments).map((group) => ({
         group,
         pools: collectLimitPools(group.accounts, now),
       }))
     : null;
-  const ungroupedPools = groupSections ? [] : collectLimitPools(accounts, now);
+  const ungroupedPools = groupSections ? [] : collectLimitPools(merged, now);
   const pools = groupSections ? groupSections.flatMap((section) => section.pools) : ungroupedPools;
   return { pools, ungroupedPools, groupSections };
 }
@@ -80,14 +83,15 @@ export function LimitGroupName({
   readonly group: LimitGroup;
   readonly className?: string;
 }) {
+  const gt = useGT();
   return group.kind === "email" ? (
     <>
       <AccountChip email={group.name} />
       <RedactedSensitiveText
         value={group.name}
-        ariaLabel="Toggle group email visibility"
-        revealTooltip="Click to reveal email"
-        hideTooltip="Click to hide email"
+        ariaLabel={gt`Toggle group email visibility`}
+        revealTooltip={gt`Click to reveal email`}
+        hideTooltip={gt`Click to hide email`}
         className={cn("truncate font-sans", className)}
       />
     </>
