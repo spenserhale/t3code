@@ -617,5 +617,38 @@ describe("subscriptions of one provider account", () => {
         collectLimitAccounts(environments({ A: provider({ ...instance, usageLimits }) })),
       ).toEqual([]);
     });
+
+    it("does not duplicate an instance name already repeated in a subscription label", () => {
+      const copilotWindow = {
+        id: "copilot_monthly",
+        kind: "monthly",
+        label: "GitHub Copilot · Monthly",
+        usedPercent: 4,
+      } as const;
+      const accounts = collectLimitAccounts(
+        environments({
+          A: provider({
+            driver: ProviderDriverKind.make("acpRegistry"),
+            instanceId: ProviderInstanceId.make("acpRegistry_copilot"),
+            displayName: "GitHub Copilot",
+            usageLimits: {
+              checkedAt: earlier,
+              windows: [copilotWindow],
+              credentialFingerprint: "copilot-user",
+              subscriptions: [
+                {
+                  id: "github-copilot",
+                  label: "GitHub Copilot · alice",
+                  credentialFingerprint: "copilot-user",
+                  checkedAt: earlier,
+                  windowIds: ["copilot_monthly"],
+                },
+              ],
+            },
+          }),
+        }),
+      );
+      expect(accounts.map((account) => account.displayName)).toEqual(["GitHub Copilot · alice"]);
+    });
   });
 });

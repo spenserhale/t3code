@@ -326,6 +326,7 @@ export const consumeZaiResetCredit = Effect.fn("consumeZaiResetCredit")(function
 export type SubscriptionLimits = ServerProviderUsageLimits & {
   readonly credit?: ServerProviderUsageCredit | undefined;
   readonly balance?: ServerProviderUsageBalance | undefined;
+  readonly subscriptionLabel?: string | undefined;
 };
 
 /** What one subscription probe returned, with the plan it reads. */
@@ -356,7 +357,7 @@ export const combineUsageLimits = Effect.fn("combineUsageLimits")(function* (
       ? [
           {
             id,
-            label,
+            label: entry.subscriptionLabel ?? label,
             credentialFingerprint: entry.credentialFingerprint,
             checkedAt: entry.checkedAt,
             windowIds: entry.windows.map((window) => window.id),
