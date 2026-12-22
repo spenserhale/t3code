@@ -184,6 +184,7 @@
   "apps/server/src/central/CentralHandlers.test.ts",
   "apps/server/src/central/centralHttp.test.ts",
   "apps/server/src/central/serverSettingsCentral.test.ts",
+  "apps/server/src/peer/ThreadMachineHandoff.test.ts",
   "apps/web/src/bootstrap.test.ts",
   "apps/web/src/browser/ElectronBrowserHost.browser.test.tsx",
   "apps/web/src/browser/ServerBrowserSurface.browser.test.tsx",
