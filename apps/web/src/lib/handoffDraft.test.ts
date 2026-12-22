@@ -1,3 +1,4 @@
+import { collectInlineContextIds } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
@@ -5,7 +6,6 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import type { NewThreadHandler } from "../hooks/useHandleNewThread";
 import { useThreadMachineHandoffStore } from "../threadMachineHandoffStore";
-import { collectInlineContextIds } from "./composerContextReferences";
 import { fileContextReference } from "./composerContextRecords";
 import { openHandoffDraft } from "./handoffDraft";
 import type { HandoffDraftRequest } from "./threadMachineHandoff";

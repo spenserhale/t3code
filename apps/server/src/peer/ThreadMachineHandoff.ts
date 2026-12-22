@@ -287,7 +287,12 @@ const make = Effect.gen(function* () {
       ),
     );
     const scratch = yield* folders.isScratchProject(project.id);
-    const identity = scratch ? null : yield* repositoryIdentities.resolve(project.workspaceRoot);
+    // A failed lookup is not a project without a repository: that would leave the code behind.
+    const identity = scratch
+      ? null
+      : yield* repositoryIdentities
+          .resolve(project.workspaceRoot)
+          .pipe(Effect.mapError(unavailable));
     return {
       threadId,
       shell,

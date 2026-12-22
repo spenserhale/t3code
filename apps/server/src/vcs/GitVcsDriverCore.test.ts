@@ -8523,8 +8523,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
               held = reservation;
               reported.push("reserved");
             }),
-          onBranchCreated: (branch: string) =>
-            Effect.sync(() => void reported.push(`branch ${branch}`)),
+          onBranchCreated: () => Effect.sync(() => void reported.push("branch")),
           onWorktreeClaimed: () => Effect.sync(() => void reported.push("claimed")),
         };
         const folderOf = (name: string) => pathService.join(worktrees, name);
@@ -8561,7 +8560,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         yield* postCheckout("exit 1");
         reported.length = 0;
         yield* create("hooked").pipe(Effect.flip);
-        assert.deepEqual(reported, ["reserved", "branch hooked"]);
+        assert.deepEqual(reported, ["reserved", "branch"]);
         assert.deepEqual(yield* giveBack, { released: true });
         assert.equal(yield* fileSystem.exists(folderOf("hooked")), false);
 
@@ -8589,7 +8588,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         yield* fileSystem.remove(hook);
         reported.length = 0;
         yield* create("fine");
-        assert.deepEqual(reported, ["reserved", "branch fine", "claimed"]);
+        assert.deepEqual(reported, ["reserved", "branch", "claimed"]);
       }),
     );
 

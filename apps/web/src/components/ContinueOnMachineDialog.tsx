@@ -24,8 +24,8 @@ import {
   type HandoffGitStatus,
 } from "@t3tools/shared/threadMachineHandoff";
 import { CheckIcon, CircleAlertIcon, CircleIcon } from "lucide-react";
-import { msg, part, plural, T, useGT, Var } from "gt-react";
-import { m } from "../i18n/messages";
+import { getMessages, msg, mSource, part, plural, T, useGT, useMessages, Var } from "gt-react";
+import type { MessageResolver } from "../i18n/messages";
 import { useEffect, useState } from "react";
 
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
@@ -122,6 +122,7 @@ async function readGit(environmentId: EnvironmentId, cwd: string): Promise<GitLo
     { reportFailure: false },
   );
   if (refreshed._tag !== "Success") {
+    const m = await getMessages();
     return {
       kind: "failed",
       message: failureText(refreshed, m(msg("Could not read the repository's status."))),
@@ -129,12 +130,14 @@ async function readGit(environmentId: EnvironmentId, cwd: string): Promise<GitLo
   }
   const status = refreshed.value;
   if ("omitted" in status) {
+    const m = await getMessages();
     return { kind: "failed", message: m(msg("The machine did not return its repository status.")) };
   }
   // The server lists the current branch first and the default second, so a few refs show whether
   // the repository names one.
   const leading = await readRefs({ limit: 5 });
   if (leading._tag !== "Success") {
+    const m = await getMessages();
     return {
       kind: "failed",
       message: failureText(leading, m(msg("Could not read the repository's branches."))),
@@ -152,6 +155,7 @@ async function readGit(environmentId: EnvironmentId, cwd: string): Promise<GitLo
         ...(cursor === undefined ? {} : { cursor }),
       });
       if (page._tag !== "Success") {
+        const m = await getMessages();
         throw new Error(failureText(page, m(msg("Could not read the repository's branches."))));
       }
       return page.value;
@@ -163,6 +167,7 @@ async function readGit(environmentId: EnvironmentId, cwd: string): Promise<GitLo
       branchNames: collectHandoffBranchNames(refs),
     };
   } catch (error) {
+    const m = await getMessages();
     return {
       kind: "failed",
       message:
@@ -179,50 +184,58 @@ function handoffGitOf(git: GitLoad): HandoffGitStatus | null {
     : null;
 }
 
-function filesText(count: number) {
-  return m(
+function filesText(count: number, resolve: MessageResolver) {
+  return resolve(
     msg`${plural({ count }, { one: part`${{ count }} changed file`, other: part`${{ count }} changed files` })}`,
   );
 }
 
 /** What the WIP commit will push, so a file that should not leave the machine is seen first. */
-function summarizePaths(paths: ReadonlyArray<string>): string {
+function summarizePaths(paths: ReadonlyArray<string>, resolve: MessageResolver = mSource): string {
   const shown = paths.slice(0, 5).join(", ");
-  return paths.length > 5 ? m(msg`${{ shown }} and ${{ count: paths.length - 5 }} more`) : shown;
+  return paths.length > 5
+    ? resolve(msg`${{ shown }} and ${{ count: paths.length - 5 }} more`)
+    : shown;
 }
 
-function stepLabel(step: HandoffStep, plan: HandoffReady, projectTitle: string | null): string {
+function stepLabel(
+  step: HandoffStep,
+  plan: HandoffReady,
+  projectTitle: string | null,
+  resolve: MessageResolver = mSource,
+): string {
   const { code, target } = plan;
-  const branch = code.kind === "carry" ? code.branch : m(msg("the branch"));
+  const branch = code.kind === "carry" ? code.branch : resolve(msg("the branch"));
   const machine = target.label;
   switch (step) {
     case "conversation":
-      return m(msg("Attach this conversation to the new draft"));
+      return resolve(msg("Attach this conversation to the new draft"));
     case "branch":
-      return m(msg`Create the branch ${{ branch }} here and switch to it`);
+      return resolve(msg`Create the branch ${{ branch }} here and switch to it`);
     case "commit":
       return code.kind === "carry" && code.commit !== null
-        ? m(
-            msg`Commit ${{ files: filesText(code.commit.fileCount) }} as “${{ message: code.commit.message }}”`,
+        ? resolve(
+            msg`Commit ${{ files: filesText(code.commit.fileCount, resolve) }} as “${{ message: code.commit.message }}”`,
           )
-        : m(msg("Commit"));
+        : resolve(msg("Commit"));
     case "push":
-      return m(msg`Push ${{ branch }} to the remote`);
+      return resolve(msg`Push ${{ branch }} to the remote`);
     case "fetch":
-      return m(msg`Check that ${{ machine }} can see ${{ branch }}`);
+      return resolve(msg`Check that ${{ machine }} can see ${{ branch }}`);
     case "worktree":
-      return m(
+      return resolve(
         msg`Put ${{ branch }} on a worktree on ${{ machine }} and check it has the pushed commit`,
       );
     case "draft":
-      if (target.project === null) return m(msg`Open a thread without a project on ${{ machine }}`);
+      if (target.project === null)
+        return resolve(msg`Open a thread without a project on ${{ machine }}`);
       if (projectTitle === null)
         return code.kind === "carry"
-          ? m(msg`Open a draft on ${{ machine }}, in that worktree`)
-          : m(msg`Open a draft on ${{ machine }}`);
+          ? resolve(msg`Open a draft on ${{ machine }}, in that worktree`)
+          : resolve(msg`Open a draft on ${{ machine }}`);
       return code.kind === "carry"
-        ? m(msg`Open a draft on ${{ machine }} in ${{ projectTitle }}, in that worktree`)
-        : m(msg`Open a draft on ${{ machine }} in ${{ projectTitle }}`);
+        ? resolve(msg`Open a draft on ${{ machine }} in ${{ projectTitle }}, in that worktree`)
+        : resolve(msg`Open a draft on ${{ machine }} in ${{ projectTitle }}`);
   }
 }
 
@@ -249,6 +262,7 @@ function projectOptionLabel(project: { readonly title: string; readonly workspac
 
 function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineRequest }) {
   const gt = useGT();
+  const m = useMessages();
   const { threadRef } = request;
   const thread = useQuietThreadShell(threadRef);
   const projects = useProjects();
@@ -367,7 +381,9 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
         // Read again at the moment of the change: the checkout may have moved since it was read.
         replan: async () => {
           const shell = readThreadShell(threadRef);
-          if (shell === null) throw new Error(m(msg("This thread is no longer available.")));
+          if (shell === null) {
+            throw new Error((await getMessages())(msg("This thread is no longer available.")));
+          }
           const fresh = readsGit ? await readGit(threadRef.environmentId, cwd) : git;
           if (fresh.kind === "failed") throw new Error(fresh.message);
           setGit(fresh);
@@ -511,6 +527,7 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
                               machine?.status.kind === "ready"
                                 ? (machine.status.project?.title ?? null)
                                 : null,
+                              m,
                             )}
                           </span>
                         </li>
@@ -520,7 +537,10 @@ function ContinueOnMachineDialog({ request }: { request: ContinueOnMachineReques
                     plan.code.commit !== null &&
                     gitStatus !== null ? (
                       <p className="break-words font-mono text-muted-foreground text-xs">
-                        {summarizePaths(gitStatus.workingTree.files.map((file) => file.path))}
+                        {summarizePaths(
+                          gitStatus.workingTree.files.map((file) => file.path),
+                          m,
+                        )}
                       </p>
                     ) : null}
                     {plan.code.kind === "none" ? (
