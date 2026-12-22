@@ -1,5 +1,6 @@
 import type { EnvironmentId, SecretProviderId, SecretProviderVault } from "@t3tools/contracts";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { getMessages } from "gt-react";
 
 import { appAtomRegistry } from "./rpc/atomRegistry";
 import { formatEnvironmentQueryError } from "./state/query";
@@ -22,5 +23,5 @@ export async function listSecretProviderVaults(
   );
   return result._tag === "Success"
     ? { vaults: result.value.vaults }
-    : { error: formatEnvironmentQueryError(result.cause) };
+    : { error: formatEnvironmentQueryError(result.cause, await getMessages()) };
 }

@@ -1,7 +1,7 @@
 import type { ProjectId, SecretProviderVault, SecretProviderVaultScope } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { msg, mSource } from "gt-react";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 
 /** Where a vault choice is made: the environment itself, or the projects of one environment. */
 export type VaultChoiceTarget =
@@ -122,7 +122,7 @@ const LISTED_VAULT_NAMES = 2;
 /** "All vaults", "No vaults", "Secode, AWS Servers", or "Secode and 3 more". */
 export function summarizeVaults(
   vaults: ReadonlyArray<SecretProviderVault> | undefined,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (vaults === undefined) return resolve(msg`All vaults`);
   if (vaults.length === 0) return resolve(msg`No vaults`);
@@ -136,7 +136,7 @@ export function summarizeVaultChoice(
   entry: SecretProviderVaultScope | undefined,
   target: VaultChoiceTarget,
   environmentLabel: string,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (target.kind === "environment") return summarizeVaults(entry?.vaults, resolve);
   const choice = projectChoice(entry, target.projectIds);
