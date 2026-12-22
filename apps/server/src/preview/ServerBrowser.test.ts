@@ -90,7 +90,8 @@ const fakeContextsLayer = Layer.succeed(ServerBrowser.ServerBrowserContextsProvi
     },
     async connectDesktopPage(endpoint: string) {
       if (realContext) {
-        return { browser: { close: async () => {} }, page: await realContext.newPage() };
+        const browser = { close: async () => {} } as unknown as Browser;
+        return { browser, page: await realContext.newPage() };
       }
       const context = makeContext(undefined, desktopPageUrl);
       context.page.viewportSize.mockReturnValue(null);
