@@ -19155,6 +19155,8 @@
   "cdc4bd4153a3c440": "New thread mode",
   "7977c8bfe083b169": "New worktrees start from remote",
   "31024bdb03ce8c2e": "Add project base directory",
+  "5c82bae7d550e618": ["Fork of ", ["repository"]],
+  "b55e5e8e9366486c": "Include organization path for new checkouts",
   "0515115a707117e7": "Clone into host folders",
   "40bd3f35b245e2d4": "Unpin confirmation",
   "266a7726c03920f2": "Archive confirmation",

@@ -462,6 +462,7 @@ const RawRepositorySchema = Schema.Struct({
   full_name: TrimmedNonEmptyString,
   html_url: TrimmedNonEmptyString,
   ssh_url: TrimmedNonEmptyString,
+  parent: Schema.optional(Schema.NullOr(Schema.Struct({ full_name: TrimmedNonEmptyString }))),
   default_branch: Schema.optional(Schema.NullOr(Schema.String)),
 });
 const decodeRawRepository = decodeJsonResult(RawRepositorySchema);
@@ -470,7 +471,12 @@ const decodeRepositoryId = decodeJsonResult(Schema.Struct({ id: Schema.Number })
 function repositoryCloneUrls(
   raw: typeof RawRepositorySchema.Type,
 ): SourceControlRepositoryCloneUrls {
-  return { nameWithOwner: raw.full_name, url: raw.html_url, sshUrl: raw.ssh_url };
+  return {
+    nameWithOwner: raw.full_name,
+    url: raw.html_url,
+    sshUrl: raw.ssh_url,
+    ...(raw.parent ? { parentNameWithOwner: raw.parent.full_name } : {}),
+  };
 }
 
 const decodeViewerLogin = decodeJsonResult(Schema.Struct({ login: TrimmedNonEmptyString }));
