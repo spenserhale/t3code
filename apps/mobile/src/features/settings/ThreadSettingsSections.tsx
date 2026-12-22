@@ -211,6 +211,7 @@ export function AutoSettleSettingsRows(props: {
     patch: Partial<AutoSettleSettings> & {
       autoResumeLimitedThreads?: boolean;
       snoozeLimitedThreads?: boolean;
+      trackOpenRouterFreeLimits?: boolean;
     },
   ) => props.write(patch);
 
@@ -252,6 +253,14 @@ export function AutoSettleSettingsRows(props: {
             value={uniformMobileSetting(displayTargets, "snoozeLimitedThreads")}
             disabled={disabledFor("snoozeLimitedThreads")}
             onValueChange={(value) => writeToAll({ snoozeLimitedThreads: value })}
+          />
+          <SettingsSwitchRow
+            icon="clock"
+            label={gt`OpenRouter free-tier limits`}
+            subtitle={gt`Show OpenRouter's daily free-model request quota on Limits. Key spend budgets always appear when set.`}
+            value={uniformMobileSetting(displayTargets, "trackOpenRouterFreeLimits")}
+            disabled={disabledFor("trackOpenRouterFreeLimits")}
+            onValueChange={(value) => writeToAll({ trackOpenRouterFreeLimits: value })}
           />
         </SettingsSection>
       ) : null}

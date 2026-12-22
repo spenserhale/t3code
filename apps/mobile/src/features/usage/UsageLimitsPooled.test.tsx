@@ -118,7 +118,7 @@ describe("AccountBalanceRows", () => {
     expect(text).not.toContain("this month");
   });
 
-  it("does not render the balance of a subscription that also has windows", () => {
+  it("names and renders the balance of a subscription that also has windows", () => {
     const { pools, text } = pooledBalances([
       unlidProvider(
         {
@@ -129,8 +129,9 @@ describe("AccountBalanceRows", () => {
         [window],
       ),
     ]);
-    expect(text).not.toContain("$4.99");
-    expect(text).not.toContain("As of");
+    expect(text).toContain("Unlid");
+    expect(text).toContain("$4.99");
+    expect(text).toContain("As of");
     expect(pools[0]?.windows.map((pooled) => pooled.remainingPercent)).toEqual([60]);
   });
 });

@@ -744,6 +744,15 @@ export function ServerSettingsScreen() {
                     ),
                   ),
                 )}
+                {toggle(
+                  "trackOpenRouterFreeLimits",
+                  m(msg("OpenRouter free-tier limits")),
+                  m(
+                    msg(
+                      "Show OpenRouter's daily free-model request quota on Limits. Key spend budgets always appear when set.",
+                    ),
+                  ),
+                )}
               </GroupedSection>
             ) : null}
             {autoSettleRef !== null ? (

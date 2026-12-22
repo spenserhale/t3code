@@ -272,4 +272,28 @@ describe("subscriptionUsage", () => {
       ["opencode:credential:user-work", "plan", "GitHub Copilot · spenserhale-rw", 5, "work"],
     ]);
   });
+
+  it("attributes OpenCode openrouter usage to its OpenRouter subscription", () => {
+    const result = subscriptionUsage(
+      [
+        usage(home, [
+          bucket("opencode", "openrouter/anthropic/claude-sonnet-4", 4),
+          bucket("opencode", "openrouter/meta-llama/llama-4-maverick:free", 0),
+        ]),
+      ],
+      presentations({
+        home: [openCode([["openrouter", "OpenRouter", "or-key-fp"]])],
+      }),
+      driverOf,
+      USAGE_CONTRACT_VERSION,
+    );
+    expect(
+      result.subscriptions.map(({ subscription, costUsd }) => [
+        subscription.key,
+        subscription.kind,
+        subscription.name,
+        costUsd,
+      ]),
+    ).toEqual([["opencode:credential:or-key-fp", "plan", "OpenRouter", 4]]);
+  });
 });
