@@ -40,6 +40,7 @@ import { IssueGlyph } from "../issue/issuePresentation";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
+import { SidebarModelStatsItem } from "./SidebarModelStatsItem";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
 import { SidebarUsageItem } from "./SidebarUsageItem";
@@ -319,6 +320,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           {!hiddenEntries.includes("usage") ? <SidebarUsageItem onClick={handleUsageClick} /> : null}
         </>
       )}
+      {isOnUtilityPage ? null : <SidebarModelStatsItem />}
       <SidebarThreadUndoNotice />
       <SidebarUpdatePill />
       <SidebarHostPressureWarning />

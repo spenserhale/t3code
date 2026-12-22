@@ -78,6 +78,7 @@ import { localSidebarRowLayoutSetAt } from "../../hooks/useDefaultTheme";
 import { scopedIdleCompaction } from "./scopedSettings";
 import { NewProjectsDirectoryRow } from "./NewProjectsDirectoryRow";
 import { ModelShortcutsSettings } from "./ModelShortcutsSettings";
+import { ModelStatsSettings } from "./ModelStatsSettings";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { ThreadTitleInstructionsSettings } from "./ThreadTitleInstructionsSettings";
 import { SnoozePresetsRow, sameSnoozePresets } from "./SnoozePresetsSettings";
@@ -2243,6 +2244,8 @@ export function ThreadsSettingsPanel() {
       <ProjectDefaultsSettings category="general" />
 
       <ModelShortcutsSettings />
+
+      <ModelStatsSettings />
 
       {!isProjectScope ? (
         <SettingsSection id="snooze" title={gt`Snooze`}>
