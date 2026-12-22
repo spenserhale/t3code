@@ -703,7 +703,7 @@ function useSidebarThreads(input: {
     inboxOrder,
     threads,
     searchableThreads:
-      optimisticDrop === null
+      optimisticDrop === null && inboxOrder === "default"
         ? partition.searchableThreads
         : [
             ...pinnedThreads,
