@@ -291,6 +291,8 @@ export function planScopedProviderEffortSliderWrite(
     writes.set(environmentId, {
       environmentId,
       label,
+      // Only a dropped stored key's message reads this, and a slider edit names no stored key.
+      serverVersion: undefined,
       previous: settings,
       patch: {
         setProviderEffortSliders: [

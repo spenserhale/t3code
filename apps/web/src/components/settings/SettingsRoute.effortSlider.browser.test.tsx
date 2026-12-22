@@ -96,7 +96,7 @@ vi.mock(import("../../state/environments"), async (original) => ({
       state.environments.map((environment) => [environment.environmentId, environment]),
     ),
   }),
-  useEnvironmentProviders: () => state.providers,
+  useEnvironmentProvidersIgnoringCheckedAt: () => state.providers,
   readEnvironment: (environmentId) =>
     state.environments.find((environment) => environment.environmentId === environmentId) ?? null,
   usePrimaryEnvironmentId: () => primaryId,
