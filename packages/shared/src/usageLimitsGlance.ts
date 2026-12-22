@@ -70,6 +70,14 @@ function showInQuickView(account: LimitAccount, window: ServerProviderUsageWindo
   );
 }
 
+/** What a label says is metered, without the period it ends in; null when it names only a period. */
+function meteredName(label: string): string | null {
+  // Older servers put a dot between the two.
+  const dot = label.lastIndexOf(" · ");
+  if (dot > 0) return label.slice(0, dot);
+  return label.match(/^(.+) (?:session|weekly|monthly|quota)$/i)?.[1] ?? null;
+}
+
 function consumptionScope(
   account: LimitAccount,
   window: ServerProviderUsageWindow,
@@ -79,22 +87,29 @@ function consumptionScope(
     const details = limitPool ? cursorUsageWindowDetails(window.id, limitPool) : undefined;
     return { key: window.id, label: details?.label ?? window.label };
   }
-  const parts = window.label.split(" · ");
+  const name = meteredName(window.label);
   if (account.driver === "antigravity") {
     return {
       key: window.id.replace(/-(5h|weekly|quota)$/, ""),
-      label: parts.length > 1 ? parts.slice(0, -1).join(" · ") : window.label,
+      // Only the primary family, Gemini, is reported by its period alone.
+      label: name ?? (window.kind === "other" ? window.label : "Gemini"),
     };
   }
   if (account.driver === "claudeAgent" && window.id.startsWith("seven_day_")) {
-    return { key: window.id, label: parts.slice(1).join(" · ") || window.label };
+    return { key: window.id, label: window.label.replace(/^Weekly · /, "") };
   }
   if (window.kind === "other") return { key: window.id, label: window.label };
-  if (parts.length > 1) {
-    const scope = parts.slice(0, -1).join(" · ");
-    return { key: scope, label: scope === account.displayName ? null : scope };
+  // Codex's credit cap is an allowance of its own beside a plan window of the same period.
+  if (
+    account.driver === "codex" &&
+    window.id === "individual" &&
+    account.limits.windows.some((other) => other.id !== window.id && other.kind === window.kind)
+  ) {
+    return { key: window.id, label: window.label };
   }
-  return { key: "overall", label: null };
+  return name === null
+    ? { key: "overall", label: null }
+    : { key: name, label: name === account.displayName ? null : name };
 }
 
 function periodLabel(window: ServerProviderUsageWindow) {

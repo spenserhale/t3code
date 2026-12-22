@@ -103,10 +103,14 @@ describe("limitSamples", () => {
     ).toEqual([]);
   });
 
-  it("names Codex windows by kind, because its ids are positions", () => {
+  it("names Codex plan windows by kind, because their ids are positions", () => {
     const codex = account({ driver: ProviderDriverKind.make("codex") }, []);
     expect(limitSeriesKey(codex, { id: "primary", kind: "session" })).toBe(
       "codex:me@example.com|session",
+    );
+    // The credit cap can share a month with a plan window, and must not share its readings.
+    expect(limitSeriesKey(codex, { id: "individual", kind: "monthly" })).toBe(
+      "codex:me@example.com|monthly:individual",
     );
     expect(limitSeriesKey(account({}, []), { id: "five_hour", kind: "session" })).toBe(
       "claudeAgent:me@example.com|session:five_hour",
