@@ -1,11 +1,11 @@
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
+import type { EnvironmentUsageStatus } from "@t3tools/client-runtime/state/usage-selection";
 import type { UsageProviderKind } from "@t3tools/contracts";
 import type { EnvironmentUsage } from "@t3tools/shared/usageMerge";
 import type { SubscriptionTotals, UsageSubscription } from "@t3tools/shared/usageSubscriptions";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
-import { m, type MessageResolver } from "../../i18n/messages";
-import type { EnvironmentUsageStatus } from "../../state/usage";
+import type { MessageResolver } from "../../i18n/messages";
 import type { UsageChartSeries } from "./UsageProviderChart";
 import { PROVIDER_PRESENTATION } from "./usageProviders";
 
@@ -65,7 +65,7 @@ function subscriptionDetail(subscription: UsageSubscription, unknownDetail: stri
  */
 export function subscriptionRows(
   subscriptions: readonly SubscriptionTotals[],
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): readonly SubscriptionRow[] {
   const unknownDetail = resolve(msg("account unknown"));
   const taken = new Set<string>();
