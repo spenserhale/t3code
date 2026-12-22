@@ -7,8 +7,8 @@ import { type ComponentProps, useEffect, useEffectEvent, useRef, useState } from
 
 import { usePrimarySettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
-import { useProjects, useThreadShells } from "../../state/entities";
-import { useThreadUsageTotals } from "../../state/threadUsage";
+import { useProjects } from "../../state/entities";
+import { useThreadUsageTotals, useUsageThreadShells } from "../../state/threadUsage";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import {
   isThreadCostUnknown,
@@ -49,13 +49,14 @@ function UsageThreadTable({
   const refreshUsage = useEffectEvent(() => usage.refresh());
   // Mounting already reads the totals; only a later refresh needs to ask again.
   const seenRefreshCount = useRef(refreshCount);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Re-asks the servers after a page refresh, whose rates the totals are priced with; the queries are held here only while the table shows.
   useEffect(() => {
     if (seenRefreshCount.current === refreshCount) return;
     seenRefreshCount.current = refreshCount;
     refreshUsage();
   }, [refreshCount]);
   const navigate = useNavigate();
-  const shells = useThreadShells();
+  const shells = useUsageThreadShells();
   const projects = useProjects();
   const [sort, setSort] = useState<ThreadSort>({ key: metric, direction: "desc" });
 

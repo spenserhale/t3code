@@ -31,8 +31,8 @@ The asterisk marks an estimate at API prices. If you use a subscription, your bi
 
 Thread figures count the main agent's work in turns you ran through T3 Code. They are lower than
 the model breakdown, which also includes subagents and work done directly in the provider's own
-tools. Claude, Codex, and OpenCode threads report them; other providers' threads show none, and
-neither do turns from before T3 Code kept usage per turn.
+tools. Threads show them when the provider reports tokens for each turn, as Claude, Codex, OpenCode,
+and Pi do. Turns from before T3 Code kept usage per turn show none.
 
 Turns are priced with the same rates as the rest of Usage, including your custom model prices and
 model mappings. A price you add later applies to past turns too. A model with no known price shows

@@ -91,14 +91,17 @@ function EnabledTurnUsageSummary({ threadRef, runId }: TurnUsageSummaryProps) {
   const turn = useThreadUsage(threadRef)?.turns.get(runId);
   if (!turn) return null;
   return (
-    <Tooltip>
-      <TooltipTrigger render={<span className="cursor-help" />}>
-        using <Figures figures={turnUsageFigures(turn)} />
-      </TooltipTrigger>
-      <TooltipPopup side="top" align="start">
-        <TurnUsageBreakdown turn={turn} />
-      </TooltipPopup>
-    </Tooltip>
+    <>
+      {" "}
+      <Tooltip>
+        <TooltipTrigger render={<span className="cursor-help" />}>
+          using <Figures figures={turnUsageFigures(turn)} />
+        </TooltipTrigger>
+        <TooltipPopup side="top" align="start">
+          <TurnUsageBreakdown turn={turn} />
+        </TooltipPopup>
+      </Tooltip>
+    </>
   );
 }
 
