@@ -99,13 +99,15 @@ export function useNewThreadHandler() {
 
 export type NewThreadHandler = ReturnType<typeof createNewThreadHandler>;
 
+const pendingPools = new Set<string>();
+
 export function createNewThreadHandler(router: AnyRouter) {
   const getCurrentRouteTarget = () => {
     const currentRouteParams = router.state.matches[router.state.matches.length - 1]?.params ?? {};
     return resolveThreadRouteTarget(currentRouteParams);
   };
 
-  return (
+  return async (
     projectRef: ScopedProjectRef,
     options?: {
       branch?: string | null;
@@ -125,6 +127,56 @@ export function createNewThreadHandler(router: AnyRouter) {
     const projects = readProjects();
     const clientSettings = getClientSettings();
     const projectGroupingSettings = selectProjectGroupingSettings(clientSettings);
+    let reservation:
+      | { threadId: ThreadId; checkoutPoolRoot?: string; environmentSelection: "manual" }
+      | undefined;
+    if (
+      clientSettings.checkoutPools &&
+      options?.branch === undefined &&
+      options?.worktreePath === undefined &&
+      options?.envMode === undefined &&
+      options?.startFromOrigin === undefined
+    ) {
+      const source = projects.find(
+        (row) => row.environmentId === projectRef.environmentId && row.id === projectRef.projectId,
+      );
+      const key = source && deriveLogicalProjectKeyFromSettings(source, projectGroupingSettings);
+      if (key && clientSettings.checkoutPools[key]) {
+        if (pendingPools.has(key)) return null;
+        pendingPools.add(key);
+        try {
+          const store = useComposerDraftStore.getState();
+          const previous = store.getDraftSessionByLogicalProjectKey(key, options?.group?.id);
+          const threadId =
+            previous &&
+            !previous.promotedTo &&
+            !readThreadShell(scopeThreadRef(previous.environmentId, previous.threadId)) &&
+            !hasPendingKeys(previous.draftId) &&
+            !composerDraftHasUserContent(store.getComposerDraft(previous.draftId))
+              ? previous.threadId
+              : newThreadId();
+          const href = router.state.location.href;
+          const { reservePoolProject } = await import("../lib/checkoutPool");
+          const choice = await reservePoolProject(key, threadId);
+          if (!choice || router.state.location.href !== href) return null;
+          projectRef = scopeProjectRef(choice.project.environmentId, choice.project.id);
+          options = {
+            ...options,
+            envMode: "local",
+            branch: null,
+            worktreePath: null,
+            startFromOrigin: false,
+          };
+          reservation = {
+            threadId,
+            environmentSelection: "manual",
+            ...(choice.manual ? {} : { checkoutPoolRoot: choice.project.workspaceRoot }),
+          };
+        } finally {
+          pendingPools.delete(key);
+        }
+      }
+    }
     // Read at call time; status pushes replace the config map and would recreate every sidebar handler.
     const environmentServerConfigs = appAtomRegistry.get(environmentServerConfigsAtom);
     const targetServerSettings =
@@ -302,6 +354,13 @@ export function createNewThreadHandler(router: AnyRouter) {
         ? getDraftThread(currentRouteTarget.threadRef)
         : getDraftSession(currentRouteTarget.draftId)
       : null;
+    if (
+      reservation &&
+      (emptyStoredDraftThread
+        ? reservation.threadId !== emptyStoredDraftThread.threadId
+        : reservation.threadId === storedDraftThread?.threadId)
+    )
+      return null;
     if (emptyStoredDraftThread) {
       return (async () => {
         const isDraftAlreadyOpen =
@@ -352,6 +411,7 @@ export function createNewThreadHandler(router: AnyRouter) {
           emptyStoredDraftThread.draftId,
           {
             threadId: emptyStoredDraftThread.threadId,
+            ...reservation,
             ...workspaceContext,
             ...(!isDraftAlreadyOpen ? { runtimeMode: defaultRuntimeMode } : {}),
             ...(carryInteractionMode ? { interactionMode: carryInteractionMode } : {}),
@@ -382,6 +442,7 @@ export function createNewThreadHandler(router: AnyRouter) {
     }
 
     if (
+      !reservation &&
       latestActiveDraftThread &&
       currentRouteTarget?.kind === "draft" &&
       latestActiveDraftThread.logicalProjectKey === logicalProjectKey &&
@@ -413,13 +474,14 @@ export function createNewThreadHandler(router: AnyRouter) {
     }
 
     const draftId = newDraftId();
-    const threadId = newThreadId();
+    const threadId = reservation?.threadId ?? newThreadId();
     const createdAt = new Date().toISOString();
     return (async () => {
       const defaultEnvMode = options?.envMode === undefined ? resolveDefaultEnvMode() : null;
       const initialEnvMode = options?.envMode ?? defaultEnvMode?.envMode ?? "local";
       setLogicalProjectDraftThreadId(logicalProjectKey, projectRef, draftId, {
         threadId,
+        ...reservation,
         createdAt,
         branch: options?.branch ?? null,
         worktreePath: options?.worktreePath ?? null,

@@ -2470,6 +2470,7 @@ export const layerServerConfigWsRpc = (options: {
             onNone: () => ({}),
             onSome: (root) => ({ scratchWorkspaceRoot: root }),
           }),
+          checkoutPools: true,
           newProjectsRoot: (yield* newProjectsRootFor())(settings.newProjectsDirectory),
           ...(lastEventLoopStall === undefined ? {} : { lastEventLoopStall }),
           serverTime: DateTime.formatIso(yield* DateTime.now),
@@ -3829,6 +3830,9 @@ const layerWsRpc = (
                       });
                       return yield* ThreadMessageIntake.launchThread({
                         ...(projectCheckStartedAt && { projectCheckStartedAt }),
+                        ...(input.checkoutPoolRoot === undefined
+                          ? {}
+                          : { checkoutPoolRoot: input.checkoutPoolRoot }),
                         commandId: input.commandId,
                         ...(input.threadId === undefined ? {} : { threadId: input.threadId }),
                         ...(input.reuseExistingThread === undefined
@@ -3898,7 +3902,10 @@ const layerWsRpc = (
                         new OrchestrationV2ThreadLaunchError({
                           commandId: input.commandId,
                           projectId: input.projectId,
-                          message: "Failed to launch thread",
+                          message:
+                            cause.operation === "reserve-checkout"
+                              ? "Checkout no longer available. Your draft is preserved. Start a new thread to choose another checkout."
+                              : "Failed to launch thread",
                           cause,
                           ...(isOrchestratorThreadAlreadyExistsError(cause.cause)
                             ? { threadIdTaken: true as const }
@@ -4645,6 +4652,16 @@ const layerWsRpc = (
             managedFolders.ensureScratchProject.pipe(
               Effect.mapError(
                 (cause) => new OrchestrationDispatchCommandError({ message: cause.message, cause }),
+              ),
+            ),
+          [WS_METHODS.projectsCheckoutPool]: (input) =>
+            threadLaunch.reserveCheckout(input).pipe(
+              Effect.mapError(
+                (cause) =>
+                  new OrchestrationDispatchCommandError({
+                    message: "Could not check checkout availability.",
+                    cause,
+                  }),
               ),
             ),
           [WS_METHODS.projectsCreateNew]: (input) =>
