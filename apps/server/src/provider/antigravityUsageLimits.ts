@@ -29,6 +29,7 @@ import {
   resolveAntigravityCaBundle,
 } from "./antigravityAuthSupport.ts";
 import type { AntigravityInstallationError } from "./AntigravityInstallation.ts";
+import { resolveAntigravityUserHome } from "./Drivers/AntigravitySkills.ts";
 
 /** The first release with `agy usage`. */
 const ANTIGRAVITY_USAGE_MIN_VERSION = "1.5.22";
@@ -130,11 +131,20 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const caBundlePath = yield* resolveAntigravityCaBundle(
-    yield* HostProcess.Platform,
+  const platform = yield* HostProcess.Platform;
+  const caBundlePath = yield* resolveAntigravityCaBundle(platform, input.environment);
+  const userHome = resolveAntigravityUserHome(
+    platform,
     input.environment,
+    yield* HostProcess.HomeDirectory,
   );
   const tokenPath = path.join(input.profileDirectory, "antigravity-acp", "antigravity-oauth-token");
+  const userCliTokenPath = path.join(
+    userHome,
+    ".gemini",
+    "antigravity-cli",
+    "antigravity-oauth-token",
+  );
   const usageHome = path.join(input.profileDirectory, "usage-home");
   const usageTokenPath = path.join(
     usageHome,
@@ -142,6 +152,14 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     "antigravity-cli",
     "antigravity-oauth-token",
   );
+  const readTokenEmail = (filePath: string) =>
+    fs.readFileString(filePath).pipe(
+      Effect.map(
+        (text) =>
+          Option.getOrUndefined(decodeTokenEmail(text))?.id_token_email?.trim() || undefined,
+      ),
+      Effect.orElseSucceed(() => undefined),
+    );
 
   const read = Effect.gen(function* () {
     const checkedAt = DateTime.formatIso(yield* DateTime.now);
@@ -245,12 +263,16 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
       ),
     ),
     // Only the address is decoded, so the same account merges across machines and instances.
+    // Personal sign-ins without a profile token read the CLI's own store under the real home.
     accountEmail:
       input.authMethod === "oauth-personal" || input.authMethod === "oauth-business"
-        ? fs.readFileString(tokenPath).pipe(
-            Effect.map(
-              (text) =>
-                Option.getOrUndefined(decodeTokenEmail(text))?.id_token_email?.trim() || undefined,
+        ? fs.exists(tokenPath).pipe(
+            Effect.flatMap((hasToken) =>
+              hasToken
+                ? readTokenEmail(tokenPath)
+                : input.authMethod === "oauth-personal"
+                  ? readTokenEmail(userCliTokenPath)
+                  : Effect.undefined,
             ),
             Effect.orElseSucceed(() => undefined),
           )

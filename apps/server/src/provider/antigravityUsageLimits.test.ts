@@ -233,6 +233,31 @@ describe("Antigravity usage limits", () => {
         expected: "person@x.com",
       },
       {
+        name: "the CLI token's account under the user home without a profile token",
+        token: undefined,
+        cliToken: JSON.stringify({ id_token_email: " cli@x.com " }),
+        expected: "cli@x.com",
+      },
+      {
+        name: "the profile token over the user-home CLI token",
+        token: JSON.stringify({ id_token_email: "profile@x.com" }),
+        cliToken: JSON.stringify({ id_token_email: "cli@x.com" }),
+        expected: "profile@x.com",
+      },
+      {
+        name: "nothing when the profile token exists without an email even if a CLI token exists",
+        token: JSON.stringify({ token: { access_token: "a" } }),
+        cliToken: JSON.stringify({ id_token_email: "cli@x.com" }),
+        expected: undefined,
+      },
+      {
+        name: "nothing from the user-home CLI token for Gemini Enterprise",
+        authMethod: "oauth-business" as const,
+        token: undefined,
+        cliToken: JSON.stringify({ id_token_email: "cli@x.com" }),
+        expected: undefined,
+      },
+      {
         name: "nothing for an API key",
         authMethod: "gemini-api-key" as const,
         token: JSON.stringify({ id_token_email: "person@x.com" }),
@@ -245,22 +270,35 @@ describe("Antigravity usage limits", () => {
         token: JSON.stringify({ id_token_email: "" }),
         expected: undefined,
       },
-    ])("reports $name as the account email", ({ token, authMethod, expected }) =>
+    ])("reports $name as the account email", ({ token, cliToken, authMethod, expected }) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const profileDirectory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-email-" });
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-email-" });
+        const profileDirectory = path.join(root, "profile");
+        const userHome = path.join(root, "home");
         if (token !== undefined) {
-          yield* fs.makeDirectory(path.join(profileDirectory, "antigravity-acp"));
+          yield* fs.makeDirectory(path.join(profileDirectory, "antigravity-acp"), {
+            recursive: true,
+          });
           yield* fs.writeFileString(
             path.join(profileDirectory, "antigravity-acp", "antigravity-oauth-token"),
             token,
           );
         }
+        if (cliToken !== undefined) {
+          yield* fs.makeDirectory(path.join(userHome, ".gemini", "antigravity-cli"), {
+            recursive: true,
+          });
+          yield* fs.writeFileString(
+            path.join(userHome, ".gemini", "antigravity-cli", "antigravity-oauth-token"),
+            cliToken,
+          );
+        }
         const usage = yield* makeAntigravityUsageProbe({
           profileDirectory,
           authMethod: authMethod ?? "oauth-personal",
-          environment: { PATH: "/usr/bin:/bin", HOME: USER_HOME },
+          environment: { PATH: "/usr/bin:/bin", HOME: userHome, USERPROFILE: userHome },
           executable: Effect.die("not spawned"),
         });
         expect(yield* usage.accountEmail).toBe(expected);
