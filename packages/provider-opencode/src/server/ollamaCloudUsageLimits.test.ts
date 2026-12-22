@@ -69,6 +69,7 @@ describe("readOllamaCloudUsageLimits", () => {
       const limits = yield* readOllamaCloudUsageLimits(account());
       assert.deepStrictEqual(summary(limits), [["ollama_monthly", "monthly", 0.1]]);
       assert.strictEqual(limits.windows[0]?.label, "Ollama · Monthly");
+      assert.deepStrictEqual(limits.windows[0]?.providerIds, ["ollama-cloud"]);
       assert.isUndefined(limits.windows[0]?.resetsAt);
       assert.isUndefined(limits.unavailable);
       assert.strictEqual(api.requests.length, 1);

@@ -126,7 +126,16 @@ export const readOllamaCloudUsageLimits = Effect.fn("readOllamaCloudUsageLimits"
         // Ollama reports no reset time, so the windows carry none.
         const windows = WINDOWS.flatMap(({ key, ...window }): ServerProviderUsageWindow[] => {
           const reported = limits?.[key];
-          return reported ? [{ ...window, usedPercent: clampPercent(reported.usage * 100) }] : [];
+          return reported
+            ? [
+                {
+                  ...window,
+                  // A used-up plan holds back Ollama's own models, no other OpenCode provider's.
+                  providerIds: ["ollama-cloud"],
+                  usedPercent: clampPercent(reported.usage * 100),
+                },
+              ]
+            : [];
         });
         if (windows.length === 0) return unsupported;
         return { ...makeUsageLimits({ checkedAt, windows }), credentialFingerprint };
