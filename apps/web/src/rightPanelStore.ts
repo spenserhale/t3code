@@ -33,6 +33,7 @@ const RIGHT_PANEL_KINDS = [
   "thread",
   "linked-thread",
   "workflow-run",
+  "duet",
 ] as const;
 export type RightPanelKind = (typeof RIGHT_PANEL_KINDS)[number];
 
@@ -60,6 +61,8 @@ export type RightPanelSurface =
       splitDirection?: "horizontal" | "vertical";
     }
   | { id: "diff"; kind: "diff" }
+  /** Claude Duet; its webviews live outside the panel, so every thread shows the same ones. */
+  | { id: "duet"; kind: "duet" }
   | {
       id: "files";
       kind: "files";
@@ -363,6 +366,8 @@ const singletonSurface = (
       return { id: "subagents", kind };
     case "device":
       return { id: "device", kind };
+    case "duet":
+      return { id: "duet", kind };
   }
 };
 
