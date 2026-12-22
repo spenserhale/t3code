@@ -4,7 +4,7 @@ import { MessageSquareIcon } from "lucide-react";
 import { useState } from "react";
 
 import { primaryServerKeybindingsAtom } from "../state/server";
-import { useProjects, useThreadShells } from "../state/entities";
+import { useProjects, useVisibleThreadShells } from "../state/entities";
 import { threadWaitEnvironment } from "../state/threadWaits";
 import { CommandPaletteContent } from "./CommandPaletteContent";
 import type { CommandPaletteActionItem } from "./CommandPalette.logic";
@@ -20,7 +20,7 @@ export function ThreadWaitPickerDialog(props: { threadRef: ScopedThreadRef }) {
   const { threadRef } = props;
   const [query, setQuery] = useState("");
   const [highlightedItemValue, setHighlightedItemValue] = useState<string | null>(null);
-  const threads = useThreadShells();
+  const threads = useVisibleThreadShells();
   const projects = useProjects();
   const index = useAtomValue(threadWaitEnvironment.index(threadRef.environmentId));
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
