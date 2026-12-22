@@ -691,6 +691,7 @@ export function applyServerSettingsPatch(
     ...(patch.defaultSidebarRowLayout !== undefined
       ? { defaultSidebarRowLayout: patch.defaultSidebarRowLayout }
       : {}),
+    ...(patch.browserLogins !== undefined ? { browserLogins: patch.browserLogins } : {}),
     ...(patch.worktreesDirectory !== undefined &&
     patch.worktreesDirectory !== current.worktreesDirectory
       ? {
