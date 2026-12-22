@@ -24,6 +24,7 @@ import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
+import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
@@ -62,6 +63,8 @@ import { makeAcpRegistrySessionPages } from "./sessionPages.ts";
 import * as AcpRegistrySupport from "./AcpRegistrySupport.ts";
 import * as AcpRegistryRuntimeCoordinator from "./AcpRegistryRuntimeCoordinator.ts";
 import * as AcpRegistryAuthenticationState from "./authenticationState.ts";
+import { isCopilotAcpSettings } from "./copilotAcp.ts";
+import { makeAcpCopilotUsageLimits } from "./copilotUsageLimits.ts";
 import {
   acpRegistryCurrentModelOptions,
   acpRegistryModelsToDiscover,
@@ -692,6 +695,8 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const digest = yield* Digest.Digest;
+    const httpClient = yield* Effect.serviceOption(HttpClient.HttpClient);
     const hostEnvironment = yield* HostProcess.Environment;
     const host = yield* ProviderHost.ProviderHost;
     const continuationIdentity = defaultProviderContinuationIdentity({
@@ -839,6 +844,39 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
     });
     // A local executable's version comes only from probing it, so readiness checks reuse the last report.
     const reportedLocalVersion = yield* Ref.make<string | null>(null);
+    const checkCopilotUsageLimits =
+      isCopilotAcpSettings(effectiveConfig) && Option.isSome(httpClient)
+        ? (yield* makeAcpCopilotUsageLimits({
+            enabled: effectiveConfig.enabled,
+            environment: processEnvironment,
+          })).pipe(
+            Effect.provideService(HttpClient.HttpClient, httpClient.value),
+            Effect.provideService(FileSystem.FileSystem, fileSystem),
+            Effect.provideService(Path.Path, path),
+            Effect.provideService(Digest.Digest, digest),
+            Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+          )
+        : undefined;
+    const withCopilotUsageLimits = Effect.fn("AcpRegistryDriver.withCopilotUsageLimits")(function* (
+      provider: ServerProvider,
+    ) {
+      if (
+        !checkCopilotUsageLimits ||
+        !provider.enabled ||
+        !provider.installed ||
+        provider.auth.status === "unauthenticated"
+      ) {
+        return provider;
+      }
+      const { usageLimits, auth } = yield* checkCopilotUsageLimits;
+      return {
+        ...provider,
+        usageLimits,
+        ...(auth?.label && !provider.auth.label
+          ? { auth: { ...provider.auth, label: auth.label } }
+          : {}),
+      };
+    });
     const checkProvider = checkAcpRegistryProviderReadiness(readinessInput).pipe(
       Effect.provideService(AcpRegistrySupport.AcpRegistryCatalog, catalog),
       Effect.zipWith(Ref.get(reportedLocalVersion), (provider, version) =>
@@ -847,6 +885,7 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
           : provider,
       ),
       Effect.flatMap(withLiveRuntimeState),
+      Effect.flatMap(withCopilotUsageLimits),
     );
     const modelsToDiscover = Effect.fn("AcpRegistryDriver.modelsToDiscover")(function* (
       provider: ServerProvider,
@@ -1057,6 +1096,9 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
       // Inspection may fetch the registry when its disk cache is missing; creation must not wait on that.
       initialSnapshot: () => buildInitialAcpRegistrySnapshot(readinessInput),
       checkProvider,
+      ...(checkCopilotUsageLimits
+        ? { checkUsageLimits: checkCopilotUsageLimits, recoverUsageOnInterval: true }
+        : {}),
       enrichSnapshot: Effect.fn("enrichSnapshot")(function* ({
         snapshot,
         getSnapshot,

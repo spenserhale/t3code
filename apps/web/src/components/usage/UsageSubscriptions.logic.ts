@@ -15,6 +15,7 @@ const ROUTE_NAMES: Readonly<Record<string, string>> = {
   "ollama-cloud": "Ollama Cloud",
   unlid: "Unlid",
   "github-copilot": "GitHub Copilot",
+  "github-copilot-enterprise": "GitHub Copilot Enterprise",
   ollama: "Ollama",
   openrouter: "OpenRouter",
   opencode: "OpenCode Zen",
