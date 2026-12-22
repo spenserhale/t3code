@@ -459,7 +459,10 @@ describe("combineUsageLimits", () => {
     it.effect("does not count a Console workspace that reports no limits as a subscription", () =>
       Effect.gen(function* () {
         const workspace = { ...unsupported, credentialFingerprint: "workspace:wrk" };
-        assert.strictEqual(yield* fingerprintOf([workspace, zaiIdentified]), "zai-fingerprint");
+        assert.strictEqual(
+          yield* fingerprintOf([asGo(workspace), asZai(zaiIdentified)]),
+          "zai-fingerprint",
+        );
       }),
     );
 
