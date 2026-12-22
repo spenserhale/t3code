@@ -4,6 +4,7 @@
  */
 import { useAtomValue } from "@effect/atom-react";
 import { createEnvironmentRpcQueryAtomFamily } from "@t3tools/client-runtime/state/runtime";
+import { quietThreadShellList } from "@t3tools/client-runtime/state/threads";
 import {
   WS_METHODS,
   type ClientSettings,
@@ -176,6 +177,16 @@ const threadUsageByWindowAtom = Atom.family((windowKey: string) =>
     return environments;
   }).pipe(Atom.withLabel(`web:thread-usage-window:${windowKey}`)),
 );
+
+// From the complete list, not the visible one: a thread the tag filter hides is not a deleted one.
+const usageThreadShellsAtom = quietThreadShellList(environmentThreadShells.threadShellsAtom).pipe(
+  Atom.withLabel("web:thread-usage-shells"),
+);
+
+/** Every thread shell for naming the totals' rows, held through streaming ticks. */
+export function useUsageThreadShells() {
+  return useAtomValue(usageThreadShellsAtom);
+}
 
 const windowKeyOf = (input: UsageSummaryInput) =>
   JSON.stringify({
