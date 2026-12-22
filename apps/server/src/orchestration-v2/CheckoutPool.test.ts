@@ -53,7 +53,9 @@ it.effect("reserves distinct checkouts, rechecks at launch and rotates after set
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "checkout-pool-" }));
+    const root = yield* fs.realPath(
+      yield* fs.makeTempDirectoryScoped({ prefix: "checkout-pool-" }),
+    );
     const alphaRoot = path.join(root, "alpha");
     const bravoRoot = path.join(root, "bravo");
     yield* fs.makeDirectory(alphaRoot);

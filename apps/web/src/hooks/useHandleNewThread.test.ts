@@ -277,6 +277,11 @@ vi.mock("../uiStateStore", () => ({
   useUiStateStore: () => [],
 }));
 const pool = vi.hoisted(() => ({ enabled: false, reserve: vi.fn() }));
+const pendingKeys = vi.hoisted(() => ({ ownerKey: null as string | null }));
+vi.mock("../components/chat/pendingKeys", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../components/chat/pendingKeys")>()),
+  hasPendingKeys: (ownerKey: string) => pendingKeys.ownerKey === ownerKey,
+}));
 vi.mock("../lib/checkoutPool", () => ({ reservePoolProject: pool.reserve }));
 vi.mock("./useSettings", () => ({
   getClientSettings: () => (pool.enabled ? { checkoutPools: { "remote-project": {} } } : {}),
@@ -481,5 +486,32 @@ it("reserves a pooled checkout for the group's draft, never the project's ordina
   } finally {
     lookup.mockReset();
     pool.enabled = false;
+  }
+});
+
+it("opens a second pool draft when the stored one holds only pasted keys that are not saved yet", async () => {
+  testState.reset({
+    draftId: "draft-keys",
+    environmentId: "environment-ssh",
+    promotedTo: null,
+    threadId: "thread-keys",
+  });
+  pool.enabled = true;
+  pendingKeys.ownerKey = "draft-keys";
+  try {
+    pool.reserve.mockResolvedValueOnce({
+      project: { environmentId: "environment-ssh", id: "other", workspaceRoot: "/other" },
+      manual: false,
+    });
+    const opened = await useNewThreadHandler()({
+      environmentId: "environment-ssh" as EnvironmentId,
+      projectId: "project-remote" as ProjectId,
+    });
+    expect(opened).not.toBeNull();
+    expect(opened?.threadId).not.toBe("thread-keys");
+    expect(pool.reserve).toHaveBeenLastCalledWith("remote-project", opened?.threadId);
+  } finally {
+    pool.enabled = false;
+    pendingKeys.ownerKey = null;
   }
 });

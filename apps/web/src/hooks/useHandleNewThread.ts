@@ -151,6 +151,7 @@ export function createNewThreadHandler(router: AnyRouter) {
             previous &&
             !previous.promotedTo &&
             !readThreadShell(scopeThreadRef(previous.environmentId, previous.threadId)) &&
+            !hasPendingKeys(previous.draftId) &&
             !composerDraftHasUserContent(store.getComposerDraft(previous.draftId))
               ? previous.threadId
               : newThreadId();
