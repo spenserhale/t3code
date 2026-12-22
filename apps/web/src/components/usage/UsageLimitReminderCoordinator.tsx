@@ -19,12 +19,12 @@ import {
   windowsToUseToday,
 } from "@t3tools/shared/usageLimitReminders";
 import type { AtomRegistry } from "effect/reactivity";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 import { TimerResetIcon } from "lucide-react";
 
 import { getClientSettings } from "../../hooks/useSettings";
 import { subscribeLocalStorageKey } from "../../hooks/useLocalStorage";
-import { m } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import { environmentPresentations } from "../../state/presentation";
 import { hasDesktopNotifications } from "../../threadNotifications";
 import { providerClients } from "../settings/providerDriverMeta";
@@ -74,6 +74,7 @@ function openLimits(router: AnyRouter) {
 export function startUsageLimitReminders(
   registry: AtomRegistry.AtomRegistry,
   router: AnyRouter,
+  m: MessageResolver = mSource,
 ): () => void {
   let accounts: readonly LimitAccount[] = [];
   let hubKeys = formerHubAccountKeys(new Map());
