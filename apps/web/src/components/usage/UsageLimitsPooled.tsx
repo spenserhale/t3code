@@ -71,6 +71,7 @@ import {
 } from "./UsageLimitPace";
 import { useDailyTokens } from "./usageLimitDailyTokens";
 import { useUsageLimitHistory } from "./usageLimitHistoryStore";
+import { formatRunOut } from "./usageLimitRunOut";
 import { UseTodayCard } from "./UseTodayList";
 
 export function accountInitials(email: string): string {
@@ -182,7 +183,7 @@ function SegmentPopover({
   const displayed = usageLimitDisplayPercent(remaining, showUsed);
   const { schedule, detail } = useWindowPaceInputs(account, window, now);
   const pace = windowPace(window, now, schedule, detail);
-  const outlook = pace ? paceOutlook(pace) : null;
+  const outlook = pace ? paceOutlook(pace, (inMs) => formatRunOut(inMs, now, m)) : null;
   const resetsIn = formatResetsIn(window, now, m, "in");
   const where =
     account.environments.length > 0
@@ -243,14 +244,34 @@ function SegmentPopover({
             {resetsIn ? ` · ${resetsIn}` : ""}
           </Row>
         ) : null}
-        {pace ? <Row label="Pace">{paceLabel(pace)}</Row> : null}
         {pace ? (
-          <Row label="Expected">{Math.round(pace.expectedUsedPercent)}% used by now</Row>
+          <Row label={gt({ context: "row label: how a usage window is pacing" })`Pace`}>
+            {paceLabel(pace)}
+          </Row>
         ) : null}
-        {outlook ? <Row label="Outlook">{outlook}</Row> : null}
-        {pace ? <Row label="Against">{PACE_REFERENCE_NAME[pace.reference]}</Row> : null}
+        {pace ? (
+          <Row label={gt({ context: "row label: share expected to be used by now" })`Expected`}>
+            <T context="share of the allowance that even spending would have used by now">
+              <Var>{Math.round(pace.expectedUsedPercent)}</Var>% used by now
+            </T>
+          </Row>
+        ) : null}
+        {outlook ? (
+          <Row
+            label={gt({ context: "row label: whether the window lasts until it resets" })`Outlook`}
+          >
+            {outlook}
+          </Row>
+        ) : null}
+        {pace ? (
+          <Row label={gt({ context: "row label: the line pace is judged against" })`Against`}>
+            {PACE_REFERENCE_NAME[pace.reference]}
+          </Row>
+        ) : null}
         {schedule && limitSchedulePreset(schedule) !== "everyDay" ? (
-          <Row label="Schedule">{describeLimitSchedule(schedule)}</Row>
+          <Row label={gt({ context: "row label: when the account is meant to be used" })`Schedule`}>
+            {describeLimitSchedule(schedule)}
+          </Row>
         ) : null}
         {reset && reset.restoresPercent > 0 ? (
           <Row label={gt({ context: "a reset credit restores part of the pool" })`Restores`}>
@@ -702,7 +723,7 @@ function PoolWindowCard({
                 <T context="remaining usage percentage">left</T>
               )}
             </span>
-            {pace ? <PaceBadge pace={pace} /> : null}
+            {pace ? <PaceBadge now={now} pace={pace} /> : null}
           </span>
         </span>
         {nextRefill && pool.columns.length > 1 ? (
@@ -715,7 +736,7 @@ function PoolWindowCard({
             </T>
           </span>
         ) : null}
-        {pace ? <PaceText pace={pace} /> : null}
+        {pace ? <PaceText now={now} pace={pace} /> : null}
       </div>
       <PoolBar pool={pool} color={color} now={now} />
       {description ? (
