@@ -1,6 +1,6 @@
-import { msg, part, plural } from "gt-react";
+import { mSource, msg, part, plural } from "gt-react";
 
-import { type MessageResolver, m } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -22,7 +22,11 @@ function calendarDays(from: number, to: number): number {
  * `Runs out in ~3h`, `Runs out tomorrow` or `Runs out in ~2 days`: when a window due to run out
  * `inMs` from `now` is expected to.
  */
-export function formatRunOut(inMs: number, now: number, resolve: MessageResolver = m): string {
+export function formatRunOut(
+  inMs: number,
+  now: number,
+  resolve: MessageResolver = mSource,
+): string {
   const days = calendarDays(now, now + inMs);
   if (days > 0 && inMs >= SHORT_WAIT) {
     return resolve(
