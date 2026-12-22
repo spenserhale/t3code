@@ -830,7 +830,7 @@ export const OpenCodeDriver: ProviderDriver<
           runtime.value.generation === "v2" &&
           runtime.value.version !== unsupportedUsageVersion;
         if (server && !(yield* openCode2Server.isRunning)) return undefined;
-        return yield* checkUsageLimits;
+        return yield* permittedUsageLimits;
       }),
       awaitEnrichmentOnRefresh: true,
       enrichSnapshot: Effect.fn("enrichSnapshot")(function ({

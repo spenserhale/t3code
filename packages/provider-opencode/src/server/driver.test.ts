@@ -578,6 +578,101 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
       }).pipe(Effect.scoped, Effect.provide(TestClock.layer())),
   );
 
+  it.effect("keeps every subscription's limits when the interval rereads them", () =>
+    Effect.gen(function* () {
+      let quotaReads = 0;
+      const server = HttpClient.make((request) => {
+        const url = new URL(request.url);
+        if (url.hostname === "api.z.ai") {
+          const quota = url.pathname.endsWith("/quota/limit");
+          if (quota) quotaReads += 1;
+          const data = quota
+            ? { limits: [{ type: "TOKENS_LIMIT", unit: 6, percentage: quotaReads }] }
+            : { fiveHourResets: [], weekResets: [] };
+          return Effect.succeed(
+            HttpClientResponse.fromWeb(request, Response.json({ success: true, data })),
+          );
+        }
+        // An OpenCode 2 without workspace usage needs no running server for a reread.
+        if (url.pathname === "/api/experimental/usage/limits") {
+          return Effect.succeed(
+            HttpClientResponse.fromWeb(request, new Response(null, { status: 404 })),
+          );
+        }
+        const window = { percent: 10, resetsAt: "2026-11-01T00:00:00.000Z" };
+        const body =
+          url.hostname === "opencode.ai"
+            ? { usage: { rolling: window, weekly: window, monthly: window } }
+            : url.pathname === "/api/info"
+              ? JSON.parse(OPENCODE_2_RESPONSES["/api/info"].body)
+              : {
+                  location: { directory: "/work" },
+                  data:
+                    url.pathname === "/api/model"
+                      ? [openCode2Model("opencode", "big-pickle", "Big Pickle")]
+                      : [],
+                };
+        return Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(body)));
+      });
+      const runtime = {
+        ...openCode2Runtime,
+        startOpenCodeServerProcess: ({
+          verify,
+        }: Parameters<
+          OpenCodeRuntime.OpenCodeRuntime["Service"]["startOpenCodeServerProcess"]
+        >[0]) =>
+          Effect.gen(function* () {
+            const url = "http://127.0.0.1:4096";
+            const version = verify ? yield* verify(url) : "2.0.18";
+            return { url, version, isRunning: Effect.succeed(true), exitCode: Effect.never };
+          }),
+      };
+      const instance = yield* OpenCodeDriver.create({
+        instanceId: ProviderInstanceId.make("opencode-two-subscriptions"),
+        usageAccess: Effect.succeed(true),
+        displayName: undefined,
+        environment: [
+          {
+            name: "OPENCODE_AUTH_CONTENT",
+            sensitive: true,
+            value: JSON.stringify({
+              "opencode-go": { type: "api", key: "test-go-key" },
+              "zai-coding-plan": { type: "api", key: "test-zai-key" },
+            }),
+          },
+          { name: "OPENCODE_API_KEY", sensitive: true, value: "" },
+        ],
+        enabled: true,
+        config: OpenCodeDriver.defaultConfig(),
+      }).pipe(
+        Effect.provide(TestProviderHost.layer()),
+        Effect.provideService(HttpClient.HttpClient, server),
+        Effect.provideService(OpenCodeRuntime.OpenCodeRuntime, runtime),
+      );
+      const reads = yield* instance.snapshot.streamChanges.pipe(
+        Stream.map((entry) => entry.usageLimits),
+        Stream.filter((limits) => (limits?.windows.length ?? 0) > 0),
+        Stream.changesWith((a, b) => a?.checkedAt === b?.checkedAt),
+        Stream.take(2),
+        Stream.runCollect,
+        Effect.forkChild,
+      );
+      yield* TestClock.adjust("5 seconds");
+      yield* TestClock.adjust("1 hour");
+      const [first, reread] = Array.from(yield* Fiber.join(reads));
+      const windowIds = ["go_rolling", "go_weekly", "zai_weekly", "go_monthly"];
+      assert.deepStrictEqual(
+        first?.windows.map((window) => window.id),
+        windowIds,
+      );
+      assert.deepStrictEqual(
+        reread?.windows.map((window) => window.id),
+        windowIds,
+      );
+      assert.isAbove(quotaReads, 1);
+    }).pipe(Effect.scoped, Effect.provide(TestClock.layer())),
+  );
+
   it.effect(
     "reads OpenCode 2 workspace usage limits when cold version probe plus server startup exceed 10 seconds",
     () =>
