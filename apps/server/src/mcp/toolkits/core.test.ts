@@ -49,6 +49,7 @@ import * as ThreadManagement from "../../orchestration-v2/ThreadManagementServic
 import * as ThreadViewers from "../../orchestration-v2/ThreadViewers.ts";
 import * as PreviewBrowser from "../../preview/PreviewBrowser.ts";
 import * as DocumentText from "../../provider/DocumentText.ts";
+import * as SecretCommands from "../../secrets/SecretCommands.ts";
 import * as ScheduledTaskService from "../../scheduledTasks/ScheduledTaskService.ts";
 import * as McpHttpServer from "../McpHttpServer.ts";
 import * as McpInvocationContext from "../McpInvocationContext.ts";
@@ -752,6 +753,56 @@ it.effect("only a full-access client may change a thread's own agent mode", () =
               : real.dispatch(command),
         }),
       }),
+    ),
+  );
+});
+
+it.effect("runs a command with secrets only for a thread in full access outside Plan", () => {
+  const callers: Array<SecretCommands.SecretCommandCaller> = [];
+  let shell = McpToolAccessTestkit.liveThreadShell(threadId);
+  return Effect.gen(function* () {
+    const server = yield* McpServer.McpServer;
+    const call = server
+      .callTool({
+        name: "run_with_secrets",
+        arguments: { command: ["wide-search", "auth"], stdin: "op://Agents/Firecrawl/key" },
+      })
+      .pipe(
+        Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+        Effect.provideService(McpSchema.McpServerClient, client),
+      );
+    // Claude runs T3 tools unasked outside read-only sandboxes, so the tool asks for full access.
+    for (const modes of [
+      { runtimeMode: "approval-required" },
+      { runtimeMode: "auto-accept-edits" },
+      { runtimeMode: "auto" },
+      { runtimeMode: "full-access", interactionMode: "plan" },
+    ] as const) {
+      shell = McpToolAccessTestkit.liveThreadShell(threadId, modes);
+      expect(declaredFailure(yield* call), JSON.stringify(modes)).toMatchObject({
+        code: "capability_denied",
+      });
+    }
+    expect(callers).toEqual([]);
+    shell = McpToolAccessTestkit.liveThreadShell(threadId);
+    const result = yield* call;
+    expect(result.isError).toBe(false);
+    expect(callers).toEqual([{ threadId, threadTitle: threadId, agent: "codex" }]);
+  }).pipe(
+    Effect.provide(
+      layerOrchestratorServer({
+        wrapThreads: () => ({ getThreadShell: () => Effect.sync(() => shell) }),
+      }).pipe(
+        Layer.provide(
+          Layer.succeed(SecretCommands.SecretCommands, {
+            run: (caller) =>
+              Effect.sync(() => {
+                callers.push(caller);
+                return { exitCode: 0, stdout: "", stderr: "", truncated: false, sources: {} };
+              }),
+          }),
+        ),
+      ),
     ),
   );
 });
