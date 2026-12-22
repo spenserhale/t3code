@@ -69,6 +69,7 @@ import {
 } from "./UsageLimitPace";
 import { useDailyTokens } from "./usageLimitDailyTokens";
 import { useUsageLimitHistory } from "./usageLimitHistoryStore";
+import { formatRunOut } from "./usageLimitRunOut";
 import { UseTodayCard } from "./UseTodayList";
 
 export function accountInitials(email: string): string {
@@ -180,7 +181,7 @@ function SegmentPopover({
   const displayed = usageLimitDisplayPercent(remaining, showUsed);
   const { schedule, detail } = useWindowPaceInputs(account, window, now);
   const pace = windowPace(window, now, schedule, detail);
-  const outlook = pace ? paceOutlook(pace) : null;
+  const outlook = pace ? paceOutlook(pace, (inMs) => formatRunOut(inMs, now, m)) : null;
   const resetsIn = formatResetsIn(window, now, m, "in");
   const where =
     account.environments.length > 0
@@ -720,7 +721,7 @@ function PoolWindowCard({
                 <T context="remaining usage percentage">left</T>
               )}
             </span>
-            {pace ? <PaceBadge pace={pace} /> : null}
+            {pace ? <PaceBadge now={now} pace={pace} /> : null}
           </span>
         </span>
         {nextRefill && pool.columns.length > 1 ? (
@@ -733,7 +734,7 @@ function PoolWindowCard({
             </T>
           </span>
         ) : null}
-        {pace ? <PaceText pace={pace} /> : null}
+        {pace ? <PaceText now={now} pace={pace} /> : null}
       </div>
       <PoolBar pool={pool} color={color} now={now} />
       {description ? (
