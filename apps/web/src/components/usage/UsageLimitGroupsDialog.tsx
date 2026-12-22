@@ -3,16 +3,27 @@ import { useId, useState } from "react";
 import type { EnvironmentId, UsageProviderKind } from "@t3tools/contracts";
 import {
   assignLimitGroup,
+  canMergeLimitAccounts,
+  collectMergedLimitAccountGroups,
   groupLimitAccounts,
   labelLimitAccounts,
   limitAccountScheduleKey,
   limitGroupNames,
   limitSubscriptionId,
   MAX_LIMIT_GROUP_NAME_LENGTH,
+  mergeLimitAccountIds,
+  mergedClusterIds,
   setLimitGroupsEnabled,
   setLimitSchedule,
+  unmergeLimitAccountId,
 } from "@t3tools/shared/usageLimitGroups";
-import { collectLimitAccounts, collectLimitPools } from "@t3tools/shared/usageLimits";
+import {
+  collectLimitAccounts,
+  collectLimitPools,
+  type LimitAccount,
+} from "@t3tools/shared/usageLimits";
+import { part, plural, T, useGT } from "gt-react";
+import { MergeIcon } from "lucide-react";
 
 import { environmentPresentations } from "../../state/presentation";
 import { providerClients } from "../settings/providerDriverMeta";
@@ -27,6 +38,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { DraftInput } from "../ui/draft-input";
+import { Menu, MenuItem, MenuItemDetail, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Switch } from "../ui/switch";
 import { LimitGroupName, useCarriedLimitGroups } from "./UsageLimitGroupSections";
 import { LimitScheduleField } from "./UsageLimitScheduleField";
@@ -35,9 +47,54 @@ import { PROVIDER_PRESENTATION } from "./usageProviders";
 
 const GROUP_NAMES_ID = "usage-limit-group-names";
 
+function accountDisplayName(account: LimitAccount): string {
+  return (
+    account.displayName ?? providerClients.get(account.driver)?.label ?? String(account.driver)
+  );
+}
+
+function accountWhereLabel(account: LimitAccount): string | null {
+  if (account.environments.length > 0) {
+    return account.environments.map((environment) => environment.label).join(", ");
+  }
+  return account.sourceLabel;
+}
+
+function accountWindowCadence(account: LimitAccount, gt: ReturnType<typeof useGT>): string | null {
+  const kinds = new Set<string>();
+  for (const window of account.limits.windows) {
+    if (window.kind === "session") kinds.add(gt`Session`);
+    else if (window.kind === "weekly") kinds.add(gt`Weekly`);
+    else if (window.kind === "monthly") kinds.add(gt`Monthly`);
+  }
+  return kinds.size > 0 ? [...kinds].join(" · ") : null;
+}
+
+function accountSourceHint(account: LimitAccount, gt: ReturnType<typeof useGT>): string | null {
+  const parts = [accountWhereLabel(account), accountWindowCadence(account, gt)].filter(
+    (entry): entry is string => entry !== null,
+  );
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+function mergedMemberSummary(
+  member: LimitAccount,
+  groupDisplayName: string,
+  gt: ReturnType<typeof useGT>,
+): string {
+  const name = accountDisplayName(member);
+  const parts = [
+    name !== groupDisplayName ? name : null,
+    accountWhereLabel(member),
+    accountWindowCadence(member, gt),
+  ].filter((entry): entry is string => entry !== null);
+  return parts.length > 0 ? parts.join(" · ") : name;
+}
+
 /**
- * Sets up the groups Limits is split into: the switch for the grouped view and
- * a group per account on show. Each change applies as it is made; a name is
+ * Sets up the groups Limits is split into: the switch for the grouped view,
+ * a group per account on show, schedules, and manual merges for accounts that
+ * represent the same subscription. Each change applies as it is made; a name is
  * taken when its field is left, so a half-typed one never becomes a group.
  */
 function UsageLimitGroupsDialog({
@@ -51,6 +108,7 @@ function UsageLimitGroupsDialog({
   readonly now: number;
   readonly onOpenChange: (open: boolean) => void;
 }) {
+  const gt = useGT();
   const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
   const selected =
     selectedEnvironmentIds === null
@@ -64,14 +122,18 @@ function UsageLimitGroupsDialog({
   const hiddenDrivers = new Set(
     [...hiddenProviders].map((provider) => PROVIDER_PRESENTATION[provider].driverKind),
   );
-  const shown = collectLimitAccounts(selected).filter(
+  const rawShown = collectLimitAccounts(selected).filter(
     (account) => !hiddenDrivers.has(account.driver),
   );
-  const [groups, onChange] = useCarriedLimitGroups(shown, selected);
+  const [groups, onChange] = useCarriedLimitGroups(rawShown, selected);
+  const mergedGroups = collectMergedLimitAccountGroups(rawShown, groups.merges);
+  const membersById = new Map(
+    mergedGroups.map((entry) => [limitSubscriptionId(entry.account), entry.members]),
+  );
+  const shown = mergedGroups.map((entry) => entry.account);
   const accounts = labelLimitAccounts(
     collectLimitPools(shown, now).map((pool) => pool.accounts),
-    (account) =>
-      account.displayName ?? providerClients.get(account.driver)?.label ?? String(account.driver),
+    accountDisplayName,
   );
   // Schedules belong to these groups whether or not Limits is shown grouped.
   const groupList = groupLimitAccounts(shown, groups.assignments);
@@ -80,11 +142,15 @@ function UsageLimitGroupsDialog({
     <Dialog open onOpenChange={onOpenChange}>
       <DialogPopup>
         <DialogHeader>
-          <DialogTitle>Account groups</DialogTitle>
+          <DialogTitle>
+            <T>Account groups</T>
+          </DialogTitle>
           <DialogDescription>
-            Each group gets its own section on Limits and pools only its own accounts. Accounts
-            without a group are grouped by email. A schedule says when a group is used, so pace and
-            reminders skip the days and hours it is not.
+            <T>
+              Each group gets its own section on Limits and pools only its own accounts. Accounts
+              without a group are grouped by email. Merge accounts that share a subscription so they
+              count once, and set schedules so pace and reminders skip idle hours.
+            </T>
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -94,7 +160,9 @@ function UsageLimitGroupsDialog({
             ))}
           </datalist>
           <label className="flex items-center justify-between gap-3 text-sm">
-            <span>Group accounts on Limits</span>
+            <span>
+              <T>Group accounts on Limits</T>
+            </span>
             <Switch
               checked={groups.enabled}
               onCheckedChange={(enabled) =>
@@ -104,12 +172,14 @@ function UsageLimitGroupsDialog({
           </label>
           {groupList.length > 0 ? (
             <section className="flex flex-col gap-2 border-t border-border/60 pt-4">
-              <h3 className="text-sm font-medium text-foreground">When each group is used</h3>
+              <h3 className="text-sm font-medium text-foreground">
+                <T>When each group is used</T>
+              </h3>
               <ul className="flex flex-col gap-2">
                 {groupList.map((group) => {
                   const label =
                     group.kind === "email"
-                      ? `email group ${emailGroups.indexOf(group) + 1}`
+                      ? gt`email group ${{ number: emailGroups.indexOf(group) + 1 }}`
                       : group.name;
                   return (
                     <li key={group.key} className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -131,7 +201,7 @@ function UsageLimitGroupsDialog({
           ) : null}
           {accounts.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No subscription accounts on the selected environments.
+              <T>No subscription accounts on the selected environments.</T>
             </p>
           ) : (
             <ul className="flex flex-col gap-3 border-t border-border/60 pt-4">
@@ -139,6 +209,21 @@ function UsageLimitGroupsDialog({
                 const id = limitSubscriptionId(account);
                 const labelId = `${idPrefix}-account-${index}`;
                 const inputId = `${idPrefix}-group-${index}`;
+                const members = membersById.get(id) ?? [account];
+                const visibleMemberIds = new Set(members.map(limitSubscriptionId));
+                const offlineMemberIds = mergedClusterIds(groups.merges, id).filter(
+                  (memberId) => !visibleMemberIds.has(memberId),
+                );
+                const mergedCount = members.length + offlineMemberIds.length;
+                const isMerged = mergedCount > 1;
+                const mergeCandidates = accounts.filter((candidate) => {
+                  const candidateId = limitSubscriptionId(candidate.account);
+                  return candidateId !== id && canMergeLimitAccounts(account, candidate.account);
+                });
+                const where = accountWhereLabel(account);
+                const cadence = account.email ? null : accountWindowCadence(account, gt);
+                const baseName = accountDisplayName(account);
+                const hasDetails = Boolean(account.email || account.plan || where || cadence);
                 return (
                   <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <span className="flex size-5 shrink-0 items-center justify-center">
@@ -148,16 +233,18 @@ function UsageLimitGroupsDialog({
                       <span id={labelId} className="truncate text-sm font-medium text-foreground">
                         {label}
                       </span>
-                      {account.email || account.plan ? (
-                        <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                      {hasDetails ? (
+                        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                           <RedactedSensitiveText
                             value={account.email}
-                            ariaLabel="Toggle account email visibility"
-                            revealTooltip="Click to reveal email"
-                            hideTooltip="Click to hide email"
+                            ariaLabel={gt`Toggle account email visibility`}
+                            revealTooltip={gt`Click to reveal email`}
+                            hideTooltip={gt`Click to hide email`}
                             className="truncate"
                           />
                           {account.plan ? <span className="shrink-0">{account.plan}</span> : null}
+                          {where ? <span className="truncate">{where}</span> : null}
+                          {cadence ? <span className="shrink-0">{cadence}</span> : null}
                         </span>
                       ) : null}
                     </div>
@@ -166,10 +253,10 @@ function UsageLimitGroupsDialog({
                         size="compact"
                         value={groups.assignments[id] ?? ""}
                         id={inputId}
-                        aria-label="Group for"
+                        aria-label={gt`Group for`}
                         aria-labelledby={`${inputId} ${labelId}`}
                         list={GROUP_NAMES_ID}
-                        placeholder={account.email?.trim() ? "By email" : "No group"}
+                        placeholder={account.email?.trim() ? gt`By email` : gt`No group`}
                         maxLength={MAX_LIMIT_GROUP_NAME_LENGTH}
                         autoComplete="off"
                         spellCheck={false}
@@ -179,7 +266,9 @@ function UsageLimitGroupsDialog({
                       />
                     </div>
                     <div className="flex basis-full flex-wrap items-center gap-x-3 gap-y-2 ps-8">
-                      <span className="text-xs text-muted-foreground">Schedule</span>
+                      <span className="text-xs text-muted-foreground">
+                        <T>Schedule</T>
+                      </span>
                       <LimitScheduleField
                         label={label}
                         inherits
@@ -190,7 +279,105 @@ function UsageLimitGroupsDialog({
                           )
                         }
                       />
+                      {mergeCandidates.length > 0 ? (
+                        <div className="ms-auto">
+                          <Menu>
+                            <MenuTrigger
+                              render={
+                                <Button size="compact" variant="ghost">
+                                  <MergeIcon aria-hidden className="size-3.5" />
+                                  {isMerged ? gt`Merge another` : gt`Merge with…`}
+                                </Button>
+                              }
+                            />
+                            <MenuPopup align="end" width="content">
+                              {mergeCandidates.map((candidate) => {
+                                const candidateId = limitSubscriptionId(candidate.account);
+                                const detail = accountSourceHint(candidate.account, gt);
+                                return (
+                                  <MenuItem
+                                    key={candidateId}
+                                    onClick={() =>
+                                      onChange((current) =>
+                                        mergeLimitAccountIds(current, candidateId, id),
+                                      )
+                                    }
+                                  >
+                                    <MenuItemLabel>{candidate.label}</MenuItemLabel>
+                                    {detail ? <MenuItemDetail>{detail}</MenuItemDetail> : null}
+                                  </MenuItem>
+                                );
+                              })}
+                            </MenuPopup>
+                          </Menu>
+                        </div>
+                      ) : null}
                     </div>
+                    {isMerged ? (
+                      <div className="flex basis-full flex-col gap-1.5 ps-8">
+                        <span className="text-xs text-muted-foreground">
+                          {gt`Merged from ${plural(
+                            { count: mergedCount },
+                            {
+                              one: part`${{ count: mergedCount }} account`,
+                              other: part`${{ count: mergedCount }} accounts`,
+                            },
+                          )}`}
+                        </span>
+                        <ul className="flex flex-col gap-1 rounded-md border border-border/60 bg-muted/30 px-2.5 py-1.5">
+                          {members.map((member) => {
+                            const memberId = limitSubscriptionId(member);
+                            const summary = mergedMemberSummary(member, baseName, gt);
+                            return (
+                              <li
+                                key={memberId}
+                                className="flex items-center justify-between gap-2 text-xs"
+                              >
+                                <span className="min-w-0 truncate text-muted-foreground">
+                                  {summary}
+                                </span>
+                                <Button
+                                  size="compact"
+                                  variant="ghost"
+                                  aria-label={gt`Unmerge ${{ account: summary }}`}
+                                  onClick={() =>
+                                    onChange((current) => unmergeLimitAccountId(current, memberId))
+                                  }
+                                >
+                                  {gt({ context: "verb, splits a merged account apart" })`Unmerge`}
+                                </Button>
+                              </li>
+                            );
+                          })}
+                          {offlineMemberIds.map((offlineId, offlineIndex) => {
+                            const offlineLabel =
+                              offlineMemberIds.length > 1
+                                ? gt`Offline or hidden account ${{ number: offlineIndex + 1 }}`
+                                : gt`Offline or hidden account`;
+                            return (
+                              <li
+                                key={offlineId}
+                                className="flex items-center justify-between gap-2 text-xs"
+                              >
+                                <span className="min-w-0 truncate text-muted-foreground">
+                                  {offlineLabel}
+                                </span>
+                                <Button
+                                  size="compact"
+                                  variant="ghost"
+                                  aria-label={gt`Unmerge ${{ account: offlineLabel }}`}
+                                  onClick={() =>
+                                    onChange((current) => unmergeLimitAccountId(current, offlineId))
+                                  }
+                                >
+                                  {gt({ context: "verb, splits a merged account apart" })`Unmerge`}
+                                </Button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ) : null}
                   </li>
                 );
               })}
@@ -211,11 +398,12 @@ export function UsageLimitGroupsButton({
   readonly hiddenProviders: ReadonlySet<UsageProviderKind>;
   readonly now: number;
 }) {
+  const gt = useGT();
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button size="compact" variant="ghost" onClick={() => setOpen(true)}>
-        Groups
+        {gt({ context: "usage limit account groups button" })`Groups`}
       </Button>
       {open ? (
         <UsageLimitGroupsDialog

@@ -25127,6 +25127,36 @@
   "f706aecb14cff5d5": ["Ввод: ", ["tokens"], ", ", ["cached"], " из кэша"],
   "4dfea773d58f15a8": ["Ввод: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Вывод: ", ["tokens"]],
+  "34978c91ddca8af6": "Toggle group email visibility",
+  "d208c2233583e879": ["email group ", ["number"]],
+  "0d8fdd5f31089800": "Group for",
+  "182dbfcbb04a187a": "By email",
+  "0ca627f8e754f475": "No group",
+  "337befefcd3bc8a0": "Merge another",
+  "ccdf30610f1aa3b0": "Merge with…",
+  "ae362b7e126051c6": [
+    "Merged from ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " account"],
+        "other": [["count"], " accounts"]
+      }
+    ]
+  ],
+  "079c7181d1d2c655": ["Unmerge ", ["account"]],
+  "c59da18813afd645": "Unmerge",
+  "44879b1d7d67c750": ["Offline or hidden account ", ["number"]],
+  "28b7a1044f2f3d83": "Offline or hidden account",
+  "9af629e5fc184180": "Groups",
+  "b3f11f03195b5d6b": "Weekly",
+  "9cdef6d684681d39": "Monthly",
+  "4b6c00d9ce3b07fa": "Account groups",
+  "5f6dfb809e03513b": "Each group gets its own section on Limits and pools only its own accounts. Accounts without a group are grouped by email. Merge accounts that share a subscription so they count once, and set schedules so pace and reminders skip idle hours.",
+  "cf9a7797690e177d": "Group accounts on Limits",
+  "138ef38ab33db728": "When each group is used",
+  "c27e1563fa19aa36": "No subscription accounts on the selected environments.",
   "eaf3beb8101eccd9": "Ничего не выбрано",
   "6a1d62b29c4562f0": "Функции Labs нестабильны",
   "d35a2f7b216acf35": "Всё в Labs ещё в разработке. Эти функции могут измениться, сломаться или исчезнуть в любом обновлении, а некоторые затрагивают ваши треды и машины.",
