@@ -1,5 +1,5 @@
 import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
 import { Input } from "../ui/input";
@@ -16,6 +16,7 @@ import {
 export function NewProjectsDirectoryRow() {
   const setting = useSearchableSetting();
   const gt = useGT();
+  const m = useMessages();
   const { connectedEnvironments } = useSettingsScope();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
@@ -46,7 +47,7 @@ export function NewProjectsDirectoryRow() {
       setProblem(null);
       return;
     }
-    const refusal = newProjectsDirectoryProblem(next);
+    const refusal = newProjectsDirectoryProblem(next, m);
     if (refusal !== null) {
       setProblem(refusal);
       return;
