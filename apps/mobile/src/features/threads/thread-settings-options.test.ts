@@ -139,13 +139,17 @@ describe("effort-in-name model normalization", () => {
     providerKey: instanceId,
     providerDriver: driver,
     providerLabel: "Antigravity",
-    providerBadge: { displayName: "Antigravity", accentColor: "#000", showBadge: false },
+    providerBadge: {
+      displayName: "Antigravity",
+      accentColor: "#000",
+      showBadge: false,
+      initials: "A",
+    },
     label,
     subtitle: "",
     isDefault: false,
     isLegacy: false,
     isHidden: false,
-    canHide: true,
     selection: { instanceId, model },
     capabilities: {},
   });
@@ -163,6 +167,15 @@ describe("effort-in-name model normalization", () => {
       resolveEffortVariantOptionForGroup({ models, currentModel: high.slug, targetEffort: "low" })
         ?.selection.model,
     ).toBe(low.slug);
+  });
+
+  it("keeps the row when the saved variant was retired but a sibling was not", () => {
+    const low = makeOption("gemini-3.8-flash-low", "Gemini 3.8 Flash (Low)");
+    const high = makeOption("gemini-3.8-flash-high", "Gemini 3.8 Flash (High)");
+    const models = [{ ...low, isRetired: true }, high];
+    const groups = [{ providerKey: instanceId, providerLabel: "Antigravity", models }];
+    const [row] = normalizeEffortProviderGroups(groups, low.selection)[0]!.models;
+    expect(row).toMatchObject({ slug: low.slug, isRetired: false });
   });
 
   it("collapses effort-in-name variants into one option per model and resolves concrete sibling slugs", () => {
