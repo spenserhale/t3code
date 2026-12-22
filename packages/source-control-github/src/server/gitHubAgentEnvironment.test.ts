@@ -94,7 +94,7 @@ describe("GitHubAgentEnvironment", () => {
           credential: { ...work, account: "personal" },
         }),
       ).toEqual({});
-      // A saved token outranks the choice for T3 Code and is never handed to an agent.
+      // A saved token outranks the choice for SECode and is never handed to an agent.
       expect(
         yield* forCheckout({
           remote: "https://github.com/acme/web.git",

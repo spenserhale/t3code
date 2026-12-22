@@ -97,7 +97,7 @@ it.layer(layer)("cascadeRebaseStack", (it) => {
       const repo = yield* setup;
       const fs = yield* FileSystem.FileSystem;
       const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-cascade-signing-" });
-      // A signing program that always fails, like gpg with no key for T3 Code's identity.
+      // A signing program that always fails, like gpg with no key for SECode's identity.
       yield* fs.writeFileString(
         `${home}/gitconfig`,
         "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = false\n",
