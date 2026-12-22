@@ -95,6 +95,7 @@ export function normalizeEffortProviderGroups(
         ...(baseOption.shortName ? { shortName: effortGroup.displayName } : {}),
         isLegacy: effortGroup.isLegacy,
         ...(isUnavailable ? { isUnavailable: true } : { isUnavailable: false }),
+        isRetired: effortGroup.variants.every((variant) => variant.model.option.isRetired === true),
       });
     }
     return {
