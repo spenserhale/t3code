@@ -352,7 +352,13 @@ export const makeOllamaCloudUsageLimits = Effect.fn("makeOllamaCloudUsageLimits"
     yield* Ref.set(balanceHold, undefined);
     const { windows, pool } = readIncluded(balance.included);
     if (windows.length === 0) return undefined;
-    return { windows, pool, purchasedUsd: Math.max(0, balance.purchased?.balance_usd ?? 0) };
+    const purchasedUsd = Math.max(0, balance.purchased?.balance_usd ?? 0);
+    return {
+      // Purchased credit keeps Ollama's models running once the plan is used up.
+      windows: purchasedUsd > 0 ? windows.map((window) => ({ ...window, modelIds: [] })) : windows,
+      pool,
+      purchasedUsd,
+    };
   });
 
   /**
