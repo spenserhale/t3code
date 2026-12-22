@@ -1,4 +1,8 @@
-import { NO_LIMIT_GROUPS, type LimitGroupState } from "@t3tools/shared/usageLimitGroups";
+import {
+  NO_LIMIT_GROUPS,
+  normalizeLimitAccountMerges,
+  type LimitGroupState,
+} from "@t3tools/shared/usageLimitGroups";
 import { normalizeLimitSchedule, type LimitSchedule } from "@t3tools/shared/usageLimitSchedule";
 import * as Schema from "effect/Schema";
 
@@ -15,24 +19,30 @@ const UsageLimitGroupsSchema = Schema.Struct({
   assignments: Schema.Record(Schema.String, Schema.String),
   schedules: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
   migrated: Schema.optional(Schema.Array(Schema.String)),
+  merges: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 });
 type StoredGroups = typeof UsageLimitGroupsSchema.Type;
 
-/** Keeps the schedules that are still valid; a bad one never costs the assignments beside it. */
-function withSchedules(stored: StoredGroups): LimitGroupState {
+/** Keeps valid schedules and merges; bad entries never cost the assignments beside them. */
+function withNormalizedExtras(stored: StoredGroups): LimitGroupState {
   const schedules: Record<string, LimitSchedule> = {};
   for (const [key, value] of Object.entries(stored.schedules ?? {})) {
     const schedule = normalizeLimitSchedule(value);
     if (schedule) schedules[key] = schedule;
   }
-  const { schedules: _stored, ...rest } = stored;
-  return Object.keys(schedules).length > 0 ? { ...rest, schedules } : rest;
+  const merges = normalizeLimitAccountMerges(stored.merges);
+  const { schedules: _storedSchedules, merges: _storedMerges, ...rest } = stored;
+  return {
+    ...rest,
+    ...(Object.keys(schedules).length > 0 ? { schedules } : {}),
+    ...(merges ? { merges } : {}),
+  };
 }
 
 export function readUsageLimitGroups(): LimitGroupState {
   try {
     const stored = getLocalStorageItem(STORAGE_KEY, UsageLimitGroupsSchema);
-    return stored === null ? NO_LIMIT_GROUPS : withSchedules(stored);
+    return stored === null ? NO_LIMIT_GROUPS : withNormalizedExtras(stored);
   } catch (error) {
     console.error("Could not read Limits groups.", error);
     return NO_LIMIT_GROUPS;
@@ -56,7 +66,7 @@ export function updateUsageLimitGroups(change: (groups: LimitGroupState) => Limi
 /** The saved groups, following changes made in this or any other window. */
 export function useUsageLimitGroups() {
   const [groups] = useLocalStorage(STORAGE_KEY, NO_LIMIT_GROUPS, UsageLimitGroupsSchema);
-  return [withSchedules(groups), updateUsageLimitGroups] as const;
+  return [withNormalizedExtras(groups), updateUsageLimitGroups] as const;
 }
 
 export const USAGE_LIMIT_GROUPS_STORAGE_KEY = STORAGE_KEY;

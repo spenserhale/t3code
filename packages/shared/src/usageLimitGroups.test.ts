@@ -9,8 +9,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   NO_LIMIT_GROUPS,
+  applyLimitAccountMerges,
   assignLimitGroup,
+  canMergeLimitAccounts,
   carryOverLimitGroups,
+  collectMergedLimitAccountGroups,
   formerHubAccountKeys,
   groupLimitAccounts,
   labelLimitAccounts,
@@ -19,9 +22,14 @@ import {
   limitGroupOf,
   MAX_LIMIT_GROUP_NAME_LENGTH,
   limitSubscriptionId,
+  mergeLimitAccountIds,
+  mergedClusterIds,
+  normalizeLimitAccountMerges,
   resolveLimitSchedule,
+  resolveMergedSubscriptionId,
   setLimitGroupsEnabled,
   setLimitSchedule,
+  unmergeLimitAccountId,
 } from "./usageLimitGroups.ts";
 import { EVERY_DAY, type LimitSchedule, WEEKDAYS, WORK_HOURS } from "./usageLimitSchedule.ts";
 import {
@@ -800,5 +808,174 @@ describe("groups saved under an id an account had before", () => {
       ],
     ]);
     expect(resolveLimitSchedule(state, accounts[3]!)).toEqual(WORK_HOURS);
+  });
+});
+
+describe("manual account merges", () => {
+  const opencode = ProviderDriverKind.make("opencode");
+  const antigravity = ProviderDriverKind.make("antigravity");
+  const linkPro = EnvironmentId.make("linkpro");
+  const mini = EnvironmentId.make("mini");
+  const rw = EnvironmentId.make("rw");
+
+  it("merges accounts into one row with the freshest reading and combined environments", () => {
+    const older = account({
+      key: `${linkPro}:antigravity`,
+      identity: `${linkPro}:antigravity`,
+      driver: antigravity,
+      displayName: "Antigravity",
+      environments: [{ environmentId: linkPro, label: "LinkPro" }],
+      limits: { checkedAt: "2026-12-21T13:12:00.000Z", windows: [session(60)] },
+    });
+    const fresher = account({
+      key: `${rw}:antigravity`,
+      identity: `${rw}:antigravity`,
+      driver: antigravity,
+      displayName: "Antigravity",
+      email: "me@example.com",
+      plan: "Google account",
+      environments: [{ environmentId: rw, label: "RW" }],
+      limits: { checkedAt: "2026-12-21T21:05:00.000Z", windows: [session(3)] },
+    });
+
+    const state = mergeLimitAccountIds(
+      NO_LIMIT_GROUPS,
+      `${rw}:antigravity`,
+      `${linkPro}:antigravity`,
+    );
+    expect(state.enabled).toBe(false);
+    expect(state.merges).toEqual({ [`${rw}:antigravity`]: `${linkPro}:antigravity` });
+
+    const groups = collectMergedLimitAccountGroups([older, fresher], state.merges);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.members).toEqual([older, fresher]);
+    expect(groups[0]?.account).toMatchObject({
+      key: `${linkPro}:antigravity`,
+      identity: `${linkPro}:antigravity`,
+      email: "me@example.com",
+      plan: "Google account",
+      environments: [
+        { environmentId: linkPro, label: "LinkPro" },
+        { environmentId: rw, label: "RW" },
+      ],
+      limits: { checkedAt: "2026-12-21T21:05:00.000Z", windows: [session(3)] },
+    });
+  });
+
+  it("preserves optional subscription-plan fields from the freshest member and blocks cross-plan merges", () => {
+    const orMini = {
+      ...account({
+        key: `${mini}:opencode:fp-1`,
+        identity: "opencode:credential:fp-1",
+        driver: opencode,
+        displayName: "OpenCode · OpenRouter",
+        environments: [{ environmentId: mini, label: "Mini" }],
+        limits: { checkedAt: "2026-12-21T20:00:00.000Z", windows: [session(20)] },
+      }),
+      subscription: "openrouter",
+      balance: { balanceUsd: 4.6, monthSpendUsd: 0 },
+    };
+    const orRw = {
+      ...account({
+        key: `${rw}:opencode:fp-2`,
+        identity: "opencode:credential:fp-2",
+        driver: opencode,
+        displayName: "OpenCode · OpenRouter",
+        environments: [{ environmentId: rw, label: "RW" }],
+        limits: { checkedAt: "2026-12-21T21:00:00.000Z", windows: [session(10)] },
+      }),
+      subscription: "openrouter",
+      balance: { balanceUsd: 4.2, monthSpendUsd: 0.4 },
+    };
+    const zai = {
+      ...account({
+        key: `${linkPro}:opencode:fp-zai`,
+        identity: "opencode:credential:fp-zai",
+        driver: opencode,
+        displayName: "OpenCode · Z.ai",
+        environments: [{ environmentId: linkPro, label: "LinkPro" }],
+      }),
+      subscription: "zai-coding-plan",
+    };
+
+    expect(canMergeLimitAccounts(orMini, orRw)).toBe(true);
+    expect(canMergeLimitAccounts(orMini, zai)).toBe(false);
+    expect(canMergeLimitAccounts(orMini, account({ key: "c", driver: claude }))).toBe(false);
+
+    const merged = applyLimitAccountMerges([orMini, orRw, zai], {
+      "opencode:credential:fp-2": "opencode:credential:fp-1",
+      "opencode:credential:fp-zai": "opencode:credential:fp-1",
+    });
+    expect(merged).toHaveLength(2);
+    expect(merged[0]).toMatchObject({
+      identity: "opencode:credential:fp-1",
+      subscription: "openrouter",
+      balance: { balanceUsd: 4.2, monthSpendUsd: 0.4 },
+      environments: [
+        { environmentId: mini, label: "Mini" },
+        { environmentId: rw, label: "RW" },
+      ],
+    });
+    expect(merged[1]?.identity).toBe("opencode:credential:fp-zai");
+  });
+
+  it("keeps the canonical identity when the target is offline and unmerges cleanly in all cluster sizes", () => {
+    const state1 = setLimitSchedule(
+      assignLimitGroup(NO_LIMIT_GROUPS, "a", "Personal"),
+      limitAccountScheduleKey("a"),
+      WORK_HOURS,
+    );
+    const merged2 = mergeLimitAccountIds(state1, "b", "a");
+    const merged3 = mergeLimitAccountIds(merged2, "c", "b");
+    expect(merged3.merges).toEqual({ b: "a", c: "a" });
+    expect(mergedClusterIds(merged3.merges, "c")).toEqual(["a", "b", "c"]);
+
+    // When target `a` is offline, `b` still resolves under `a` so its group and schedule hold.
+    const onlyB = account({ key: "b", identity: "b", driver: opencode });
+    const [resolved] = applyLimitAccountMerges([onlyB], merged3.merges);
+    expect(limitSubscriptionId(resolved!)).toBe("a");
+    expect(limitGroupOf(resolved!, merged3.assignments).name).toBe("Personal");
+    expect(resolveLimitSchedule(merged3, resolved!)).toEqual(WORK_HOURS);
+
+    // Unmerging root `a` from a 3-account cluster promotes `b` and keeps `c` merged with `b`.
+    const withoutA = unmergeLimitAccountId(merged3, "a");
+    expect(withoutA.merges).toEqual({ c: "b" });
+    expect(withoutA.assignments.b).toBe("Personal");
+    expect(withoutA.schedules?.[limitAccountScheduleKey("b")]).toEqual(WORK_HOURS);
+
+    // Unmerging either side of a 2-account cluster clears `merges` completely.
+    const split = unmergeLimitAccountId(withoutA, "b");
+    expect("merges" in split).toBe(false);
+    expect(mergedClusterIds(split.merges, "b")).toEqual([]);
+  });
+
+  it("carries a group and schedule onto an unassigned target without erasing the source's saved ones", () => {
+    const withSourceGroup = setLimitSchedule(
+      assignLimitGroup(NO_LIMIT_GROUPS, "b", "Work"),
+      limitAccountScheduleKey("b"),
+      WEEKDAYS,
+    );
+    const merged = mergeLimitAccountIds(withSourceGroup, "b", "a");
+    expect(merged.assignments).toEqual({ a: "Work", b: "Work" });
+    expect(merged.schedules).toEqual({
+      [limitAccountScheduleKey("a")]: WEEKDAYS,
+      [limitAccountScheduleKey("b")]: WEEKDAYS,
+    });
+  });
+
+  it("normalizes chains, self-loops, blanks, and cycles safely", () => {
+    expect(
+      normalizeLimitAccountMerges({
+        " c ": "b",
+        b: "a",
+        a: "a",
+        "": "x",
+        y: " ",
+      }),
+    ).toEqual({ b: "a", c: "a" });
+    expect(resolveMergedSubscriptionId({ a: "b", b: "a" }, "a")).toBe("a");
+    expect(resolveMergedSubscriptionId({ a: "b", b: "a" }, "b")).toBe("a");
+    expect(normalizeLimitAccountMerges({ a: "b", b: "a" })).toEqual({ b: "a" });
+    expect(normalizeLimitAccountMerges({ a: "a" })).toBeUndefined();
   });
 });
