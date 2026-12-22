@@ -117,6 +117,11 @@ describe("readZaiCodingPlanUsageLimits", () => {
           ["zai_tools_monthly", "monthly", 0],
         ],
       );
+      // A used-up quota holds back Z.ai's own models only, and the tool allowance holds back none.
+      assert.deepStrictEqual(
+        limits.windows.map(({ providerIds, modelIds }) => providerIds ?? modelIds),
+        [["zai-coding-plan"], ["zai-coding-plan"], []],
+      );
       assert.strictEqual(limits.windows[0]?.resetsAt, "2026-09-21T09:02:01.939Z");
       assert.deepStrictEqual(limits.resetCredits, {
         availableCount: 2,
@@ -411,6 +416,13 @@ describe("combineUsageLimits", () => {
       Effect.gen(function* () {
         assert.strictEqual(yield* fingerprintOf([unsupported, zaiIdentified]), "zai-fingerprint");
         assert.strictEqual(yield* fingerprintOf([go, unsupported]), "go-fingerprint");
+      }),
+    );
+
+    it.effect("does not count a Console workspace that reports no limits as a subscription", () =>
+      Effect.gen(function* () {
+        const workspace = { ...unsupported, credentialFingerprint: "workspace:wrk" };
+        assert.strictEqual(yield* fingerprintOf([workspace, zaiIdentified]), "zai-fingerprint");
       }),
     );
 

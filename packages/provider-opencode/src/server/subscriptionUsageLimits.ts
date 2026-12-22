@@ -4,6 +4,7 @@ import type {
   ServerProviderUsageLimits,
 } from "@t3tools/contracts";
 import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
+import { workspaceUsage } from "@t3tools/provider-core/server/usageLimits";
 import type * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
@@ -41,7 +42,9 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
       { concurrency: "unbounded" },
     ).pipe(
       Effect.flatMap(({ openCodeLimits, zaiLimits }) =>
-        combineUsageLimits([openCodeLimits, zaiLimits]),
+        combineUsageLimits([openCodeLimits, zaiLimits]).pipe(
+          Effect.tap((combined) => keepWorkspaceUsage(combined, openCodeLimits)),
+        ),
       ),
       Effect.provide(services),
     );
@@ -69,3 +72,19 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
     return { usageLimits, consumeResetCredit };
   },
 );
+
+/**
+ * Delegate launches lift a Console budget's hold when the workspace that listed it stops doing so,
+ * and know a workspace by its own fingerprint, which the combined limits do not carry.
+ */
+function keepWorkspaceUsage(
+  combined: ServerProviderUsageLimits,
+  openCodeLimits: ServerProviderUsageLimits,
+) {
+  return Effect.sync(() => {
+    const workspace = openCodeLimits.credentialFingerprint?.startsWith("workspace:")
+      ? openCodeLimits
+      : workspaceUsage.get(openCodeLimits);
+    if (workspace && combined !== workspace) workspaceUsage.set(combined, workspace);
+  });
+}

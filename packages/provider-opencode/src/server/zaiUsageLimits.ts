@@ -89,23 +89,34 @@ interface ResetCredit {
   readonly expiresAt: string | undefined;
 }
 
-/** Quota windows by Z.ai's `type:unit` pair; `TIME_LIMIT` is the monthly MCP tool allowance. */
+/**
+ * Quota windows by Z.ai's `type:unit` pair; `TIME_LIMIT` is the monthly MCP tool allowance.
+ * Each names the models it stops, so a used-up plan holds back no other OpenCode provider; the
+ * tool allowance stops none.
+ */
 const WINDOWS: Readonly<
-  Record<string, Pick<ServerProviderUsageWindow, "id" | "kind" | "label" | "windowDurationMins">>
+  Record<string, Omit<ServerProviderUsageWindow, "usedPercent" | "resetsAt">>
 > = {
   "TOKENS_LIMIT:3": {
     id: "zai_five_hour",
     kind: "session",
     label: "Z.ai · 5 hours",
     windowDurationMins: 5 * 60,
+    providerIds: [INTEGRATION_ID],
   },
   "TOKENS_LIMIT:6": {
     id: "zai_weekly",
     kind: "weekly",
     label: "Z.ai · Weekly",
     windowDurationMins: 7 * 24 * 60,
+    providerIds: [INTEGRATION_ID],
   },
-  "TIME_LIMIT:5": { id: "zai_tools_monthly", kind: "monthly", label: "Z.ai · Tools" },
+  "TIME_LIMIT:5": {
+    id: "zai_tools_monthly",
+    kind: "monthly",
+    label: "Z.ai · Tools",
+    modelIds: [],
+  },
 };
 
 /** Z.ai takes the raw key, without a `Bearer` prefix. */
@@ -324,8 +335,10 @@ export const combineUsageLimits = Effect.fn("combineUsageLimits")(function* (
   }
   const resetCredits = available.find((entry) => entry.resetCredits !== undefined)?.resetCredits;
   const externalUsage = available.find((entry) => entry.externalUsage !== undefined)?.externalUsage;
+  // A Console workspace without Go or a budget is named, with no message, but is no subscription.
+  const held = limits.filter((entry) => !entry.unavailable || entry.unavailable.message);
   const fingerprints = [
-    ...new Set(limits.flatMap((entry) => entry.credentialFingerprint ?? [])),
+    ...new Set(held.flatMap((entry) => entry.credentialFingerprint ?? [])),
   ].toSorted();
   const credentialFingerprint =
     fingerprints.length > 1 ? yield* sha256Hex(fingerprints.join("\0")) : fingerprints[0];
