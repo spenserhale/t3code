@@ -653,8 +653,8 @@ describe("UsageService", () => {
     }).pipe(Effect.scoped),
   );
 
-  // The market's rates are held when the service starts, or arrive after it did.
-  it.live.each(["held at the start", "arriving later"] as const)(
+  // The market's rates are held when the service starts, or arrive after it did or after a read.
+  it.live.each(["held at the start", "arriving later", "arriving after a read"] as const)(
     "prices Ollama Cloud's models at the market rates %s, apart from the same model elsewhere",
     (arrival) =>
       Effect.gen(function* () {
@@ -712,7 +712,8 @@ describe("UsageService", () => {
             changes: SubscriptionRef.changes(held),
           }),
         );
-        if (arrival === "arriving later") yield* SubscriptionRef.set(held, market);
+        if (arrival === "arriving after a read") yield* service.readSummary(WINDOW);
+        if (arrival !== "held at the start") yield* SubscriptionRef.set(held, market);
 
         const summary = yield* service.readSummary(WINDOW);
         const bucket = (model: string) => summary.buckets.find((entry) => entry.model === model);

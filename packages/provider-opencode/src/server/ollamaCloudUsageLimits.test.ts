@@ -177,6 +177,8 @@ describe("makeOllamaCloudUsageLimits", () => {
       const [window] = limits.windows;
       assert.strictEqual(window?.label, "Ollama · Monthly credit");
       assert.deepStrictEqual(window?.providerIds, ["ollama-cloud"]);
+      // Purchased credit is left, so a used-up plan must hold back no model.
+      assert.deepStrictEqual(window?.modelIds, []);
       assert.strictEqual(window?.resetsAt, "2026-10-15T09:30:00.000Z");
       assert.strictEqual(window?.windowDurationMins, 30 * 24 * 60);
       assert.isUndefined(limits.unavailable);
@@ -387,6 +389,7 @@ describe("Ollama Cloud credit value", () => {
       const limits = yield* readOnce(account());
       assert.strictEqual(limits.credit?.openRouterValueUsd, 9.1);
       assert.isUndefined(limits.credit?.purchasedBalanceUsd);
+      assert.isUndefined(limits.windows[0]?.modelIds);
       assert.strictEqual(limits.credit?.planPriceUsd, 20);
       assert.deepStrictEqual(api.paths(), ["/api/balance", "/api/usage"]);
       assert.deepStrictEqual(UrlParams.toRecord(api.requests[1]!.urlParams), {
