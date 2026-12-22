@@ -18,6 +18,7 @@ import { planFavoritesWrite } from "./modelShortcutsSettings.logic";
 export interface CompareEnvironment {
   readonly environmentId: EnvironmentId;
   readonly label: string;
+  readonly serverVersion?: string | undefined;
   readonly settings: ServerSettings;
   readonly capabilities: {
     readonly effortSlider?: boolean | undefined;
@@ -352,6 +353,7 @@ export function planSettingsCopy(
       {
         environmentId: destination.environmentId,
         label: destination.label,
+        serverVersion: destination.serverVersion,
         previous: destination.settings,
         patch,
       },
