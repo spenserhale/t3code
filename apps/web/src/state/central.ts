@@ -9,10 +9,9 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { CentralValue } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 
 import { connectionAtomRuntime } from "../connection/runtime";
-import { m } from "../i18n/messages";
 import { centralNamespace, type CentralNamespaceView } from "./central.logic";
 import { environmentPresentations } from "./presentation";
 import { useAtomCommand } from "./use-atom-command";
@@ -37,6 +36,7 @@ export type CentralWriteResult =
 
 /** Saves one namespace on central, then asks every other connected machine to pull it, unless `syncOthers` is false. */
 export function useWriteCentral() {
+  const m = useMessages();
   const view = useCentralView();
   const environments = useAtomValue(centralEnvironment.environmentsAtom);
   const write = useAtomCommand(centralEnvironment.write, { reportFailure: false });
