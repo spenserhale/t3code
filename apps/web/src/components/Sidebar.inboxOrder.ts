@@ -23,6 +23,7 @@ import {
 const STATUS_RANK: Record<ThreadListStatus, number> = {
   approval: 0,
   input: 0,
+  action: 0,
   request: 0,
   failed: 1,
   limited: 1,
