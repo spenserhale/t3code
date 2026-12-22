@@ -103,6 +103,7 @@ import { AddProviderInstanceDialog } from "./AddProviderInstanceDialog";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
+import { ProviderDefaultModelControl } from "./ProviderDefaultModelControl";
 import { ProviderInstanceCard } from "./ProviderInstanceCard";
 import { useSecretSources } from "./SecretSourceInput";
 import { TextGeneratorsSettings } from "./TextGeneratorsSettings";
@@ -1038,6 +1039,23 @@ export function EnvironmentProviderSettings({
         modelPreferences={settings.providerModelPreferences?.[row.instanceId]}
         favorites={favorites}
         actions={actions}
+        defaultModelControl={
+          mode === "editor" ? (
+            <ProviderDefaultModelControl
+              environmentId={environmentId}
+              instanceId={row.instanceId}
+              driverKind={row.driver}
+              settings={settings}
+              providers={serverProviders}
+              readOnly={readOnly || !canWriteSettings}
+              onChange={(selection) => {
+                void actions.updateModelPreferences({
+                  setProviderDefaultModel: { provider: row.instanceId, selection },
+                });
+              }}
+            />
+          ) : null
+        }
       />
     );
   };
@@ -1338,6 +1356,7 @@ function ProviderInstanceRow({
   modelPreferences,
   favorites,
   actions,
+  defaultModelControl,
 }: {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
@@ -1360,6 +1379,7 @@ function ProviderInstanceRow({
     | undefined;
   readonly favorites: UnifiedSettings["favorites"];
   readonly actions: ProviderInstanceRowActions;
+  readonly defaultModelControl?: ReactNode;
 }) {
   const gt = useGT();
   const allProjects = useProjects();
@@ -1544,6 +1564,7 @@ function ProviderInstanceRow({
           setProviderModelOrder: { provider: instanceId, modelOrder: nextOrder },
         });
       }}
+      defaultModelControl={defaultModelControl}
       onInstallRecommended={
         canInstallRecommended
           ? () => {
