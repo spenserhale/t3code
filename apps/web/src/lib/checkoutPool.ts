@@ -2,11 +2,10 @@ import { buildProjectGroups } from "@t3tools/client-runtime/state/project-groupi
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { ThreadId } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { getMessages, msg } from "gt-react";
 import { create } from "zustand";
 
 import { getClientSettings } from "../hooks/useSettings";
-import { m } from "../i18n/messages";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { readProjects } from "../state/entities";
 import { readEnvironment } from "../state/environments";
@@ -78,6 +77,7 @@ export async function reservePoolProject(
 ): Promise<Choice | null> {
   const status = await checkPool(groupKey, threadId);
   if (!status) {
+    const m = await getMessages();
     toastManager.add(
       stackedThreadToast({
         type: "warning",

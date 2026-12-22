@@ -12,6 +12,7 @@ import type { EnvironmentMachineKind, ScopedProjectRef } from "@t3tools/contract
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
 import { FolderPlusIcon, ListTreeIcon } from "lucide-react";
@@ -46,6 +47,7 @@ import {
 } from "~/sidebarProjectGrouping";
 import { useProjects } from "~/state/entities";
 import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
+import { hasPendingKeys } from "./pendingKeys";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { isProjectPinShortcut, ProjectPinButton } from "../ProjectPinButton";
@@ -179,10 +181,19 @@ export function DraftHeroHeadline({
     const key = deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings);
     const store = useComposerDraftStore.getState();
     const session = store.getDraftSession(draftId);
+    const pool = checkoutPools?.[key];
+    // moveDraftToProject refuses this draft too: its saved keys exist only on its own machine.
+    const keysStayBehind =
+      pool !== undefined &&
+      session !== null &&
+      session.environmentId !== pool.environmentId &&
+      pastedSecretReferenceFiles(store.getComposerDraft(draftId)?.prompt ?? "").length > 0;
     if (
-      checkoutPools?.[key] &&
+      pool &&
       session &&
+      !keysStayBehind &&
       (composerDraftHasUserContent(store.getComposerDraft(draftId)) ||
+        hasPendingKeys(composerTargetKey(draftId)) ||
         hasActiveVoiceInput(composerTargetKey(draftId)))
     ) {
       const request = Symbol("pool");
@@ -198,7 +209,7 @@ export function DraftHeroHeadline({
       moveDraftToProject(draftId, choice.project, choice);
       return;
     }
-    if (!moveDraftToProject(draftId, project)) {
+    if (keysStayBehind || !moveDraftToProject(draftId, project)) {
       const projectRef = scopeProjectRef(project.environmentId, project.id);
       const group = useComposerDraftStore.getState().getDraftSession(draftId)?.group;
       return group ? openProjectDraft(projectRef, { group }) : openProjectDraft(projectRef);
