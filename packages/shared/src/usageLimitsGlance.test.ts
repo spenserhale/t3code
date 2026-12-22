@@ -105,7 +105,7 @@ describe("collectLimitGlance", () => {
   });
 
   it("separates Claude's overall and scoped consumption limits", () => {
-    const fable = { ...weekly(51), id: "seven_day_fable", label: "Weekly · Fable" };
+    const fable = { ...weekly(51), id: "seven_day_fable", label: "Fable" };
     const spend: Window = {
       id: "monthly_spend",
       kind: "monthly",
@@ -138,35 +138,82 @@ describe("collectLimitGlance", () => {
     ).toMatchObject([{ resetSinceChecked: true, pools: [] }]);
   });
 
-  it("pairs Antigravity windows by consumption identity, keeping shared and model-specific pools distinct", () => {
-    const ag = ProviderDriverKind.make("antigravity");
-    const window = (id: string, label: string, kind: Window["kind"]): Window => ({
+  it.each([
+    {
+      server: "current",
+      shared: ["Claude and GPT session", "Claude and GPT weekly"],
+      argon: "Gemini 4 Argon weekly",
+      gemini: ["Session", "Weekly"],
+    },
+    {
+      server: "older",
+      shared: ["Claude and GPT · 5-hour", "Claude and GPT · Weekly"],
+      argon: "Gemini 4 Argon · Weekly",
+      gemini: ["Gemini · 5-hour", "Gemini · Weekly"],
+    },
+  ] as const)(
+    "pairs Antigravity windows by consumption identity, keeping shared and model-specific pools distinct ($server server labels)",
+    ({ shared, argon, gemini }) => {
+      const ag = ProviderDriverKind.make("antigravity");
+      const window = (id: string, label: string, kind: Window["kind"]): Window => ({
+        id,
+        label,
+        kind,
+        usedPercent: 0,
+      });
+      const source = account({ key: "a", driver: ag }, [
+        window("3p-weekly", shared[1], "weekly"),
+        window("gemini-argon-wtu-weekly", argon, "weekly"),
+        window("gemini-weekly", gemini[1], "weekly"),
+        window("3p-5h", shared[0], "session"),
+        window("gemini-5h", gemini[0], "session"),
+      ]);
+      const [row] = rows([source]);
+      // Pools follow the order Limits lists them in; this checks only how windows pair up.
+      const byLabel = [...(row?.pools ?? [])].sort((left, right) =>
+        String(left.label).localeCompare(String(right.label)),
+      );
+      expect(byLabel).toMatchObject([
+        { label: "Claude and GPT", windows: [{ id: "3p-5h" }, { id: "3p-weekly" }] },
+        {
+          label: "Gemini",
+          windows: [{ id: "gemini-5h", resetsIn: null, pace: null }, { id: "gemini-weekly" }],
+        },
+        { label: "Gemini 4 Argon", windows: [{ id: "gemini-argon-wtu-weekly" }] },
+      ]);
+      expect(source.limits.windows).toHaveLength(5);
+    },
+  );
+
+  it("keeps OpenCode Go's windows together under its name", () => {
+    const [row] = rows([
+      account({ key: "go", driver: ProviderDriverKind.make("opencode") }, [
+        { ...session(10), id: "go_rolling", label: "Go session" },
+        { ...weekly(20), id: "go_weekly", label: "Go weekly" },
+      ]),
+    ]);
+    expect(row?.pools).toMatchObject([
+      { label: "Go", windows: [{ id: "go_rolling" }, { id: "go_weekly" }] },
+    ]);
+  });
+
+  it("names Codex's credit cap when a plan window shares its period", () => {
+    const monthly = (id: string, label: string): Window => ({
       id,
+      kind: "monthly",
       label,
-      kind,
-      usedPercent: 0,
+      usedPercent: 20,
     });
-    const source = account({ key: "a", driver: ag }, [
-      window("3p-weekly", "Claude & GPT (shared) · Weekly", "weekly"),
-      window("gemini-argon-wtu-weekly", "Gemini 4 Argon · Weekly", "weekly"),
-      window("gemini-weekly", "Gemini · Weekly", "weekly"),
-      window("3p-5h", "Claude & GPT (shared) · 5-hour", "session"),
-      window("gemini-5h", "Gemini · 5-hour", "session"),
+    const [row] = rows([
+      account({ key: "free", driver: codex }, [
+        monthly("primary", "Monthly"),
+        monthly("individual", "Monthly credit limit"),
+      ]),
     ]);
-    const [row] = rows([source]);
-    // Pools follow the order Limits lists them in; this checks only how windows pair up.
-    const byLabel = [...(row?.pools ?? [])].sort((left, right) =>
-      String(left.label).localeCompare(String(right.label)),
-    );
-    expect(byLabel).toMatchObject([
-      { label: "Claude & GPT (shared)", windows: [{ id: "3p-5h" }, { id: "3p-weekly" }] },
-      {
-        label: "Gemini",
-        windows: [{ id: "gemini-5h", resetsIn: null, pace: null }, { id: "gemini-weekly" }],
-      },
-      { label: "Gemini 4 Argon", windows: [{ id: "gemini-argon-wtu-weekly" }] },
+    expect(row?.pools).toMatchObject([
+      { label: "Overall", windows: [{ id: "primary" }] },
+      { label: "Monthly credit limit", windows: [{ id: "individual" }] },
     ]);
-    expect(source.limits.windows).toHaveLength(5);
   });
 
   it("keeps legacy Gemini quota without inventing a reset period", () => {

@@ -52,12 +52,15 @@ export interface LimitSample {
   readonly resetsAt: number;
 }
 
-/** One account's one window. Codex names its windows by slot, so it goes by kind. */
+/** One account's one window. Codex names its plan windows by slot, so those go by kind. */
 export function limitSeriesKey(
   account: LimitAccount,
   window: { readonly id: string; readonly kind: string },
 ): string {
-  const slot = account.driver === "codex" ? window.kind : `${window.kind}:${window.id}`;
+  const slot =
+    account.driver === "codex" && window.id !== "individual"
+      ? window.kind
+      : `${window.kind}:${window.id}`;
   return `${limitSubscriptionId(account)}|${slot}`;
 }
 
