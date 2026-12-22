@@ -34,6 +34,7 @@ export function useCompareEnvironments() {
           {
             environmentId: environment.environmentId,
             label: settingsScopeEnvironmentLabel(environment, environments),
+            serverVersion: environment.serverConfig.environment.serverVersion,
             settings: environment.serverConfig.settings,
             capabilities: environment.serverConfig.environment.capabilities,
           },
