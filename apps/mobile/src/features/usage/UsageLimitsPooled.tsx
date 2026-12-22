@@ -4,6 +4,7 @@ import { useNavigation, type StaticScreenProps } from "@react-navigation/native"
 import { EnvironmentId } from "@t3tools/contracts";
 import { providerClients } from "@t3tools/client-runtime/provider-clients";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
+import { creditSummary } from "@t3tools/shared/usageCredit";
 import {
   collectHttpQuotaSources,
   collectLimitAccounts,
@@ -214,6 +215,16 @@ function PoolWindowRow({
   const inlineReset = wide && segmentWidth >= 150;
   const inlineName = wide && segmentWidth >= 220;
   const nextRefill = pool.resets.find((reset) => reset.at > now && reset.restoresPercent > 0);
+  const creditAccounts = pool.members.flatMap(({ account }) =>
+    account.credit ? [{ account, credit: account.credit }] : [],
+  );
+  const creditLines = creditAccounts.map(({ account, credit }) => {
+    const line = creditSummary(credit).join(" · ");
+    return {
+      key: account.key,
+      text: creditAccounts.length > 1 ? `${accountName(account, m)}: ${line}` : line,
+    };
+  });
   const openAccount = (account: LimitAccount) =>
     navigation.navigate("SettingsUsageAccount", {
       accountKey: account.key,
@@ -265,6 +276,11 @@ function PoolWindowRow({
           </PaceGap>
         </View>
       ) : null}
+      {creditLines.map(({ key, text }) => (
+        <Text key={key} className="text-sm tabular-nums text-foreground-muted">
+          {text}
+        </Text>
+      ))}
       {reset || pool.pace ? (
         <View className="flex-row flex-wrap items-center justify-between gap-x-2 gap-y-1">
           {reset ? (
@@ -287,6 +303,7 @@ function PoolWindowRow({
           description,
           quotaLabel,
           timeLeft === null ? null : gt`${{ timeLeft }}% of the window left`,
+          ...creditLines.map(({ text }) => text),
           reset,
           pool.pace && m(PACE_LABEL[pool.pace]),
         ]
@@ -834,6 +851,18 @@ export function UsageLimitAccountScreen({ route }: AccountScreenProps) {
                 </Text>
               ) : null}
             </View>
+            {account.credit ? (
+              <View className="gap-1 rounded-[24px] border-continuous bg-grouped-card p-4">
+                <Text className="text-sm font-t3-medium text-foreground">
+                  <T context="a plan's prepaid usage credit, section heading">Credit</T>
+                </Text>
+                {creditSummary(account.credit).map((part) => (
+                  <Text key={part} className="text-sm text-foreground-muted">
+                    {part}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
             <View className="gap-2 rounded-[24px] border-continuous bg-grouped-card p-4">
               <Text className="text-sm font-t3-medium text-foreground">
                 {account.environments.length
