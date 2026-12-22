@@ -14243,6 +14243,8 @@
       "v": "v"
     }
   ],
+  "a28f372569701dcc": "Gränser för OpenRouter gratisnivå",
+  "9c5a7bc592c9778e": "Visa OpenRouters dagliga förfrågningskvot för gratismodeller under Gränser. Utgiftsbudgetar för nycklar visas alltid när de är inställda.",
   "eaf3beb8101eccd9": "Inget valt",
   "dea49c81fa97b424": "Labs-funktioner är inte stabila",
   "1e238b283c385d38": "Slå bara på det du vill prova. Du kan stänga av dem här senare.",

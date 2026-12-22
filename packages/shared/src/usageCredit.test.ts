@@ -1,7 +1,7 @@
 import type { ServerProviderUsageCredit } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { creditSummary } from "./usageCredit.ts";
+import { creditAppliesToWindow, creditSummary } from "./usageCredit.ts";
 
 const credit: ServerProviderUsageCredit = {
   allowanceUsd: 60,
@@ -96,5 +96,17 @@ describe("creditSummary", () => {
       "$0.00 left, expires Jan 1",
       "$12.40 of $250 overage",
     ]);
+  });
+
+  it("omits expiration on lifetime credits and scopes credits by windowId when set", () => {
+    const lifetime: ServerProviderUsageCredit = {
+      allowanceUsd: 50,
+      balanceUsd: 37.5,
+      windowId: "openrouter_budget",
+    };
+    expect(creditSummary(lifetime)).toEqual(["$12.50 of $50 used", "$37.50 left"]);
+    expect(creditAppliesToWindow(lifetime, "openrouter_budget")).toBe(true);
+    expect(creditAppliesToWindow(lifetime, "openrouter_free_daily")).toBe(false);
+    expect(creditAppliesToWindow(credit, "anything")).toBe(true);
   });
 });
