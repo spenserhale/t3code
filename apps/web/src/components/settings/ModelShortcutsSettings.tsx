@@ -18,6 +18,7 @@ import { createModelSelection } from "@t3tools/shared/model";
 import { resolveProviderEffortSlider } from "@t3tools/shared/modelShortcuts";
 import { useLocation, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import * as Equal from "effect/Equal";
+import { useMessages } from "gt-react";
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
@@ -28,7 +29,10 @@ import {
   providerInstanceEntriesFor,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
-import { useEnvironmentProviders, useEnvironments } from "../../state/environments";
+import {
+  useEnvironmentProvidersIgnoringCheckedAt,
+  useEnvironments,
+} from "../../state/environments";
 import { EMPTY_SERVER_PROVIDERS } from "../../state/server";
 import { getDisplayModelName } from "../chat/providerIconUtils";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
@@ -262,6 +266,7 @@ function ProjectListControl(props: {
 }
 
 export function ModelShortcutsSettings() {
+  const messages = useMessages();
   const searchableSetting = useSearchableSetting();
   const { scope, search, selectScope, target, targets, connectedEnvironments } = useSettingsScope();
   const settings = useScopedSettings();
@@ -270,7 +275,7 @@ export function ModelShortcutsSettings() {
   const canWrite = useScopedSettingsWriteAllowed();
   const clearOverrides = useClearScopedSettings();
   const { environments } = useEnvironments();
-  const providersByEnvironment = useEnvironmentProviders();
+  const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   const representative = target
     ? environments.find((environment) => environment.environmentId === target.environmentId)
     : undefined;
@@ -282,7 +287,7 @@ export function ModelShortcutsSettings() {
   const modelOptions = getCustomModelOptionsByInstance(settings, providers);
   const unavailableEnvironments = useScopedModelUnavailableEnvironments(settings, entries);
   const disabledReason = (instanceId: ProviderInstanceId, model: string) =>
-    scopedModelDisabledReason(unavailableEnvironments(instanceId, model));
+    scopedModelDisabledReason(unavailableEnvironments(instanceId, model), messages);
   const isProjectScope = scope.kind === "project" || scope.kind === "checkout";
   const unsupportedLabels = connectedEnvironments
     .filter(

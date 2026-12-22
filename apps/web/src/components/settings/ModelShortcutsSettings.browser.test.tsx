@@ -136,7 +136,7 @@ vi.mock(import("../../state/environments"), async (original) => ({
       },
     ],
   })) as never,
-  useEnvironmentProviders: () =>
+  useEnvironmentProvidersIgnoringCheckedAt: () =>
     new Map([
       [
         environmentId,
