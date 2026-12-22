@@ -40,6 +40,7 @@ import { OpenAI } from "../Icons";
 import { Alert, AlertTitle } from "../ui/alert";
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { CreditLines } from "./UsageCreditLines";
+import { BalanceLines } from "./UsageBalanceLines";
 import { PaceIcon, ResetCreditDialog, barColor, usePaceMark, useResetCredit } from "./UsageLimits";
 import {
   collectExternalUsageLinks,
@@ -798,6 +799,7 @@ function PoolSection({
           />
         );
       })}
+      <BalanceLines accounts={pool.accounts} now={now} />
     </section>
   );
 }

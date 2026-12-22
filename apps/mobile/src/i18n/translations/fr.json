@@ -14389,6 +14389,28 @@
   ],
   "c868b348e6b2f4b0": "Retirer de la file d’attente",
   "a8edc9a3b31cf829": "Retirer de la file d’attente ?",
+  "d2c9cad2ab000d6f": [["amount"], " réservé"],
+  "4abd3c5cc3e9ed12": [["amount"], " ce mois-ci"],
+  "68b1466d890b73cd": [
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "restants"
+  ],
+  "2b6d722ca477be23": [
+    "Au",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "eaf3beb8101eccd9": "Aucune sélection",
   "dea49c81fa97b424": "Les fonctionnalités Labs ne sont pas stables",
   "1e238b283c385d38": "N’activez que ce que vous voulez essayer. Vous pourrez les désactiver ici plus tard.",
