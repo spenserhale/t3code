@@ -86,6 +86,7 @@ import {
 } from "./ThreadActivityBanners";
 import { useForceStopThread } from "./useForceStopThread";
 import { useAtomValue } from "@effect/atom-react";
+import { useThreadWaitLabel } from "../../state/threadWaits";
 import type { RunStopPresentation } from "@t3tools/client-runtime/state/thread-execution";
 import { Atom } from "effect/reactivity";
 import { environmentThreadDetails } from "../../state/threads";
@@ -673,10 +674,12 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     : null;
   const snoozedUntil = activeThreadShell?.snoozedUntil ?? null;
   const settledAt = activeThreadShell?.settledAt ?? null;
+  const waitLabel = useThreadWaitLabel(activeThreadShell);
   const threadStatusLine = activeThreadSnoozed ? (
     limitRecoveryHoldsSnooze ? null : (
       <SnoozedThreadStatusLine
         snoozedUntil={snoozedUntil}
+        waitLabel={waitLabel}
         isUnsnoozing={isUnsnoozing}
         actionDisabled={!canTriageThread || isUnsnoozing}
         onAction={() => void handleUnsnoozeActiveThreadStable()}
