@@ -3,10 +3,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   canCreateProjectInEnvironment,
-  getAddProjectInitialQuery,
-  getCloneDestinationPath,
   getCloneDirectoryName,
-  getCloneDirectoryPath,
 } from "@t3tools/client-runtime/operations/projects";
 import {
   findPromptLinkProjects,
@@ -36,6 +33,8 @@ import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "rea
 
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { isElectron } from "~/env";
+import { useIncludeOrganizationPath } from "~/hooks/useIncludeOrganizationPath";
+import { getCloneSuggestion, githubForkLookup } from "~/lib/cloneDestination";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { newProjectId } from "~/lib/utils";
@@ -47,6 +46,7 @@ import { allReachableShellsLiveAtom, environmentShell } from "~/state/shell";
 import { sourceControlEnvironment } from "~/state/sourceControl";
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { useAtomQueryRunner } from "~/state/use-atom-query-runner";
 
 import { usePullRequestHandoffs } from "../pullRequest/usePullRequestActions";
 import { sortScopedProjectsForSidebar } from "../Sidebar.logic";
@@ -116,6 +116,10 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
   const ready = useAtomValue(allReachableShellsLiveAtom);
   const projects = useProjects();
   const { environments } = useEnvironments();
+  const [includeOrganization] = useIncludeOrganizationPath();
+  const lookupRepository = useAtomQueryRunner(sourceControlEnvironment.repository, {
+    reportFailure: false,
+  });
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const handleNewThread = useNewThreadHandler();
   const { scratchEnvironmentId, openScratchProject } = useScratchProject();
@@ -233,6 +237,8 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
     }
     setState({ status: "opening" });
     const remoteUrl = repository.url;
+    const input = includeOrganization ? githubForkLookup(remoteUrl) : null;
+    const lookup = input ? await lookupRepository({ environmentId, input }) : null;
     const settings = serverConfig.settings;
     const result = await startProjectClone({
       environmentId,
@@ -241,12 +247,14 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
         title: getCloneDirectoryName(remoteUrl),
         createdAt: new Date().toISOString(),
         remoteUrl,
-        destinationPath: getCloneDestinationPath(
-          settings.ghqCloneLayout
-            ? getAddProjectInitialQuery(settings.addProjectBaseDirectory)
-            : newProjectsRoot,
-          getCloneDirectoryPath(remoteUrl, settings.ghqCloneLayout === true),
-        ),
+        destinationPath: getCloneSuggestion({
+          remoteUrl,
+          parentNameWithOwner:
+            lookup?._tag === "Success" ? lookup.value.parentNameWithOwner : undefined,
+          settings,
+          includeOrganization,
+          newProjectsRoot,
+        }).path,
       },
     });
     if (result._tag === "Failure") {
