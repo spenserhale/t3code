@@ -120,6 +120,7 @@ import {
 import { type ThreadFindMatch } from "./threadFind";
 import { useThreadFindNavigation } from "./useThreadFindNavigation";
 import { TooltipProvider, TooltipScrollDismissArea } from "../ui/tooltip";
+import { TurnUsageSummary } from "../usage/ThreadUsageDisplay";
 import { WorktreeSetupCard } from "./WorktreeSetupCard";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
@@ -2412,7 +2413,12 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           loading={loading}
           onToggle={toggle}
           agents={row.agents}
-          label={error ? `${row.label} · ${error}` : row.label}
+          label={
+            <>
+              {error ? `${row.label} · ${error}` : row.label}
+              <TurnUsageSummary threadRef={ctx.threadRef} runId={row.runId} />
+            </>
+          }
         />
         <TimelineRowTimestamp
           createdAt={row.createdAt}
