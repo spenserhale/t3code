@@ -33,6 +33,27 @@ const StoredCredential = Schema.fromJsonString(
 );
 const decodeStored = Schema.decodeUnknownOption(StoredCredential);
 const encodeStored = Schema.encodeSync(StoredCredential);
+const decodePackedJira = Schema.decodeUnknownOption(
+  Schema.fromJsonString(
+    Schema.Struct({
+      site: Schema.String,
+      email: Schema.String,
+      token: Schema.String,
+    }),
+  ),
+);
+
+export function unpackJiraCredential(
+  tracker: string,
+  token: string,
+): IssueTrackerCredential | undefined {
+  if (tracker !== "jira") return undefined;
+  const packed = decodePackedJira(token);
+  if (Option.isNone(packed)) return undefined;
+  const { site, email, token: secret } = packed.value;
+  return { fields: { site, email }, token: secret };
+}
+
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 
@@ -46,9 +67,15 @@ export function encodeIssueTrackerCredential(credential: IssueTrackerCredential)
   );
 }
 
-export function decodeIssueTrackerCredential(bytes: Uint8Array): IssueTrackerCredential {
+export function decodeIssueTrackerCredential(
+  bytes: Uint8Array,
+  tracker: string,
+): IssueTrackerCredential {
   const text = decoder.decode(bytes);
-  return Option.getOrElse(decodeStored(text), () => ({ token: text, fields: {} }));
+  return Option.getOrElse(
+    decodeStored(text),
+    () => unpackJiraCredential(tracker, text) ?? { token: text, fields: {} },
+  );
 }
 
 const make = Effect.gen(function* () {
@@ -59,7 +86,7 @@ const make = Effect.gen(function* () {
         Effect.flatMap(IssueTrackerHost.IssueTrackerAccount, (accountId) =>
           secrets.get(issueTrackerSecretName(tracker, accountId)),
         ).pipe(
-          Effect.map(Option.map(decodeIssueTrackerCredential)),
+          Effect.map(Option.map((bytes) => decodeIssueTrackerCredential(bytes, tracker))),
           Effect.mapError(
             (cause) =>
               new IssueTrackerError({
