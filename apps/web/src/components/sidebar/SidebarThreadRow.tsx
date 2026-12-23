@@ -2366,6 +2366,8 @@ const scrollHighlightedResultIntoView = (node: HTMLLIElement | null) => {
 };
 
 export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props: {
+  /** Names the section this row starts. */
+  heading?: string | undefined;
   isSettled: boolean;
   thread: SidebarThreadSummary;
   project: EnvironmentProject | null;
@@ -2474,6 +2476,11 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
       className="list-none"
       {...fileDropHandlers}
     >
+      {props.heading ? (
+        <div className="px-2.5 pt-3 pb-1 text-xs font-medium text-sidebar-muted-foreground">
+          {props.heading}
+        </div>
+      ) : null}
       <ThreadHoverCardTrigger
         card={
           <SidebarThreadTooltip
