@@ -47,6 +47,7 @@ import {
   shouldRefreshCodexProviderOnInterval,
   withCodexAppServerClient,
 } from "../CodexProvider.ts";
+import { startCodexLiveVoice } from "../CodexLiveVoice.ts";
 import { resolveCodexLaunchArgs } from "../codexLaunchArgs.ts";
 import {
   watchDirectoryEntry,
@@ -508,6 +509,18 @@ export const CodexDriver: ProviderDriver<
           ),
         );
 
+    const startLiveVoice: NonNullable<ProviderInstance["startLiveVoice"]> = (input) =>
+      startCodexLiveVoice(
+        {
+          binaryPath: effectiveConfig.binaryPath,
+          homePath: effectiveConfig.homePath,
+          launchArgs: resolveCodexLaunchArgs(effectiveConfig.launchArgs, processEnv),
+          cwd: process.cwd(),
+          environment: processEnv,
+        },
+        input,
+      ).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+
     // `codex login` and `codex logout` rewrite auth.json outside T3.
     // A missing home cannot be watched, so wait for it, watch it, and recheck once that watch
     // is ready: a login written before then produces no event.
@@ -575,6 +588,7 @@ export const CodexDriver: ProviderDriver<
       snapshot,
       snapshotForCwd,
       consumeResetCredit,
+      startLiveVoice,
       auth,
       invalidateCaches: codexHelper.invalidateAll,
       // On Windows the idle helper locks the executable the updater must replace.
