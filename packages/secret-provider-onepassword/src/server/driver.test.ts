@@ -10,7 +10,7 @@ import * as Layer from "effect/Layer";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { ChildProcessSpawner } from "effect/process";
+import { type ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as NodeFS from "node:fs";
 
 import { OnePasswordAccount } from "../shared/definition.ts";
@@ -29,14 +29,19 @@ type OpResult = {
 
 function fakeOp(answer: (args: ReadonlyArray<string>) => OpResult) {
   const invocations: Array<ReadonlyArray<string>> = [];
+  const options: Array<ChildProcess.CommandOptions> = [];
   const spawned = Deferred.makeUnsafe<void>();
   const layer = Layer.mergeAll(
     Layer.succeed(
       ChildProcessSpawner.ChildProcessSpawner,
       ChildProcessSpawner.make((command) =>
         Effect.sync(() => {
-          const { args } = command as unknown as { readonly args: ReadonlyArray<string> };
+          const { args, options: commandOptions } = command as unknown as {
+            readonly args: ReadonlyArray<string>;
+            readonly options: ChildProcess.CommandOptions;
+          };
           invocations.push(args);
+          options.push(commandOptions);
           Deferred.doneUnsafe(spawned, Effect.void);
           const result = answer(args);
           const exitCode = result.hang
@@ -64,7 +69,7 @@ function fakeOp(answer: (args: ReadonlyArray<string>) => OpResult) {
     NodeFileSystem.layer,
     NodeCrypto.layer,
   );
-  return { layer, invocations, spawned };
+  return { layer, invocations, options, spawned };
 }
 
 // Answers `op inject` by substituting each `{{ reference }}` in the template file it was handed.
@@ -156,6 +161,19 @@ describe("1Password driver", () => {
 
       assert.deepStrictEqual(yield* Fiber.join(reading), [undefined, undefined]);
       assert.strictEqual(op.invocations.length, 1);
+    }).pipe(Effect.provide(op.layer));
+  });
+
+  // 1Password asks again for each process session, and a detached child starts its own.
+  it.effect("keeps every call in the server's process session, so one approval covers them", () => {
+    const op = fakeOp((args) => (args.includes("inject") ? { code: 1 } : { stdout: "sk-a" }));
+    return Effect.gen(function* () {
+      yield* driver.read({ account }, ["op://Private/OpenAI/credential", "op://Private/Other/key"]);
+
+      assert.deepStrictEqual(
+        op.options.map(({ detached }) => detached),
+        [false, false, false],
+      );
     }).pipe(Effect.provide(op.layer));
   });
 });

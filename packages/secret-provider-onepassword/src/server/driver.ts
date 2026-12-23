@@ -15,13 +15,17 @@ const ONE_PASSWORD_BINARY = "op";
 const READ_TIMEOUT = Duration.seconds(45);
 
 // `--cache=false` skips the `op daemon`, which hangs on prompts a background server cannot show.
+// Not detached: that starts a new process session, and 1Password asks again for each one.
 const runOnePassword = Effect.fn("OnePasswordDriver.runOnePassword")(function* (
   args: ReadonlyArray<string>,
 ) {
   const spawnCommand = yield* resolveSpawnCommand(ONE_PASSWORD_BINARY, ["--cache=false", ...args]);
   return yield* spawnAndCollect(
     ONE_PASSWORD_BINARY,
-    ChildProcess.make(spawnCommand.command, spawnCommand.args, { shell: spawnCommand.shell }),
+    ChildProcess.make(spawnCommand.command, spawnCommand.args, {
+      shell: spawnCommand.shell,
+      detached: false,
+    }),
   );
 });
 
