@@ -5,6 +5,10 @@ import type {
   AcpRegistryListProvidersResult,
   AcpRegistryOperationError,
   AcpRegistrySetProviderInput,
+  LiveVoiceCallEvent,
+  LiveVoiceCallInput,
+  LiveVoiceError,
+  LiveVoiceReply,
   ProviderDriverKind,
   ResolvedProviderInstanceEnvironment,
   ProviderInstanceId,
@@ -41,6 +45,14 @@ export type ProviderWorkspaceSnapshot = ServerProvider &
     readonly workspaceModelsPending?: boolean;
   };
 
+export type LiveVoiceStartInput = Omit<LiveVoiceCallInput, "callId">;
+
+export interface LiveVoiceSession {
+  /** Ends when the provider closes the call. */
+  readonly events: Stream.Stream<LiveVoiceCallEvent, LiveVoiceError>;
+  readonly reply: (reply: LiveVoiceReply) => Effect.Effect<void, LiveVoiceError>;
+}
+
 export interface ProviderInstance {
   readonly instanceId: ProviderInstanceId;
   readonly driverKind: ProviderDriverKind;
@@ -73,6 +85,10 @@ export interface ProviderInstance {
   readonly consumeResetCredit?: (
     creditId: string | undefined,
   ) => Effect.Effect<ProviderConsumeResetCreditOutcome, ProviderDriverError>;
+  /** Starts a live voice call that ends with the scope. */
+  readonly startLiveVoice?: (
+    input: LiveVoiceStartInput,
+  ) => Effect.Effect<LiveVoiceSession, LiveVoiceError, Scope.Scope>;
   readonly orchestrationAdapter: ProviderAdapter.ProviderAdapter["Service"];
   readonly textGeneration: ProviderTextGeneration;
   /** Its text generation can investigate a checkout read-only, which review guides need. */

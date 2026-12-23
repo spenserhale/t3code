@@ -1,0 +1,86 @@
+import { T, useGT } from "gt-react";
+import { AudioLinesIcon, MicIcon, MicOffIcon, PhoneOffIcon } from "lucide-react";
+
+import {
+  endLiveVoiceCall,
+  toggleLiveVoiceMute,
+  useLiveVoiceStore,
+} from "../liveVoice/liveVoiceStore";
+import { cn } from "../lib/utils";
+import { VOICE_LEVEL_PILL_SURFACE } from "./chat/VoiceInputPill";
+import { Button } from "./ui/button";
+import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { useSidebarVisibility } from "./ui/sidebar";
+
+/** What the call is doing, with mute and hang up. */
+export function LiveVoiceControls({ size }: { size: "icon-xs" | "icon-sm-pill" }) {
+  const gt = useGT();
+  const phase = useLiveVoiceStore((state) => state.phase);
+  const muted = useLiveVoiceStore((state) => state.muted);
+  const working = useLiveVoiceStore((state) => state.working);
+  const muteLabel = muted ? gt`Unmute microphone` : gt`Mute microphone`;
+  const endLabel = gt`End voice call`;
+  return (
+    <div className="flex items-center gap-1.5">
+      <AudioLinesIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1 truncate font-medium" role="status">
+        {phase === "connecting" ? (
+          <T>Connecting…</T>
+        ) : working ? (
+          <T>Working…</T>
+        ) : muted ? (
+          <T>Muted</T>
+        ) : (
+          <T>Listening</T>
+        )}
+      </span>
+      <SharedTooltipTrigger
+        render={
+          <Button
+            aria-label={muteLabel}
+            aria-pressed={muted}
+            onClick={toggleLiveVoiceMute}
+            size={size}
+            variant="ghost"
+          />
+        }
+        label={muteLabel}
+      >
+        {muted ? <MicOffIcon /> : <MicIcon />}
+      </SharedTooltipTrigger>
+      <SharedTooltipTrigger
+        render={
+          <Button aria-label={endLabel} onClick={endLiveVoiceCall} size={size} variant="ghost" />
+        }
+        label={endLabel}
+      >
+        <PhoneOffIcon />
+      </SharedTooltipTrigger>
+    </div>
+  );
+}
+
+/** Keeps a live microphone visible and in reach while the sidebar's call panel is out of view. */
+export function LiveVoiceIndicator() {
+  const gt = useGT();
+  const active = useLiveVoiceStore((state) => state.phase !== "idle");
+  if (!active) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-3 z-100 flex justify-center px-4">
+      <section
+        aria-label={gt`Voice call`}
+        className={cn(
+          VOICE_LEVEL_PILL_SURFACE,
+          "pointer-events-auto max-w-full rounded-full p-0.5 ps-3 text-sm [-webkit-app-region:no-drag]",
+        )}
+      >
+        <LiveVoiceControls size="icon-sm-pill" />
+      </section>
+    </div>
+  );
+}
+
+/** The indicator for the chat page, which already shows the panel while its sidebar is open. */
+export function SidebarHiddenLiveVoiceIndicator() {
+  return useSidebarVisibility() ? null : <LiveVoiceIndicator />;
+}
