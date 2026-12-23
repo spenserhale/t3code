@@ -78,7 +78,11 @@ export function SidebarThreadHeader({
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={resultsVisible}
-          aria-controls={resultsVisible ? "sidebar-thread-search-results" : undefined}
+          aria-controls={
+            resultsVisible
+              ? "sidebar-thread-search-suggestions sidebar-thread-search-results"
+              : undefined
+          }
           aria-activedescendant={
             activeResultExists
               ? `sidebar-thread-search-result-${activeSearchResultIndex}`

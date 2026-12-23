@@ -116,6 +116,7 @@ An agent can also designate a PR for review when it launches a dedicated thread.
 ## Find and reference work
 
 - **Command palette** (`Cmd/Ctrl+K`): Searches threads across connected environments by title, branch, PR, project, and message contents (use `"exact phrase"` for exact matches). On mobile, use the thread list search (or `Cmd+K` on iPad with a keyboard).
+- **Search filters** (web/desktop, beta): Turn on **Settings → Labs → Search filters**, then narrow the sidebar's Search by typing `project:`, `status:`, or `thread:` (titles only, also `title:`), or `p:`, `s:`, and `t:` for short. Click into an empty Search to see the filters; typing the name of a status or project offers its filter too. Pick a suggestion with `Tab`. `project:web` covers every project with a name like that; `project:"web"` covers that project alone. Combine filters with each other and with plain words, such as `p:web s:working login`. `status:done` means finished but not opened yet; `status:settled` means put away.
 - **Copy reference**: Copies the linked PR URL if one exists, otherwise a thread link that pastes into any composer as a thread chip. Use **Copy link** in the thread menu (or **Copy thread** on mobile) to force a thread link, or **Copy other → Thread ID** for scripts and the `t3` CLI.
 
 ## Usage limits, subagents, and thread details
