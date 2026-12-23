@@ -82,6 +82,8 @@ export const DesktopBrowserCommand = Schema.Union([
     /** The item's title, when known before anything is read, such as a new login's. */
     loginTitle: Schema.optional(Schema.String),
     candidates: Schema.optional(Schema.Array(PreviewLoginChoice)),
+    /** The logins are being listed: nothing to allow, only a wait the user can cancel. */
+    finding: Schema.optional(Schema.Boolean),
     /** The item the agent named, such as `op://Vault/Item`, or the secret a command uses. */
     reference: Schema.optional(Schema.String),
     /** The command a secret is for, as the user reads it. */

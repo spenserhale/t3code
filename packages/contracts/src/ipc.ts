@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import type { DatabaseMigrationProgress } from "./server.ts";
 import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
+import type { PreviewLoginChoice } from "./previewLogin.ts";
 
 import { SnapShotSource } from "./chatAttachment.ts";
 import { EnvironmentId, PortSchema, TrimmedNonEmptyString } from "./baseSchemas.ts";
@@ -1134,21 +1135,31 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
-export interface DesktopSecretApproval {
+/** A card the desktop app shows above the composer. `false` answers every kind: deny or cancel. */
+export type DesktopSecretApproval = {
   readonly threadId: string;
   readonly threadLabel: string;
   readonly message: string;
   readonly detail: readonly string[];
-  readonly command?: string;
-  readonly threadNote: string;
-}
+} & (
+  | { readonly kind: "allow"; readonly command?: string; readonly threadNote: string }
+  /** Saved logins are being listed; there is only the wait to cancel. */
+  | { readonly kind: "finding" }
+  | {
+      readonly kind: "choose";
+      /** Where the chosen login is filled. */
+      readonly origin: string;
+      readonly logins: readonly PreviewLoginChoice[];
+      readonly expiresAt: number;
+    }
+);
 
 export type DesktopSecretApprovalAnswer = "once" | "thread" | false;
 
-export interface PendingDesktopSecretApproval extends DesktopSecretApproval {
+export type PendingDesktopSecretApproval = DesktopSecretApproval & {
   readonly id: number;
-  readonly answer: (decision: DesktopSecretApprovalAnswer) => void;
-}
+  readonly answer: (decision: DesktopSecretApprovalAnswer | { readonly login: string }) => void;
+};
 
 export interface DesktopBridge {
   isCustomFrontend?: () => boolean;

@@ -4261,7 +4261,13 @@ const personalProvider = SecretProviderId.make("personal");
 /** What each password manager holds: its login for https://good.test and its identity. */
 const HELD = {
   Work: {
-    login: { id: "g1", title: "Good", vaultId: "v1", urls: ["https://good.test"] },
+    login: {
+      id: "g1",
+      title: "Good",
+      username: "username-value",
+      vaultId: "v1",
+      urls: ["https://good.test"],
+    },
     identity: { id: "me", title: "Me", vaultId: "v1" },
     values: { firstName: "Ada", lastName: "Lovelace", email: "ada@example.com" },
   },
@@ -4300,6 +4306,8 @@ const loginServer = (
     /** Where calls to the password managers are recorded, shared with `approvingDesktop`. */
     readonly trail?: Array<string>;
     readonly websites?: Partial<Record<keyof typeof HELD, ReadonlyArray<string>>>;
+    /** What a listing waits for, as a password manager waits for its own approval. */
+    readonly unlocked?: Effect.Effect<void>;
   } = {},
 ) => {
   const { secret = (field: string) => `${field}-value`, showsNewPassword = true } = options;
@@ -4328,8 +4336,9 @@ const loginServer = (
     unattended: ({ account }) => account === "Work" && options.unattended === true,
     logins: {
       list: ({ account }) =>
-        Effect.sync(() => {
+        Effect.gen(function* () {
           trail.push(`list ${account} logins`);
+          yield* options.unlocked ?? Effect.void;
           return account === "Work" && options.noWorkLogin ? [] : [loginFor(account)];
         }),
       lookup: ({ account }, reference) =>
@@ -5546,6 +5555,8 @@ const approvingDesktop = (
   answers: ReadonlyArray<DesktopChannel.DesktopApproval> = ["once"],
   trail?: Array<string>,
   choose?: (candidates: ReadonlyArray<PreviewLoginChoice>) => Effect.Effect<string | undefined>,
+  /** Runs when the wait for a listing is shown, which nobody cancels. */
+  finding?: Effect.Effect<unknown>,
 ) =>
   Layer.succeed(DesktopChannel.DesktopBrowserChannel, {
     available: true,
@@ -5562,10 +5573,12 @@ const approvingDesktop = (
     viewerSize: () => Effect.void,
     loginFilled: () => Effect.void,
     approveLogin: (key, _timeoutMs, prompt) =>
-      Effect.sync(() => {
-        trail?.push(`ask ${prompt.kind ?? "login"}`);
-        return answers[asked.push({ key, prompt }) - 1] ?? answers.at(-1)!;
-      }),
+      prompt.finding
+        ? (finding ?? Effect.void).pipe(Effect.andThen(Effect.never))
+        : Effect.sync(() => {
+            trail?.push(`ask ${prompt.kind ?? "login"}`);
+            return answers[asked.push({ key, prompt }) - 1] ?? answers.at(-1)!;
+          }),
     ...(choose === undefined
       ? {}
       : { chooseLogin: (_key, _timeoutMs, prompt) => choose(prompt.candidates) }),
@@ -5597,11 +5610,7 @@ it.live(
             login: "work/g1",
           });
           expect(filled).toMatchObject({ status: "filled", login: { id: "personal/p1" } });
-          expect(server.readFields).toEqual([
-            { id: "g1", fields: ["username"] },
-            { id: "p1", fields: ["username"] },
-            { id: "p1", fields: ["username", "password"] },
-          ]);
+          expect(server.readFields).toEqual([{ id: "p1", fields: ["username", "password"] }]);
           expect(yield* invoke("fillLogin", { login: "work/g1" })).toMatchObject({
             status: "filled",
             login: { id: "work/g1" },
@@ -5817,8 +5826,28 @@ it.live("navigation while choosing refuses before password read or write", () =>
         const { invoke } = yield* openLoginTab;
         const refused = yield* invoke("fillLogin").pipe(Effect.flip);
         expect(refused.message).toContain("page changed");
-        expect(server.readFields.every((read) => read.fields.join() === "username")).toBe(true);
+        expect(server.readFields).toEqual([]);
         expect((yield* passwordField(context)).value).toBe("");
+      }).pipe(Effect.provide(server.layer));
+    }),
+  );
+});
+
+it.live("tells the desktop it is finding logins while the password manager waits", () => {
+  const shown = Deferred.makeUnsafe<void>();
+  const server = loginServer(
+    approvingDesktop([], ["once"], undefined, undefined, Deferred.succeed(shown, undefined)),
+    { unlocked: Deferred.await(shown) },
+  );
+  return Effect.scoped(
+    Effect.gen(function* () {
+      yield* realLoginBrowser;
+      yield* Effect.gen(function* () {
+        const { invoke } = yield* openLoginTab;
+        expect(yield* invoke("fillLogin")).toMatchObject({
+          status: "filled",
+          login: { id: "work/g1" },
+        });
       }).pipe(Effect.provide(server.layer));
     }),
   );
@@ -5865,10 +5894,7 @@ it.live(
               { id: "work/g1", username: "username-value", websites: ["https://www.source.test"] },
             ],
           });
-          expect(server.readFields).toEqual([
-            { id: "g1", fields: ["username"] },
-            { id: "g1", fields: ["username", "password"] },
-          ]);
+          expect(server.readFields).toEqual([{ id: "g1", fields: ["username", "password"] }]);
           expect((yield* passwordField(context)).value).toBe("password-value");
         }).pipe(Effect.provide(server.layer));
       }),

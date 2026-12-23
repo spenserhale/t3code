@@ -9,6 +9,9 @@ import { BrowserWindow, type WebContents } from "electron";
 
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
+import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
+import { siteName } from "./LoginApprovalDialog.ts";
+import * as SecretCard from "./SecretCard.ts";
 
 type LoginChoicePrompt = Extract<DesktopBrowserCommand, { readonly type: "loginApproval" }> & {
   readonly candidates: ReadonlyArray<PreviewLoginChoice>;
@@ -46,11 +49,49 @@ const websiteOrigins = (websites: ReadonlyArray<string>) => {
 const make = Effect.gen(function* () {
   const dialog = yield* ElectronDialog.ElectronDialog;
   const windows = yield* ElectronWindow.ElectronWindow;
+  const cards = yield* SecretCard.SecretCard;
+  const settings = yield* DesktopAppSettings.DesktopAppSettings;
   const oneAtATime = yield* Semaphore.make(1);
   return LoginChoiceDialog.of({
     choose: Effect.fn("LoginChoiceDialog.choose")(function* (guest, prompt, cancelled) {
       if (prompt.candidates.length === 0 || !prompt.origin || cancelled?.aborted) return undefined;
       const expiresAt = (yield* Clock.currentTimeMillis) + prompt.timeoutMs;
+      if ((yield* settings.get).customFrontend === null) {
+        const main = Option.getOrUndefined(yield* windows.main);
+        if (main === undefined || prompt.timeoutMs <= 0) return undefined;
+        yield* windows.reveal(main);
+        const threadLabel = prompt.threadTitle || prompt.threadId;
+        const on = prompt.machine ? ` on ${prompt.machine}` : "";
+        const chosen = yield* cards.ask(
+          main,
+          {
+            kind: "choose",
+            threadId: prompt.threadId,
+            threadLabel: `${threadLabel}${on}`,
+            message: `Choose a login for ${siteName(prompt.origin)}`,
+            detail: [
+              `For ${prompt.agent || "an agent"} in "${threadLabel}"${on}. It will not see the password or code.`,
+            ],
+            origin: prompt.origin,
+            logins: prompt.candidates,
+            expiresAt,
+          },
+          {
+            timeoutMs: prompt.timeoutMs,
+            cancelled,
+            none: undefined,
+            accept: (data) =>
+              prompt.candidates.find(
+                ({ id }) =>
+                  typeof data === "object" && data !== null && "login" in data && data.login === id,
+              )?.id,
+          },
+        );
+        return cancelled?.aborted || (yield* Clock.currentTimeMillis) >= expiresAt
+          ? undefined
+          : chosen;
+      }
+      // A custom frontend is never handed a reply port, so there the system asks.
       const choose = oneAtATime.withPermits(1)(
         Effect.gen(function* () {
           if ((yield* Clock.currentTimeMillis) >= expiresAt || cancelled?.aborted) return undefined;
