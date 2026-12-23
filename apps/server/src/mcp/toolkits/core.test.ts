@@ -48,6 +48,7 @@ import * as ProviderAdapterRegistry from "../../orchestration-v2/ProviderAdapter
 import * as ThreadManagement from "../../orchestration-v2/ThreadManagementService.ts";
 import * as ThreadViewers from "../../orchestration-v2/ThreadViewers.ts";
 import * as PreviewBrowser from "../../preview/PreviewBrowser.ts";
+import * as ProjectService from "../../project/ProjectService.ts";
 import * as DocumentText from "../../provider/DocumentText.ts";
 import * as ScheduledTaskService from "../../scheduledTasks/ScheduledTaskService.ts";
 import * as McpHttpServer from "../McpHttpServer.ts";
@@ -113,6 +114,7 @@ interface CoreSupportOptions {
   readonly adapterRegistry?: Layer.Layer<ProviderAdapterRegistry.ProviderAdapterRegistryV2>;
   readonly prefix?: string;
   readonly seedThreads?: ReadonlyArray<OrchestrationV2ThreadShell>;
+  readonly seedProjects?: ReadonlyArray<ProjectId>;
   readonly wrapThreads?: (
     real: ThreadManagement.ThreadManagementService["Service"],
   ) => Partial<ThreadManagement.ThreadManagementService["Service"]>;
@@ -165,6 +167,22 @@ const seedThreadsLayer = (shells: ReadonlyArray<OrchestrationV2ThreadShell>) =>
     }),
   );
 
+const seedProjectsLayer = (projectIds: ReadonlyArray<ProjectId>) =>
+  Layer.effectDiscard(
+    Effect.gen(function* () {
+      const projects = yield* ProjectService.ProjectService;
+      const fileSystem = yield* FileSystem.FileSystem;
+      for (const projectId of projectIds) {
+        yield* projects.create({
+          commandId: CommandId.make(`seed:core:project:${projectId}`),
+          projectId,
+          title: projectId,
+          workspaceRoot: yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-mcp-core-" }),
+        });
+      }
+    }),
+  );
+
 const layerCoreSupport = (options: CoreSupportOptions = {}) => {
   const layerBase = McpToolkitSupport.makeMcpTestBaseLayer({
     ...(options.adapterRegistry ? { adapterRegistry: options.adapterRegistry } : {}),
@@ -179,6 +197,7 @@ const layerCoreSupport = (options: CoreSupportOptions = {}) => {
     },
   });
   const layerSupport = seedThreadsLayer(options.seedThreads ?? []).pipe(
+    Layer.provideMerge(seedProjectsLayer(options.seedProjects ?? [])),
     Layer.provideMerge(layerBase),
   );
   const layerThreads =
@@ -249,6 +268,41 @@ it.effect("checks capability through the production registration", () =>
     ),
   ),
 );
+
+it.effect("a thread searches its own project, or every project when it asks", () => {
+  const caller = McpToolAccessTestkit.liveThreadShell(threadId);
+  const settled: OrchestrationV2ThreadShell = {
+    ...McpToolAccessTestkit.liveThreadShell(ThreadId.make("mcp-core-settled"), {
+      activeRunId: null,
+    }),
+    projectId: ProjectId.make("mcp-core-other-project"),
+    title: "Fix the limits labels",
+    settledOverride: "settled",
+    settledAt: caller.createdAt,
+  };
+  return Effect.gen(function* () {
+    const server = yield* McpServer.McpServer;
+    const search = (args: Record<string, unknown>) =>
+      server
+        .callTool({ name: "t3_thread_search", arguments: { query: "limits labels", ...args } })
+        .pipe(
+          Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+          Effect.provideService(McpSchema.McpServerClient, client),
+          Effect.map(({ structuredContent }) => structuredContent),
+        );
+    expect(yield* search({})).toMatchObject({ matches: [] });
+    expect(yield* search({ allProjects: true })).toMatchObject({
+      matches: [{ threadId: settled.id, projectId: settled.projectId }],
+    });
+  }).pipe(
+    Effect.provide(
+      layerThreadServer({
+        seedThreads: [caller, settled],
+        seedProjects: [caller.projectId, settled.projectId],
+      }),
+    ),
+  );
+});
 
 it("bounds public command rejections and redacts internal dispatch causes", () => {
   const command = { commandId: CommandId.make("mcp-core-command"), commandType: "thread.settle" };
