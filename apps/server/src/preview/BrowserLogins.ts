@@ -92,6 +92,12 @@ export interface BrowserLoginProvider {
   readonly unattended: boolean;
 }
 
+/** The providers that may ask the user something themselves, by name, for a prompt to list. */
+export const attendedAccounts = (providers: ReadonlyArray<BrowserLoginProvider>) =>
+  new Intl.ListFormat("en").format(
+    providers.filter(({ unattended }) => !unattended).map(({ account }) => account),
+  );
+
 /** Who "Allow for this thread" was given to. */
 export interface BrowserApprovalScope {
   readonly threadId: string;

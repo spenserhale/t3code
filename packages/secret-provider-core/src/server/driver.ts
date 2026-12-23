@@ -19,6 +19,8 @@ export type SecretProviderLoginField = "username" | "password" | "totp";
 export interface SecretProviderLogin {
   readonly id: string;
   readonly title: string;
+  /** Shown to the user choosing among logins, never to the agent. Absent when none is saved. */
+  readonly username?: string;
   readonly vault?: string;
   /** For a provider that must name the vault to read the login. Server-side only. */
   readonly vaultId?: string;
