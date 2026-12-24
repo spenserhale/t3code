@@ -10250,6 +10250,11 @@
     },
     "에서"
   ],
+  "e62db6dff02fe8ee": ["The agent waits ", ["time"]],
+  "8eabe12637a39eee": ["Saved for ", ["host"]],
+  "ffcb56bfa3d6bed0": "Other logins",
+  "11609dab3b38e29e": "Username unavailable",
+  "ae31a5d9bf7a7169": "No username saved",
   "3237699bd13dd4bb": "서브에이전트 중지",
   "075398ac562d74b0": "에이전트 세션 연결 끊기",
   "dc702d4d869058ac": [["name"], "을(를) 추가하지 못했습니다"],

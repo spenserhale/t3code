@@ -12,6 +12,7 @@ import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as LoginApprovalDialog from "./LoginApprovalDialog.ts";
+import * as SecretCard from "./SecretCard.ts";
 
 class TestPort extends NodeEvents.EventEmitter {
   start = vi.fn();
@@ -40,6 +41,7 @@ const makeSetup = Effect.fnUntraced(function* (
   const approvals = yield* LoginApprovalDialog.LoginApprovalDialog.pipe(
     Effect.provide(
       LoginApprovalDialog.layer.pipe(
+        Layer.provide(SecretCard.layer),
         Layer.provide(
           DesktopAppSettings.layerTest({
             ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
@@ -70,7 +72,7 @@ const makeSetup = Effect.fnUntraced(function* (
       syncAllAppearance: () => Effect.void,
     }),
   );
-  const ask = (cancelled?: AbortSignal) =>
+  const ask = (cancelled?: AbortSignal, finding = false) =>
     approvals.ask(
       undefined,
       {
@@ -80,6 +82,7 @@ const makeSetup = Effect.fnUntraced(function* (
         providerLabel: "Personal",
         origin: "https://example.com",
         timeoutMs: 119_992.40869140625,
+        ...(finding ? { finding } : {}),
       },
       cancelled,
     );
@@ -135,4 +138,35 @@ it.effect.each([
       assert.equal(boxes[0]?.defaultId, 0);
       assert.include(boxes[0]?.detail ?? "", "until the app restarts");
     }),
+);
+
+it.effect("tells what a listing waits for, and only Cancel answers it", () =>
+  Effect.gen(function* () {
+    const { ask, shown } = yield* setup;
+    const waiting = yield* ask(undefined, true).pipe(Effect.forkChild);
+    const { card, port } = yield* Queue.take(shown);
+    assert.strictEqual(card.kind, "finding");
+    assert.strictEqual(card.message, "Finding logins for example.com");
+    assert.include(card.detail.join(" "), "Personal");
+    port.emit("message", { data: false });
+    assert.strictEqual(yield* Fiber.join(waiting), false);
+  }),
+);
+
+it.effect.each([
+  ["the card went away", null],
+  ["a custom frontend is chosen", { directory: "/tmp/frontend" }],
+] as const)("keeps waiting until told to stop when %s", ([, customFrontend]) =>
+  Effect.gen(function* () {
+    const { ask, shown, boxes } = yield* makeSetup(customFrontend);
+    // oxlint-disable-next-line effecttsgo/abort-controller-in-effect -- The server cancels this request independently of its desktop fiber.
+    const controller = new AbortController();
+    const waiting = yield* ask(controller.signal, true).pipe(Effect.forkChild);
+    if (customFrontend === null) (yield* Queue.take(shown)).port.emit("close");
+    yield* TestClock.adjust(1000);
+    assert.isUndefined(waiting.pollUnsafe());
+    assert.lengthOf(boxes, 0);
+    controller.abort();
+    assert.strictEqual(yield* Fiber.join(waiting), false);
+  }),
 );

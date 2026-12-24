@@ -113,6 +113,8 @@ let cachedLocalEnvironmentEnabled: boolean | undefined;
 const approvals = new Map<number, PendingDesktopSecretApproval>();
 const approvalListeners = new Set<(pending: readonly PendingDesktopSecretApproval[]) => void>();
 let nextApprovalId = 0;
+/** A card can appear under a click already on its way, such as the second of a double click. */
+const CARD_CLICK_GUARD_MS = 500;
 const publishApprovals = () => {
   const pending = Array.from(approvals.values());
   for (const listener of approvalListeners) listener(pending);
@@ -127,11 +129,12 @@ ipcRenderer.on(IpcChannels.SECRET_APPROVAL_CHANNEL, (event, card: DesktopSecretA
   port.addEventListener("message", remove, { once: true });
   port.addEventListener("close", remove, { once: true });
   port.start();
+  const shownAt = performance.now();
   approvals.set(id, {
     ...card,
     id,
     answer: (decision) => {
-      if (!approvals.has(id)) return;
+      if (!approvals.has(id) || performance.now() - shownAt < CARD_CLICK_GUARD_MS) return;
       port.postMessage(decision);
       remove();
     },

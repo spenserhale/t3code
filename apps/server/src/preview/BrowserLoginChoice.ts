@@ -1,5 +1,6 @@
 import type { PreviewLoginChoice } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 
 import type * as SecretRelay from "../secrets/SecretRelay.ts";
@@ -9,7 +10,7 @@ import type * as DesktopBrowserChannel from "./DesktopBrowserChannel.ts";
 interface ChoiceContext {
   readonly desktopChannel: Pick<
     DesktopBrowserChannel.DesktopBrowserChannel["Service"],
-    "available" | "chooseLogin"
+    "available" | "chooseLogin" | "approveLogin"
   >;
   readonly relay?: SecretRelay.SecretRelay["Service"] | undefined;
 }
@@ -31,6 +32,39 @@ const needsChooser = () =>
   refused(
     "Choosing this login needs a connected T3 Code desktop app with login selection support. Connect or update the user's desktop app, then try again.",
   );
+
+/** Listed recently, logins come back at once, and a card would only flash. */
+const FINDING_CARD_DELAY = Duration.millis(150);
+
+/** Lists logins behind a card that says what is being waited on and can cancel it. */
+export const whileFinding = <A>(
+  { desktopChannel }: ChoiceContext,
+  request: ChoiceRequest & { readonly providerLabel: string },
+  listing: Effect.Effect<A, BrowserLogins.BrowserLoginError>,
+): Effect.Effect<A, BrowserLogins.BrowserLoginError> => {
+  if (!desktopChannel.available) return listing;
+  const canceled = Effect.gen(function* () {
+    yield* Effect.sleep(FINDING_CARD_DELAY);
+    yield* desktopChannel.approveLogin(
+      { threadId: request.threadId, ...(request.tabId ? { tabId: request.tabId } : {}) },
+      Math.max(0, request.deadline - (yield* Clock.currentTimeMillis)),
+      {
+        finding: true,
+        providerLabel: request.providerLabel,
+        origin: request.origin,
+        ...(request.threadTitle ? { threadTitle: request.threadTitle } : {}),
+        ...(request.agent ? { agent: request.agent } : {}),
+        ...(request.machine ? { machine: request.machine } : {}),
+      },
+    );
+    return yield* refused(
+      (yield* Clock.currentTimeMillis) >= request.deadline
+        ? "The call ended before the saved logins were listed."
+        : "The user canceled before the saved logins were listed.",
+    );
+  });
+  return Effect.raceFirst(listing, canceled);
+};
 
 /** Asks only about metadata; this primitive never opens a password manager. */
 export const choose = Effect.fn("BrowserLoginChoice.choose")(function* (
@@ -97,7 +131,7 @@ export interface SelectedLogin extends BrowserLogins.BrowserLoginCandidate {
 /** Selects before any password read; a single login saved for this site stays automatic. */
 export const select = Effect.fn("BrowserLoginChoice.select")(function* (
   context: ChoiceContext & {
-    readonly logins: Pick<BrowserLogins.BrowserLogins["Service"], "read" | "check">;
+    readonly logins: Pick<BrowserLogins.BrowserLogins["Service"], "check">;
   },
   request: ChoiceRequest & {
     readonly revision: string;
@@ -125,23 +159,14 @@ export const select = Effect.fn("BrowserLoginChoice.select")(function* (
   ) {
     return only;
   }
-  const candidates = yield* Effect.forEach(request.candidates, (login) =>
-    context.logins.read(request.revision, login, ["username"]).pipe(
-      Effect.catchIf(
-        (error) => error.reason === "unreadable" || error.reason === "not_configured",
-        () => Effect.succeed({ username: undefined }),
-      ),
-      Effect.map((values): PreviewLoginChoice => ({
-        id: login.id,
-        title: login.title,
-        account: login.account,
-        ...(login.vault ? { vault: login.vault } : {}),
-        ...(values.username === undefined ? {} : { username: values.username }),
-        websites: login.urls,
-      })),
-    ),
-  );
-  yield* check;
+  const candidates = request.candidates.map((login): PreviewLoginChoice => ({
+    id: login.id,
+    title: login.title,
+    account: login.account,
+    ...(login.vault ? { vault: login.vault } : {}),
+    username: login.username ?? "",
+    websites: login.urls,
+  }));
   const selected = yield* choose(context, { ...request, candidates });
   yield* check;
   const login = request.candidates.find((candidate) => candidate.id === selected)!;

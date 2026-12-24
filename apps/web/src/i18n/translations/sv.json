@@ -10864,6 +10864,11 @@
       "v": "v"
     }
   ],
+  "e62db6dff02fe8ee": ["The agent waits ", ["time"]],
+  "8eabe12637a39eee": ["Saved for ", ["host"]],
+  "ffcb56bfa3d6bed0": "Other logins",
+  "11609dab3b38e29e": "Username unavailable",
+  "ae31a5d9bf7a7169": "No username saved",
   "3237699bd13dd4bb": "Stoppa subagent",
   "075398ac562d74b0": "Koppla från agentsession",
   "dc702d4d869058ac": ["Det gick inte att lägga till ", ["name"]],

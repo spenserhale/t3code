@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest";
+import type { DesktopSecretApproval } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
@@ -8,7 +9,9 @@ import * as TestClock from "effect/testing/TestClock";
 
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
+import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as LoginChoiceDialog from "./LoginChoiceDialog.ts";
+import * as SecretCard from "./SecretCard.ts";
 
 const owner = { id: 1 } as Electron.BrowserWindow;
 const prompt = {
@@ -40,7 +43,15 @@ const prompt = {
   ],
 };
 
-const setup = Effect.gen(function* () {
+const makeSetup = Effect.fnUntraced(function* (
+  customFrontend: DesktopAppSettings.CustomFrontend | null,
+) {
+  const cards = yield* Queue.unbounded<{
+    readonly owner: Electron.BrowserWindow;
+    readonly card: DesktopSecretApproval;
+    readonly cancelled: AbortSignal | undefined;
+    readonly answer: (data: unknown) => void;
+  }>();
   const shown = yield* Queue.unbounded<{
     readonly options: Electron.MessageBoxOptions;
     readonly owner: Electron.BrowserWindow | undefined;
@@ -94,10 +105,37 @@ const setup = Effect.gen(function* () {
     syncAllAppearance: () => Effect.void,
   });
   const choices = yield* LoginChoiceDialog.LoginChoiceDialog.pipe(
-    Effect.provide(LoginChoiceDialog.layer.pipe(Layer.provide([dialogLayer, windowLayer]))),
+    Effect.provide(
+      LoginChoiceDialog.layer.pipe(
+        Layer.provide([
+          dialogLayer,
+          windowLayer,
+          Layer.succeed(SecretCard.SecretCard, {
+            ask: <A>(
+              window: Electron.BrowserWindow,
+              card: DesktopSecretApproval,
+              { accept, cancelled }: SecretCard.SecretCardOptions<A>,
+            ) =>
+              Effect.callback<A>((resume) => {
+                Queue.offerUnsafe(cards, {
+                  owner: window,
+                  card,
+                  cancelled,
+                  answer: (data) => resume(Effect.succeed(accept(data))),
+                });
+              }),
+          }),
+          DesktopAppSettings.layerTest({
+            ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
+            customFrontend,
+          }),
+        ]),
+      ),
+    ),
   );
   return {
     choices,
+    cards,
     shown,
     closed: () => closed,
     revealed: () => revealed,
@@ -106,12 +144,60 @@ const setup = Effect.gen(function* () {
     },
   };
 });
+/** A custom frontend is loaded, so the system asks. */
+const setup = makeSetup({ directory: "/tmp/frontend" });
+
+it.effect("lists the logins on a card and answers with the clicked one", () =>
+  Effect.gen(function* () {
+    const { choices, cards, shown, revealed } = yield* makeSetup(null);
+    const answer = yield* choices
+      .choose(undefined, { ...prompt, agent: "Codex", threadTitle: "Budget", machine: "LinkMini" })
+      .pipe(Effect.forkScoped);
+    const { card, answer: click, ...shownIn } = yield* Queue.take(cards);
+    expect(shownIn.owner).toBe(owner);
+    expect(revealed()).toBe(1);
+    expect(card).toMatchObject({
+      kind: "choose",
+      threadId: "thread-1",
+      threadLabel: "Budget on LinkMini",
+      message: "Choose a login for app.rocketmoney.com",
+      origin: prompt.origin,
+      logins: prompt.candidates,
+    });
+    expect(card.detail.join(" ")).toContain('Codex in "Budget" on LinkMini');
+    click({ login: "second" });
+    expect(yield* Fiber.join(answer)).toBe("second");
+    expect(yield* Queue.size(shown)).toBe(0);
+  }).pipe(Effect.scoped),
+);
+
+it.effect.each([false, "once", "second", { login: "elsewhere" }, null])(
+  "chooses nothing on a card answered with %j",
+  (data) =>
+    Effect.gen(function* () {
+      const { choices, cards } = yield* makeSetup(null);
+      const answer = yield* choices.choose(undefined, prompt).pipe(Effect.forkScoped);
+      (yield* Queue.take(cards)).answer(data);
+      expect(yield* Fiber.join(answer)).toBeUndefined();
+    }).pipe(Effect.scoped),
+);
+
+it.effect("refuses a choice on a card that comes after the call ended", () =>
+  Effect.gen(function* () {
+    const { choices, cards } = yield* makeSetup(null);
+    const answer = yield* choices.choose(undefined, prompt).pipe(Effect.forkScoped);
+    const card = yield* Queue.take(cards);
+    yield* TestClock.adjust(60_000);
+    card.answer({ login: "second" });
+    expect(yield* Fiber.join(answer)).toBeUndefined();
+  }).pipe(Effect.scoped),
+);
 
 it.effect(
-  "asks in a sheet on the window with the destination and distinct rows, then returns the second explicit choice",
+  "asks in a sheet, never on a card, while a custom frontend is chosen, with the destination and distinct rows, then returns the second explicit choice",
   () =>
     Effect.gen(function* () {
-      const { choices, shown, revealed } = yield* setup;
+      const { choices, cards, shown, revealed } = yield* setup;
       const answer = yield* choices
         .choose(undefined, {
           ...prompt,
@@ -146,6 +232,7 @@ it.effect(
       expect(second).toContain("https://rocketmoney.com");
       box.answer(2);
       expect(yield* Fiber.join(answer)).toBe("second");
+      expect(yield* Queue.size(cards)).toBe(0);
     }).pipe(Effect.scoped),
 );
 

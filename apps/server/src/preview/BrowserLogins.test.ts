@@ -1542,9 +1542,8 @@ describe("SecretRelayDevice", () => {
           );
           assert.deepStrictEqual(
             { list: mixed.calls.list, read: mixed.calls.read },
-            { list: 1, read: ["work:h1@v9", "work:h1@v9"] },
+            { list: 1, read: ["work:h1@v9"] },
           );
-          assert.deepStrictEqual(mixed.calls.readFields.at(-1)?.fields, ["username"]);
         }).pipe(Effect.provide(asksForWork.layer));
       });
     },
@@ -1565,12 +1564,33 @@ describe("SecretRelayDevice", () => {
       });
       assert.strictEqual(answer.type === "values" && answer.item.account, "Personal");
       assert.deepStrictEqual(service.calls.readFields, [
-        { id: "work/h1", fields: ["username"] },
-        { id: "personal/h1", fields: ["username"] },
         { id: "personal/h1", fields: ["username", "password"] },
       ]);
       assert.deepStrictEqual(device.lookedUpBefore, [0]);
       assert.lengthOf(device.choices, 1);
+    }).pipe(Effect.provide(device.layer));
+  });
+
+  it.effect("cancelling the wait for a slow listing ends the request with nothing read", () => {
+    const service = makeService({ work: [github] }, undefined, {}, Deferred.makeUnsafe<void>());
+    const device = deviceServer(service, { available: true, answers: ["once", false] });
+    return Effect.gen(function* () {
+      const relay = yield* SecretRelayDevice.SecretRelayDevice;
+      const resolving = yield* relay
+        .resolve({ request: request(), requester: linkMini })
+        .pipe(Effect.forkChild);
+      yield* Deferred.await(service.calls.listing);
+      yield* TestClock.adjust("1 second");
+      const answer = yield* Fiber.join(resolving);
+      assert.include(answer.type === "denied" ? (answer.message ?? "") : "", "canceled");
+      assert.deepStrictEqual(
+        device.prompts.map(({ finding, machine }) => ({ finding, machine })),
+        [
+          { finding: undefined, machine: linkMini.label },
+          { finding: true, machine: linkMini.label },
+        ],
+      );
+      assert.deepStrictEqual(service.calls.readFields, []);
     }).pipe(Effect.provide(device.layer));
   });
 
@@ -1593,7 +1613,7 @@ describe("SecretRelayDevice", () => {
         });
         assert.strictEqual(answer.type, "denied");
         assert.include(answer.type === "denied" ? (answer.message ?? "") : "", "did not choose");
-        assert.isTrue(service.calls.readFields.every(({ fields }) => fields.join() === "username"));
+        assert.deepStrictEqual(service.calls.readFields, []);
       }).pipe(Effect.provide(device.layer));
     },
   );

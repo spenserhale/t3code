@@ -1,19 +1,15 @@
-import type {
-  DesktopBrowserCommand,
-  DesktopSecretApproval,
-  DesktopSecretApprovalAnswer,
-} from "@t3tools/contracts";
+import type { DesktopBrowserCommand, DesktopSecretApprovalAnswer } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import { MessageChannelMain, type WebContents } from "electron";
+import type { WebContents } from "electron";
 
-import { SECRET_APPROVAL_CHANNEL } from "../ipc/channels.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
+import * as SecretCard from "./SecretCard.ts";
 
 export type LoginApprovalPrompt = Extract<
   DesktopBrowserCommand,
@@ -51,6 +47,19 @@ const THREAD_NOTE: Record<ApprovalKind, string> = {
   secretReference:
     "Allow for this thread lets it use any saved secret in its commands until the app restarts.",
 };
+
+/** A site as people name it; anything but https keeps its scheme, which is worth noticing. */
+export const siteName = (origin: string) => origin.replace(/^https:\/\//, "");
+
+const aborted = (signal: AbortSignal | undefined) =>
+  signal === undefined
+    ? Effect.never
+    : Effect.callback<void>((resume) => {
+        const stop = () => resume(Effect.void);
+        signal.addEventListener("abort", stop, { once: true });
+        if (signal.aborted) stop();
+        return Effect.sync(() => signal.removeEventListener("abort", stop));
+      });
 
 const NATIVE_ANSWERS: ReadonlyArray<LoginApprovalAnswer> = [false, "once", "thread"];
 
@@ -123,6 +132,7 @@ const wording = (prompt: LoginApprovalPrompt, who: string) => {
 
 const make = Effect.gen(function* () {
   const windows = yield* ElectronWindow.ElectronWindow;
+  const cards = yield* SecretCard.SecretCard;
   const settings = yield* DesktopAppSettings.DesktopAppSettings;
   const dialog = yield* ElectronDialog.ElectronDialog;
   return LoginApprovalDialog.of({
@@ -132,16 +142,43 @@ const make = Effect.gen(function* () {
       if (!owner || cancelled?.aborted || prompt.timeoutMs <= 0) return false;
       const threadLabel = prompt.threadTitle || prompt.threadId;
       const who = `${prompt.agent || "An agent"} in "${threadLabel}"${prompt.machine ? ` on ${prompt.machine}` : ""}`;
-      const card: DesktopSecretApproval = {
-        ...wording(prompt, who),
+      const thread = {
         threadId: prompt.threadId,
         threadLabel: prompt.machine ? `${threadLabel} on ${prompt.machine}` : threadLabel,
+      };
+      const customFrontend = (yield* settings.get).customFrontend !== null;
+      if (prompt.finding) {
+        const canceled =
+          !customFrontend &&
+          (yield* cards.ask(
+            owner,
+            {
+              ...thread,
+              kind: "finding",
+              message: `Finding logins for ${siteName(prompt.origin ?? "a website")}`,
+              detail: [`Your password manager may ask you to approve ${prompt.providerLabel}.`],
+            },
+            {
+              timeoutMs: prompt.timeoutMs,
+              cancelled,
+              none: false,
+              accept: (data) => data === false,
+            },
+          ));
+        // Only Cancel stops the listing. A card that could not show, or went away, is no answer.
+        if (!canceled) yield* aborted(cancelled).pipe(Effect.timeoutOption(prompt.timeoutMs));
+        return false;
+      }
+      const card = {
+        ...wording(prompt, who),
+        ...thread,
+        kind: "allow" as const,
         ...(prompt.kind === "secretReference" && prompt.command ? { command: prompt.command } : {}),
         threadNote: THREAD_NOTE[prompt.kind ?? "login"],
       };
       // A custom frontend is code the app did not ship, possibly code an agent is editing, so it is
       // never handed the reply port. The saved choice is set before one loads and cleared after.
-      if ((yield* settings.get).customFrontend !== null) {
+      if (customFrontend) {
         const { response } = yield* dialog
           .showMessageBox(
             {
@@ -169,42 +206,13 @@ const make = Effect.gen(function* () {
           ? false
           : (NATIVE_ANSWERS[response] ?? false);
       }
-      // Transfer the reply port only to the app's main frame. Each port answers exactly one request.
-      const result = yield* Effect.acquireUseRelease(
-        Effect.sync(() => new MessageChannelMain()),
-        ({ port1, port2 }) =>
-          Effect.callback<LoginApprovalAnswer>((resume) => {
-            const finish = (answer: LoginApprovalAnswer) => {
-              cancelled?.removeEventListener("abort", deny);
-              resume(Effect.succeed(answer));
-            };
-            const deny = () => finish(false);
-            port1.once("message", ({ data }) =>
-              finish(data === "once" || data === "thread" ? data : false),
-            );
-            port1.once("close", deny);
-            port1.start();
-            if (cancelled?.aborted) {
-              deny();
-              return;
-            }
-            cancelled?.addEventListener("abort", deny, { once: true });
-            try {
-              owner.webContents.mainFrame.postMessage(SECRET_APPROVAL_CHANNEL, card, [port2]);
-            } catch {
-              deny();
-            }
-            return Effect.sync(() => cancelled?.removeEventListener("abort", deny));
-          }),
-        ({ port1 }) =>
-          Effect.sync(() => {
-            port1.postMessage("closed");
-            port1.close();
-          }),
-      ).pipe(Effect.timeoutOption(prompt.timeoutMs));
-      return cancelled?.aborted || (yield* Clock.currentTimeMillis) >= expiresAt
-        ? false
-        : Option.getOrElse(result, () => false as const);
+      const answer = yield* cards.ask<LoginApprovalAnswer>(owner, card, {
+        timeoutMs: prompt.timeoutMs,
+        cancelled,
+        none: false,
+        accept: (data) => (data === "once" || data === "thread" ? data : false),
+      });
+      return cancelled?.aborted || (yield* Clock.currentTimeMillis) >= expiresAt ? false : answer;
     }),
   });
 });
