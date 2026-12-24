@@ -14385,6 +14385,28 @@
   ],
   "c868b348e6b2f4b0": "Aus Warteschlange entfernen",
   "a8edc9a3b31cf829": "Aus Warteschlange entfernen?",
+  "d2c9cad2ab000d6f": [["amount"], " reserviert"],
+  "4abd3c5cc3e9ed12": [["amount"], " diesen Monat"],
+  "68b1466d890b73cd": [
+    "noch",
+    " ",
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "2b6d722ca477be23": [
+    "Stand",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "eaf3beb8101eccd9": "Nichts ausgewählt",
   "dea49c81fa97b424": "Labs-Funktionen sind nicht stabil",
   "1e238b283c385d38": "Schalte nur ein, was du ausprobieren möchtest. Du kannst alles hier später wieder ausschalten.",

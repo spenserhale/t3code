@@ -14348,6 +14348,28 @@
   ],
   "c868b348e6b2f4b0": "Quitar de la cola",
   "a8edc9a3b31cf829": "¿Quitar de la cola?",
+  "d2c9cad2ab000d6f": [["amount"], " retenido"],
+  "4abd3c5cc3e9ed12": [["amount"], " este mes"],
+  "68b1466d890b73cd": [
+    "Quedan",
+    " ",
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "2b6d722ca477be23": [
+    "Al",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "eaf3beb8101eccd9": "Ninguna opción seleccionada",
   "dea49c81fa97b424": "Las funciones de Labs no son estables",
   "1e238b283c385d38": "Activa solo lo que quieras probar. Puedes desactivar cualquiera de ellas aquí más adelante.",

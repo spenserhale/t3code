@@ -15444,6 +15444,26 @@
   ],
   "c868b348e6b2f4b0": "Usuń z kolejki",
   "a8edc9a3b31cf829": "Usuń z kolejki?",
+  "d2c9cad2ab000d6f": ["Zarezerwowano ", ["amount"]],
+  "4abd3c5cc3e9ed12": [["amount"], " w tym miesiącu"],
+  "68b1466d890b73cd": [
+    "Pozostało ",
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "2b6d722ca477be23": [
+    "Stan na ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "eaf3beb8101eccd9": "Nic nie wybrano",
   "dea49c81fa97b424": "Funkcje Labs nie są stabilne",
   "1e238b283c385d38": "Włącz tylko to, co chcesz wypróbować. Każdą z nich możesz później wyłączyć tutaj.",
