@@ -36,6 +36,7 @@ const serverConfigOptions = {
   sparseSettings: true,
   usageLimitSources: true,
   hostPressure: true,
+  usageLimitSubscriptions: true,
   usageLimitsCommand: true,
   providerCatalogsOnDemand: true,
   providerCatalogDigests: true,
