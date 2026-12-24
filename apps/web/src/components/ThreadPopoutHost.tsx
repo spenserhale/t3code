@@ -74,6 +74,7 @@ const MAIN_WINDOW_COMMANDS = [
   "chat.newWithoutProject",
   "usage.open",
   "liveVoice.toggle",
+  "liveVoice.toggleMute",
 ] as const satisfies ReadonlyArray<KeybindingCommand>;
 
 /**

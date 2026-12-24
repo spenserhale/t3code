@@ -1,12 +1,16 @@
+import { useAtomValue } from "@effect/atom-react";
+import type { KeybindingCommand } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { AudioLinesIcon, MicIcon, MicOffIcon, PhoneOffIcon } from "lucide-react";
 
+import { shortcutLabelForCommand } from "../keybindings";
 import {
   endLiveVoiceCall,
   toggleLiveVoiceMute,
   useLiveVoiceStore,
 } from "../liveVoice/liveVoiceStore";
 import { cn } from "../lib/utils";
+import { primaryServerKeybindingsAtom } from "../state/server";
 import { VOICE_LEVEL_PILL_SURFACE } from "./chat/VoiceInputPill";
 import { Button } from "./ui/button";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
@@ -20,6 +24,11 @@ export function LiveVoiceControls({ size }: { size: "icon-xs" | "icon-sm-pill" }
   const working = useLiveVoiceStore((state) => state.working);
   const muteLabel = muted ? gt`Unmute microphone` : gt`Mute microphone`;
   const endLabel = gt`End voice call`;
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const withShortcut = (label: string, command: KeybindingCommand) => {
+    const shortcut = shortcutLabelForCommand(keybindings, command);
+    return shortcut ? `${label} (${shortcut})` : label;
+  };
   return (
     <div className="flex items-center gap-1.5">
       <AudioLinesIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
@@ -44,7 +53,7 @@ export function LiveVoiceControls({ size }: { size: "icon-xs" | "icon-sm-pill" }
             variant="ghost"
           />
         }
-        label={muteLabel}
+        label={withShortcut(muteLabel, "liveVoice.toggleMute")}
       >
         {muted ? <MicOffIcon /> : <MicIcon />}
       </SharedTooltipTrigger>
@@ -52,7 +61,7 @@ export function LiveVoiceControls({ size }: { size: "icon-xs" | "icon-sm-pill" }
         render={
           <Button aria-label={endLabel} onClick={endLiveVoiceCall} size={size} variant="ghost" />
         }
-        label={endLabel}
+        label={withShortcut(endLabel, "liveVoice.toggle")}
       >
         <PhoneOffIcon />
       </SharedTooltipTrigger>

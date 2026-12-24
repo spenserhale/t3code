@@ -11,6 +11,7 @@ import { toggleThemeEditorForTheme } from "../components/settings/themeEditorSto
 import { toastManager } from "../components/ui/toast";
 import { getThemeSnapshot, setAppearanceMode } from "../hooks/useTheme";
 import { toggleLiveVoiceCall } from "../liveVoice/liveVoiceCall";
+import { toggleLiveVoiceMute, useLiveVoiceStore } from "../liveVoice/liveVoiceStore";
 import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
 import type { AppRouter } from "../router";
 import { type CommandHandler, type CommandScopeOptions, registerCommands } from "./dispatcher";
@@ -120,6 +121,12 @@ export function installCommandPaletteCommands(
         }
         if (!toggleLiveVoiceCall(router)) return false;
         consume(event);
+      },
+      "liveVoice.toggleMute": (event) => {
+        if (useLiveVoiceStore.getState().phase === "idle") return false;
+        consume(event);
+        if (event.repeat) return;
+        toggleLiveVoiceMute();
       },
       "commandPalette.toggle": toggleOverlay("commandPalette.toggle"),
       "filePicker.toggle": toggleOverlay("filePicker.toggle"),
