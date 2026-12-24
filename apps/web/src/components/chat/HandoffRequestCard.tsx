@@ -1,7 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   HANDOFF_LINK_DEFAULT_ACCESS,
-  handoffLinkCandidates,
   handoffRequestDisplay,
   type HandoffRequestItem,
   handoffRequestTarget,
@@ -11,27 +10,23 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthAccessWriteScope,
-  type AuthMcpClientAccess,
-  type EnvironmentId,
-  type OrchestrationV2ProjectedTurnItem,
-  type ProjectId,
+import type {
+  AuthMcpClientAccess,
+  EnvironmentId,
+  OrchestrationV2ProjectedTurnItem,
+  ProjectId,
 } from "@t3tools/contracts";
-import * as Result from "effect/Result";
 import { T, msg, useGT, useMessages } from "gt-react";
 import { CheckIcon, LockIcon, MinusIcon, MonitorUpIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { mintPairingCodeOn } from "~/state/peerPairingCode";
-import { peerLinkEnvironment, useLinkableMachines } from "~/state/peerLinks";
 import { useEnvironmentQuery } from "~/state/query";
-import { useEnvironmentsWithScope } from "~/state/session";
 import { canMoveThreadsAtom, threadHandoffEnvironment } from "~/state/threadHandoff";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { Button } from "../ui/button";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { LinkAccessPicker } from "../settings/LinkAccessPicker";
+import { HANDOFF_LINK_INTERRUPTED, useHandoffLink } from "./useHandoffLink";
 import { useHandoffProject } from "./useHandoffProject";
 import { WorkLogRow } from "./WorkLog";
 
@@ -79,11 +74,6 @@ function PendingHandoffRequest(props: {
   );
   const start = useAtomCommand(threadHandoffEnvironment.start, { reportFailure: false });
   const cancel = useAtomCommand(threadHandoffEnvironment.cancel, { reportFailure: false });
-  const link = useAtomCommand(peerLinkEnvironment.link, {
-    // The failure cause holds the request, and with it the code; keep it out of the console.
-    reportFailure: false,
-    reportDefect: false,
-  });
   const [picked, setPicked] = useState<EnvironmentId | null>(null);
   const [access, setAccess] = useState<AuthMcpClientAccess>(HANDOFF_LINK_DEFAULT_ACCESS);
   const [submitting, setSubmitting] = useState(false);
@@ -91,18 +81,7 @@ function PendingHandoffRequest(props: {
   // Two clicks can land before a render.
   const inFlight = useRef(false);
   const options = targets.data?.options ?? [];
-  // Machines this client is connected to and may link the thread's environment to itself.
-  const candidates = handoffLinkCandidates(useLinkableMachines(props.environmentId, true));
-  const mayLink = useEnvironmentsWithScope(candidates, AuthAccessWriteScope);
-  // Linking is changed on this thread's machine too, which this session may not be allowed to.
-  const mayLinkHere = useAtomValue(peerLinkEnvironment.link.permissionAtom(props.environmentId));
-  const linkable = candidates.filter(
-    (machine) =>
-      targets.data !== null &&
-      mayLinkHere &&
-      mayLink.has(machine.environmentId) &&
-      !options.some((option) => option.environmentId === machine.environmentId),
-  );
+  const { linkable, linkTo } = useHandoffLink(props.environmentId, targets.data?.options);
   const wanted = picked ?? item.environmentId;
   const toLink = linkable.find((machine) => machine.environmentId === wanted);
   const chosen = toLink === undefined ? handoffRequestTarget(options, wanted) : undefined;
@@ -148,38 +127,17 @@ function PendingHandoffRequest(props: {
       },
     });
 
-  /** Links the thread's environment to `machine`; resolves to what went wrong, or null. */
-  const linkTo = async (machine: (typeof linkable)[number]): Promise<unknown> => {
-    const [url, ...alternateUrls] = machine.urls;
-    if (url === undefined) return "interrupted";
-    const code = await mintPairingCodeOn(machine.environmentId, access);
-    if (Result.isFailure(code)) return code.failure;
-    const linked = await link({
-      environmentId: props.environmentId,
-      input: {
-        url,
-        ...(alternateUrls.length === 0 ? {} : { alternateUrls }),
-        pairingCode: code.success,
-        access,
-        expectedEnvironmentId: machine.environmentId,
-        expectedLabel: machine.label,
-      },
-    });
-    if (linked._tag !== "Failure") return null;
-    return isAtomCommandInterrupted(linked) ? "interrupted" : squashAtomCommandFailure(linked);
-  };
-
   /** Links to a machine this client is connected to, then moves the thread there. */
   const linkAndMove = async (machine: (typeof linkable)[number], projectId?: ProjectId) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setSubmitting(true);
     setError(null);
-    const failure = await linkTo(machine);
+    const failure = await linkTo(machine, access);
     inFlight.current = false;
     setSubmitting(false);
     if (failure !== null) {
-      if (failure !== "interrupted") setError(linkRequestFailureMessage(failure, m));
+      if (failure !== HANDOFF_LINK_INTERRUPTED) setError(linkRequestFailureMessage(failure, m));
       return;
     }
     targets.refresh();
