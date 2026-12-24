@@ -258,6 +258,7 @@ import * as AntigravityUsage from "./provider/Drivers/AntigravityUsage.ts";
 import * as MuseUsageHome from "@t3tools/provider-muse/server/MuseUsageHome";
 import * as CursorAccountReader from "@t3tools/provider-cursor/server/CursorAccountReader";
 import * as CursorUsageAccounts from "@t3tools/provider-cursor/server/CursorUsageAccounts";
+import * as ThreadUsage from "./usage/ThreadUsage.ts";
 import * as UsageService from "./usage/UsageService.ts";
 import * as OllamaCloudValue from "./usage/ollamaCloudValue.ts";
 import * as OpenRouterZdrRates from "./usage/OpenRouterZdrRates.ts";
@@ -372,6 +373,13 @@ const layerUsage = UsageService.layer.pipe(
     ).pipe(Layer.provide(ProviderHostLive.layer.pipe(Layer.provide(ServerSecretStore.layer)))),
   ),
   Layer.provide(layerServerSettings),
+);
+
+// Prices the provider turns orchestration projects with the usage service's rates.
+const layerThreadUsage = ThreadUsage.layer.pipe(
+  Layer.provide(layerUsage),
+  Layer.provide(ProjectionStoreV2.layer),
+  Layer.provide(SqlitePersistence.layerConfig),
 );
 
 const layerResourceDiagnostics = Layer.mergeAll(
@@ -966,6 +974,7 @@ const layerRuntimeCoreDependencies = layerRuntimeCoreDependenciesBase.pipe(
 );
 
 const layerRuntimeDependencies = layerRuntimeCoreDependencies.pipe(
+  Layer.provideMerge(layerThreadUsage),
   Layer.provideMerge(layerUsage),
   Layer.provideMerge(layerBackground),
   // The same layer the event sink uses; memoized, subscriptions and batch ranking share it.
