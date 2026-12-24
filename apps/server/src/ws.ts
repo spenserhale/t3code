@@ -319,6 +319,7 @@ import { commandFeatureUsage, featureUsage } from "./telemetry/FeatureUsage.ts";
 import type { TelemetryOwner } from "./telemetry/Identify.ts";
 import * as ThreadUsageHandlers from "./usage/ThreadUsageHandlers.ts";
 import * as UsageService from "./usage/UsageService.ts";
+import * as ThreadWaitHandlers from "./threadWaits/ThreadWaitHandlers.ts";
 import * as TraceDiagnostics from "./diagnostics/TraceDiagnostics.ts";
 import * as TriageService from "./triage/TriageService.ts";
 import * as PullRequestService from "./pullRequest/PullRequestService.ts";
@@ -3460,6 +3461,7 @@ const layerWsRpc = (
               );
         const usage = yield* UsageService.UsageService;
         const threadUsageHandlers = yield* ThreadUsageHandlers.make;
+        const threadWaitHandlers = yield* ThreadWaitHandlers.make;
         const worktreeSetupTracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
         const projectCloneTracker = yield* ProjectCloneTracker.ProjectCloneTracker;
         const repositoryIdentityResolver =
@@ -4453,6 +4455,7 @@ const layerWsRpc = (
             processResourceMonitor.readHistory(input),
           [WS_METHODS.serverGetUsageSummary]: (input) => usage.readSummary(input),
           ...threadUsageHandlers,
+          ...threadWaitHandlers,
           [WS_METHODS.serverRefreshUsageRates]: (_input) => usage.refreshRates,
           [WS_METHODS.serverGetModelStats]: (_input) => ModelStats.getIfProvided(modelStats),
           [WS_METHODS.serverCheckOtlpEndpoint]: (input) => otlpEndpointCheck.check(input),

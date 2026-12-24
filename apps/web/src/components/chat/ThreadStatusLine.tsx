@@ -33,6 +33,8 @@ export function ThreadStatusLine(props: {
 
 export function SnoozedThreadStatusLine(props: {
   readonly snoozedUntil: string | null;
+  /** Replaces the wake time while the thread waits on another one. */
+  readonly waitLabel?: string | null;
   readonly isUnsnoozing: boolean;
   readonly actionDisabled: boolean;
   readonly onAction: () => void;
@@ -52,9 +54,10 @@ export function SnoozedThreadStatusLine(props: {
     <ThreadStatusLine
       icon={<AlarmClockIcon />}
       label={
-        snoozeWake
+        props.waitLabel ??
+        (snoozeWake
           ? gt`Snoozed, ${{ remaining: snoozeWake }} left`
-          : gt({ context: "thread status" })`Snoozed`
+          : gt({ context: "thread status" })`Snoozed`)
       }
       clockMinute={nowMinute}
       actionLabel={props.isUnsnoozing ? gt`Waking...` : gt`Wake now`}
