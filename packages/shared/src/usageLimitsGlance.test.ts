@@ -152,7 +152,7 @@ describe("collectLimitGlance", () => {
       gemini: ["Gemini · 5-hour", "Gemini · Weekly"],
     },
   ] as const)(
-    "pairs Antigravity windows by consumption identity, keeping shared and model-specific pools distinct ($server server labels)",
+    "shows primary Gemini windows in Quick View and leaves peripheral quotas in the account for Details ($server server labels)",
     ({ shared, argon, gemini }) => {
       const ag = ProviderDriverKind.make("antigravity");
       const window = (id: string, label: string, kind: Window["kind"]): Window => ({
@@ -169,19 +169,19 @@ describe("collectLimitGlance", () => {
         window("gemini-5h", gemini[0], "session"),
       ]);
       const [row] = rows([source]);
-      // Pools follow the order Limits lists them in; this checks only how windows pair up.
-      const byLabel = [...(row?.pools ?? [])].sort((left, right) =>
-        String(left.label).localeCompare(String(right.label)),
-      );
-      expect(byLabel).toMatchObject([
-        { label: "Claude and GPT", windows: [{ id: "3p-5h" }, { id: "3p-weekly" }] },
+      expect(row?.pools).toMatchObject([
         {
           label: "Gemini",
           windows: [{ id: "gemini-5h", resetsIn: null, pace: null }, { id: "gemini-weekly" }],
         },
-        { label: "Gemini 4 Argon", windows: [{ id: "gemini-argon-wtu-weekly" }] },
       ]);
+      expect(row?.pools).toHaveLength(1);
       expect(source.limits.windows).toHaveLength(5);
+      expect(
+        rows([
+          account({ key: "shared-only", driver: ag }, [window("3p-weekly", shared[1], "weekly")]),
+        ]),
+      ).toEqual([]);
     },
   );
 
