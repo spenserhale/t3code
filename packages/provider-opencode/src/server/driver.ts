@@ -648,6 +648,10 @@ export const OpenCodeDriver: ProviderDriver<
         })),
       ),
     );
+    const trackOpenRouterFreeLimits = host.settings.get.pipe(
+      Effect.map((settings) => settings.trackOpenRouterFreeLimits),
+      Effect.orElseSucceed(() => false),
+    );
     const subscriptionLimits = yield* makeSubscriptionUsageLimits({
       driver: DRIVER_KIND,
       instanceId,
@@ -655,6 +659,7 @@ export const OpenCodeDriver: ProviderDriver<
       serverUrl: effectiveConfig.serverUrl,
       environment: processEnv,
       openCodeLimits: checkUsageLimits,
+      trackOpenRouterFreeLimits,
     });
     const permittedUsageLimits = Effect.flatMap(usageAccess, (allowed) =>
       allowed ? subscriptionLimits.usageLimits : checkUsageLimits,
@@ -898,6 +903,22 @@ export const OpenCodeDriver: ProviderDriver<
             cause,
           }),
       ),
+    );
+
+    const serverSettingsChanges = yield* host.settings.subscribe;
+    const initialTrackOpenRouterFreeLimits = yield* trackOpenRouterFreeLimits;
+    yield* Stream.make(initialTrackOpenRouterFreeLimits).pipe(
+      Stream.concat(
+        serverSettingsChanges.pipe(Stream.map((settings) => settings.trackOpenRouterFreeLimits)),
+      ),
+      Stream.changes,
+      Stream.drop(1),
+      Stream.runForEach(() =>
+        (snapshot.refreshUsage?.({ fresh: true }) ?? Effect.void).pipe(
+          Effect.ignoreCause({ log: true }),
+        ),
+      ),
+      Effect.forkScoped,
     );
 
     return {

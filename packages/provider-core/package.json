@@ -202,6 +202,10 @@
     "./server/copilotUsageLimits": {
       "types": "./src/server/copilotUsageLimits.ts",
       "import": "./src/server/copilotUsageLimits.ts"
+    },
+    "./server/openRouterUsageLimits": {
+      "types": "./src/server/openRouterUsageLimits.ts",
+      "import": "./src/server/openRouterUsageLimits.ts"
     }
   },
   "scripts": {
