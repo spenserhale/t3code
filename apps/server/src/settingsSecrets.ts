@@ -264,6 +264,15 @@ function mapSecretFieldGroups(
     ]),
   ) as ServerSettings["textGenerators"];
 
+  // Settings written before the field existed lack it, and mapping a missing value would invent one.
+  const artificialAnalysis = mapFields(
+    settings.artificialAnalysisApiKey === undefined
+      ? {}
+      : { artificialAnalysisApiKey: settings.artificialAnalysisApiKey },
+    ["artificialAnalysisApiKey"],
+    () => "artificial-analysis-api-key",
+  ) as Partial<Pick<ServerSettings, "artificialAnalysisApiKey">>;
+
   const easDeviceHosts = settings.easDeviceHosts.map(
     (host) =>
       mapFields(
@@ -310,6 +319,7 @@ function mapSecretFieldGroups(
 
   return {
     ...settings,
+    ...artificialAnalysis,
     cloudSpeechCredentials: mapFields(
       settings.cloudSpeechCredentials,
       voiceSecretFields,
