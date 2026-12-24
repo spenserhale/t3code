@@ -565,7 +565,7 @@ it.layer(NodeServices.layer)("buildAntigravityPrompt", (it) => {
   );
 
   // agy 1.6.0 rejects session/prompt with -32602 "total inline media exceeds 30MB limit" above
-  // 31,457,280 decoded bytes, and T3 Code then shows only "Provider turn failed."
+  // 31,457,280 decoded bytes, and SECode then shows only "Provider turn failed."
   it.effect("never sends agy more than its 30 MiB of inline media in one prompt", () =>
     Effect.gen(function* () {
       const fixture = yield* makeAttachmentFixture();
