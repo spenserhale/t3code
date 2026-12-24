@@ -248,20 +248,32 @@ export function paceExpected(pace: WindowPace): string {
   return `Expected ${Math.round(pace.expectedUsedPercent)}% used`;
 }
 
-/** `Lasts until reset`, `Runs out in 2d 4h`; null where there is nothing to say. */
-export function paceOutlook(pace: WindowPace): string | null {
+/** `Runs out within a minute` or `Runs out in 2d 4h`. */
+function runsOutIn(inMs: number): string {
+  return inMs < MINUTE ? "Runs out within a minute" : `Runs out in ${formatDuration(inMs)}`;
+}
+
+/**
+ * `Lasts until reset`, `Limit reached`, or, for a window that runs out first, whatever `runsOut`
+ * makes of the time until then; null where there is nothing to say.
+ */
+export function paceOutlook(
+  pace: WindowPace,
+  runsOut: (inMs: number) => string = runsOutIn,
+): string | null {
   const outlook = pace.outlook;
   if (outlook === null) return null;
   if (outlook.kind === "lasts") return "Lasts until reset";
   if (outlook.kind === "exhausted") return "Limit reached";
-  return outlook.inMs < MINUTE
-    ? "Runs out within a minute"
-    : `Runs out in ${formatDuration(outlook.inMs)}`;
+  return runsOut(outlook.inMs);
 }
 
 /** `Pace: 6% in reserve | Expected 47% used | Lasts until reset`. */
-export function paceSummary(pace: WindowPace): string {
-  return ["Pace: " + paceLabel(pace), paceExpected(pace), paceOutlook(pace)]
+export function paceSummary(
+  pace: WindowPace,
+  runsOut: (inMs: number) => string = runsOutIn,
+): string {
+  return ["Pace: " + paceLabel(pace), paceExpected(pace), paceOutlook(pace, runsOut)]
     .filter((part) => part !== null)
     .join(" | ");
 }
