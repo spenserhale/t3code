@@ -59,6 +59,8 @@ export class ThreadWorkspaceService extends Context.Service<
     readonly moveWorkspace: (input: {
       readonly threadId: ThreadId;
       readonly target: ThreadWorkspaceDestination;
+      /** For a `project` target: a folder other threads there work in, instead of the project's. Clients cannot send it. */
+      readonly worktreePath?: string | undefined;
     }) => Effect.Effect<
       { readonly projectId: ProjectId; readonly cwd: string },
       ThreadWorkspaceError
@@ -189,7 +191,7 @@ const make = Effect.gen(function* () {
   const moveWorkspace: ThreadWorkspaceService["Service"]["moveWorkspace"] = Effect.fn(
     "ThreadWorkspaceService.moveWorkspace",
   )(
-    function* ({ threadId, target }) {
+    function* ({ threadId, target, worktreePath: joinedPath }) {
       const thread = yield* threads
         .getThreadShell(threadId)
         .pipe(Effect.mapError(fail("Could not read the thread.")));
@@ -324,7 +326,10 @@ const make = Effect.gen(function* () {
         return { projectId, cwd: repaired.workspaceRoot };
       }
       let worktreePath: string | null = null;
-      if (directoryTarget?.type === "directory") {
+      if (target.type === "project" && joinedPath !== undefined) {
+        // Not resolved: threads share a worktree by the exact path each one stores.
+        worktreePath = joinedPath;
+      } else if (directoryTarget?.type === "directory") {
         worktreePath = yield* fileSystem
           .realPath(directoryTarget.path)
           .pipe(

@@ -5022,6 +5022,43 @@ it.layer(layerScratchPromotionTest)("turning a No project thread into a project"
     }).pipe(Effect.scoped),
   );
 
+  it.effect("moves a thread into a folder another thread of the project works in", () =>
+    Effect.gen(function* () {
+      const workspace = yield* ThreadWorkspaceService.ThreadWorkspaceService;
+      const projects = yield* ProjectService.ProjectService;
+      const fileSystem = yield* FileSystem.FileSystem;
+      const makeFolder = fileSystem.makeTempDirectoryScoped({ prefix: "t3-thread-join-" });
+      const checkout = yield* makeFolder;
+      const projectId = ProjectId.make("join-thread-destination");
+      yield* projects.create({
+        commandId: CommandId.make("join-thread-project"),
+        projectId,
+        title: "Destination",
+        workspaceRoot: yield* makeFolder,
+      });
+      const { folder, createThread } = yield* setup("workspace-join");
+      const threadId = yield* createThread("main", folder);
+      const target = { type: "project", projectId } as const;
+
+      const error = yield* workspace
+        .moveWorkspace({ threadId, target, worktreePath: `${checkout}/gone` })
+        .pipe(Effect.flip);
+      assert.match(error.message, /destination directory is unavailable/);
+      assert.equal((yield* shellOf(threadId))?.projectId, SCRATCH_PROJECT_ID);
+
+      assert.deepEqual(
+        yield* workspace.moveWorkspace({ threadId, target, worktreePath: checkout }),
+        {
+          projectId,
+          cwd: checkout,
+        },
+      );
+      const shell = yield* shellOf(threadId);
+      assert.equal(shell?.projectId, projectId);
+      assert.equal(shell?.worktreePath, checkout);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect.each(["completed", "interrupted"] as const)("repairs after %s capture", (status) =>
     Effect.gen(function* () {
       const workspace = yield* ThreadWorkspaceService.ThreadWorkspaceService;
