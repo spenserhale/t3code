@@ -201,6 +201,19 @@ describe("1Password driver", () => {
       assert.strictEqual(op.invocations.length, 1);
     }).pipe(Effect.provide(op.layer));
   });
+
+  // 1Password asks again for each process session, and a detached child starts its own.
+  it.effect("keeps every call in the server's process session, so one approval covers them", () => {
+    const op = fakeOp((args) => (args.includes("inject") ? { code: 1 } : { stdout: "sk-a" }));
+    return Effect.gen(function* () {
+      yield* driver.read({ account }, ["op://Private/OpenAI/credential", "op://Private/Other/key"]);
+
+      assert.deepStrictEqual(
+        op.options.map(({ detached }) => detached),
+        [false, false, false],
+      );
+    }).pipe(Effect.provide(op.layer));
+  });
 });
 
 describe("1Password logins", () => {
