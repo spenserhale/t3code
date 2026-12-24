@@ -125,12 +125,14 @@ const make = Effect.gen(function* () {
   const toolInfo = Effect.fn("McpAppRequests.toolInfo")(function* (input: McpAppToolInfoInput) {
     const resolved = yield* resolve(input);
     const tool = yield* findTool(input.threadId, resolved, input.name);
-    const title = tool === undefined ? undefined : toolTitle(tool);
+    if (tool === undefined) return { callable: false, readOnly: false } satisfies McpAppToolInfo;
+    const { callable = true, ...definition } = tool;
+    const title = toolTitle(tool);
     return {
-      callable: tool !== undefined && mcpAppToolCallableByApp(tool._meta),
-      readOnly: tool !== undefined && readOnlyHint(tool),
+      callable: callable && mcpAppToolCallableByApp(tool._meta),
+      readOnly: readOnlyHint(tool),
       ...(title === undefined ? {} : { title }),
-      ...(tool === undefined ? {} : { tool }),
+      tool: definition,
     } satisfies McpAppToolInfo;
   });
 

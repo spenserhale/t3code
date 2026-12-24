@@ -4794,6 +4794,37 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
       readOnly: false,
     },
     {
+      case: "deny/ask rules for other tools and servers",
+      rules: [
+        { behavior: "deny", rule: "mcp__probe_server__show_weather" },
+        { behavior: "deny", rule: "mcp__probe_server__refresh" },
+        { behavior: "deny", rule: "mcp__docs" },
+        { behavior: "ask", rule: "mcp__docs__refresh_weather" },
+        { behavior: "deny", rule: "mcp__not_connected__delete_forecast" },
+        { behavior: "ask", rule: "mcp__*__delete_*" },
+      ],
+      called: true,
+      readOnly: true,
+    },
+    {
+      case: "a deny rule for the tool",
+      rules: [{ behavior: "deny", rule: "mcp__probe_server__refresh_weather" }],
+      called: false,
+      readOnly: false,
+    },
+    {
+      case: "a deny rule for the tool on a server alias T3 can't list",
+      rules: [{ behavior: "deny", rule: "mcp__probe_alias__refresh_weather" }],
+      called: false,
+      readOnly: false,
+    },
+    {
+      case: "a server-wide deny rule for an alias T3 can't list",
+      rules: [{ behavior: "deny", rule: "mcp__probe_alias" }],
+      called: false,
+      readOnly: false,
+    },
+    {
       case: "a managed-disabled deny/ask rule",
       rules: [
         { behavior: "deny", rule: "mcp__probe_server__refresh_weather", notInEffect: true },
@@ -4813,6 +4844,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
       const { h, mcpRequests } = yield* runMcpAppTurn({
         mcpServerStatus: Effect.succeed([
           { ...PROBE_SERVER_STATUS, tools: [PROBE_SERVER_STATUS.tools[1]!] },
+          { name: "docs", status: "connected" },
         ]),
         listPermissionRules:
           row.rules === "unreadable"
@@ -4826,6 +4858,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
         listed?.annotations,
         row.readOnly ? { readOnlyHint: true, destructiveHint: false } : { destructiveHint: false },
       );
+      assert.equal(listed?.callable ?? true, row.called);
       const exit = yield* Effect.exit(
         mcpApps.callTool({ ...target, tool: "refresh_weather", arguments: {} }),
       );
