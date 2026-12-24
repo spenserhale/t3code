@@ -793,6 +793,8 @@ export interface ProviderAdapterMcpTool {
   readonly inputSchema: unknown;
   readonly _meta?: unknown;
   readonly annotations?: unknown;
+  /** False when `callTool` would refuse, so clients don't ask for approval first. */
+  readonly callable?: boolean;
 }
 
 export interface ProviderAdapterMcpCallToolResult {
