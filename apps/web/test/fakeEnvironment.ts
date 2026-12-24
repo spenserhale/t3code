@@ -237,7 +237,7 @@ export interface FakeThread {
   readonly sideChatOf?: ThreadId;
   /** Makes this a subagent the provider started under that thread, which takes no messages. */
   readonly providerSubagentOf?: ThreadId;
-  /** Makes this an older settled thread the shell leaves out; only its family read returns it. */
+  /** Makes this an older settled thread the shell leaves out; its family and older settled reads return it. */
   readonly olderSettled?: true;
   /** Makes this a thread whose snooze has ended, which the sidebar marks Woke until it is visited. */
   readonly woke?: true;
@@ -415,6 +415,7 @@ const configSnapshot = () => ({
   type: "snapshot" as const,
   config: serverConfig(),
 });
+const olderSettledThreads = () => threads.filter((thread) => thread.olderSettled);
 const shellSnapshot = (): OrchestrationV2ShellStreamItem => ({
   kind: "snapshot",
   snapshot: {
@@ -423,6 +424,15 @@ const shellSnapshot = (): OrchestrationV2ShellStreamItem => ({
     projects,
     threads: threads.filter((thread) => !thread.olderSettled && !thread.deleted).map(shellOf),
     archivedThreads: [],
+    ...(olderSettledThreads().length === 0
+      ? {}
+      : {
+          olderSettled: {
+            before: DateTime.formatIso(WOKE_AT),
+            asOfSequence: sequence,
+            counts: [{ projectId: PROJECT_ID, count: olderSettledThreads().length }],
+          },
+        }),
   },
 });
 const publishSnapshots = () => {
@@ -531,6 +541,12 @@ const handlers: Record<string, (input: never) => unknown> = {
         : [],
     });
   },
+  [ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads]: () =>
+    Effect.sync(() => ({
+      snapshotSequence: sequence,
+      threads: olderSettledThreads().map(shellOf),
+      counts: [],
+    })),
   [WS_METHODS.subscribeVcsStatus]: () =>
     subscribe<VcsStatusStreamEvent>([], (queue) => {
       vcsStatusSubscriber = queue;

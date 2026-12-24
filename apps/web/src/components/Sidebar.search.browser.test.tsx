@@ -33,19 +33,25 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
 
 const first = threadWithHistory("search-first", 1);
 const second = threadWithHistory("search-second", 1);
+const older = { ...threadWithHistory("search-older", 1), olderSettled: true as const };
 const storageKey = "t3code:thread-search-history:v1";
 
 // Mounts the whole app on the second thread with `history` as the saved recent searches.
 // Each test mounts its own app: one long flow overran the per-test timeout on slow CI runners.
-async function openSearchApp(history: ReadonlyArray<string> = []) {
+async function openSearchApp(
+  history: ReadonlyArray<string> = [],
+  settings: Partial<typeof DEFAULT_CLIENT_SETTINGS> = {},
+  threads: Parameters<typeof installFakeEnvironment>[0] = [first, second],
+) {
   await using stack = new AsyncDisposableStack();
   const searchHistory = useSearchQueryHistoryStore.getState();
   searchHistory.clear();
   for (const query of history) searchHistory.remember(query);
-  stack.use(installFakeEnvironment([first, second]));
+  stack.use(installFakeEnvironment(threads));
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+    ...settings,
   });
   stack.use(
     vi
@@ -115,6 +121,87 @@ it("reopens and clears recent searches", async () => {
   await expect.element(search).toHaveFocus();
   await expect.element(search).toHaveValue("");
   await expect.element(recent).not.toBeInTheDocument();
+});
+
+it("completes typed filters and narrows the results by them", async () => {
+  const { app, search, results, router } = await openSearchApp([], {
+    sidebarSearchFiltersEnabled: true,
+  });
+  await using _app = app;
+  const filters = page.getByRole("listbox", { name: "Search filters" });
+  const highlighted = (name: RegExp) => filters.getByRole("option", { name, selected: true });
+
+  await userEvent.fill(search, "proj");
+  await expect.element(filters.getByRole("option", { name: /^project:/ })).toBeVisible();
+  await userEvent.keyboard("{Tab}");
+  await expect.element(search).toHaveValue("project:");
+  await expect.element(highlighted(/^render/)).toBeVisible();
+  await userEvent.keyboard("rend{Tab}");
+  await expect.element(search).toHaveValue('project:"render" ');
+  await expect.element(search).toHaveFocus();
+  await expect.element(filters).not.toBeInTheDocument();
+  await expect.element(results.getByRole("option")).toHaveLength(2);
+
+  await userEvent.keyboard("s:");
+  await expect.element(filters.getByRole("option")).toHaveLength(12);
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(highlighted(/^snoozed/)).toBeVisible();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(search).toHaveValue('project:"render" s:snoozed ');
+  await expect.element(results).not.toBeInTheDocument();
+
+  await userEvent.fill(search, "t:first");
+  await expect.element(results.getByRole("option")).toHaveLength(1);
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => {
+    expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${first.id}`);
+  });
+});
+
+it("names the filters while Search is empty, and recalls searches as before", async () => {
+  const { app, search, recent } = await openSearchApp(["search-"], {
+    sidebarSearchFiltersEnabled: true,
+  });
+  await using _app = app;
+  const filters = page.getByRole("listbox", { name: "Search filters" });
+  await search.click();
+  await expect.element(filters.getByRole("option")).toHaveLength(3);
+  await expect.element(recent.getByRole("option")).toHaveLength(1);
+  await userEvent.keyboard("{Tab}");
+  await expect.element(search).not.toHaveFocus();
+  await expect.element(search).toHaveValue("");
+
+  await search.click();
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+  await expect.element(search).toHaveValue("search-");
+  await userEvent.keyboard("{Escape}{ArrowDown}{ArrowUp}{Tab}");
+  await expect.element(search).toHaveValue("thread:");
+  await userEvent.keyboard("{Escape}{Escape}");
+  await expect.element(filters).not.toBeInTheDocument();
+});
+
+it("lists settled threads the shell left out", async () => {
+  const { app, search, results } = await openSearchApp([], { sidebarSearchFiltersEnabled: true }, [
+    second,
+    older,
+  ]);
+  await using _app = app;
+  await userEvent.fill(search, "s:settled");
+  await expect.element(results.getByRole("option", { name: /search-older/ })).toBeVisible();
+  await expect.element(results.getByRole("option")).toHaveLength(1);
+  await userEvent.fill(search, "p:render");
+  await expect.element(results.getByRole("option")).toHaveLength(2);
+  await expect.element(results.getByText("Settled", { exact: true })).toBeVisible();
+});
+
+it("searches filter names as plain words while search filters are off", async () => {
+  const { app, search, results } = await openSearchApp();
+  await using _app = app;
+  await userEvent.fill(search, "t:search-");
+  await expect.element(page.getByText("Searching thread messages…")).toBeVisible();
+  await expect.element(page.getByRole("listbox")).not.toBeInTheDocument();
+  await userEvent.fill(search, "search-");
+  await expect.element(results.getByRole("option")).toHaveLength(2);
 });
 
 it("shares recent searches across tabs and keeps them for the session when storage is full", async () => {

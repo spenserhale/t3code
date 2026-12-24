@@ -122,6 +122,7 @@ function LabsSettings() {
         <BoringSidebarRow />
         <ThreadGroupsRow />
         <ThreadGroupTintRow />
+        <SidebarSearchFiltersRow />
         <BroadcastModeRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has T3 Connect. */}
@@ -205,6 +206,29 @@ function ThreadGroupTintRow() {
             updateSettings({ sidebarThreadGroupTint: Boolean(checked) })
           }
           aria-label={gt`Group color background`}
+        />
+      }
+    />
+  );
+}
+
+function SidebarSearchFiltersRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("sidebar-search-filters")}
+      devicePreference
+      description={gt`Type project:, status: or thread: in the sidebar's Search to narrow threads, or p:, s: and t: for short. Tab completes a suggestion.`}
+      control={
+        <Switch
+          checked={settings.sidebarSearchFiltersEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ sidebarSearchFiltersEnabled: Boolean(checked) })
+          }
+          aria-label={gt`Search filters`}
         />
       }
     />

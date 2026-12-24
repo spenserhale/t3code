@@ -592,6 +592,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta thread group tint colour background highlight sidebar")],
   },
   {
+    id: "sidebar-search-filters",
+    title: msg("Search filters"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta sidebar filter threads by project status title autocomplete")],
+  },
+  {
     id: "boring-sidebar-multiline",
     title: msg("Two-line folder rows"),
     to: "/settings/labs",
