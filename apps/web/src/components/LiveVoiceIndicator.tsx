@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { KeybindingCommand } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { AudioLinesIcon, MicIcon, MicOffIcon, PhoneOffIcon } from "lucide-react";
+import { useEffect } from "react";
 
 import { shortcutLabelForCommand } from "../keybindings";
 import {
@@ -87,6 +88,17 @@ export function LiveVoiceIndicator() {
       </section>
     </div>
   );
+}
+
+/**
+ * Sits above the app's pages. The Welcome page has no sidebar and no other place for the call, so
+ * it gets the indicator. Pages without the app shell, such as /pair or the error page, unmount
+ * this, and the call ends with it because nothing there could show or stop a live microphone.
+ */
+export function LiveVoiceHost({ isWelcome }: { isWelcome: boolean }) {
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- ends the call when a route without the app shell, such as /pair, unmounts this host
+  useEffect(() => endLiveVoiceCall, []);
+  return isWelcome ? <LiveVoiceIndicator /> : null;
 }
 
 /** The indicator for the chat page, which already shows the panel while its sidebar is open. */

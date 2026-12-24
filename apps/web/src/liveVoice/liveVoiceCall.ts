@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage, translatableError } from "@t3tools/client-runtime/errors";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { runStreamGuarded } from "@t3tools/client-runtime/rpc";
 import {
@@ -28,10 +28,6 @@ import * as Stream from "effect/Stream";
 import { Atom } from "effect/reactivity";
 import { getMessages, msg } from "gt-react";
 
-import {
-  getAppModalReturnThreadTarget,
-  isAppModalPage,
-} from "../components/sidebar/mainAppLocation";
 import { toastManager } from "../components/ui/toast";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { getClientSettings, useClientSettings } from "../hooks/useSettings";
@@ -44,7 +40,6 @@ import { environmentPresentations, environmentSummaries } from "../state/present
 import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { providersByEnvironmentIgnoringCheckedAtAtom } from "../state/server";
 import { environmentThreadShells } from "../state/threads";
-import { buildThreadRouteParams, resolveThreadRouteTarget } from "../threadRoutes";
 import {
   addLiveVoiceCaption,
   endLiveVoiceCall,
@@ -59,6 +54,7 @@ import {
   readThreadMessages,
 } from "./liveVoiceTools";
 import { createOpenAiLiveSession } from "./openAiLiveSession";
+import { readOpenThread, showThread } from "./openThread";
 import { watchThreadShell, type WatchedThreadNews } from "./watchedThread";
 
 const VOICE_INSTRUCTIONS = `You are the voice of an app that runs coding agents. Each agent works in its own thread, and the user talks to you to follow and steer all of them.
@@ -262,6 +258,8 @@ async function startLiveVoiceCall(
   };
 
   const watchThread = (ref: ScopedThreadRef) => {
+    // A tool can still be running when the user hangs up.
+    if (abort.signal.aborted) return;
     const key = scopedThreadKey(ref);
     watches.get(key)?.();
     const shellAtom = environmentThreadShells.threadShellAtom(ref);
@@ -281,17 +279,8 @@ async function startLiveVoiceCall(
   };
 
   const runTool = createLiveVoiceTools({
-    readOpenThread: () => {
-      const target = isAppModalPage(router.state.location.pathname)
-        ? getAppModalReturnThreadTarget()
-        : resolveThreadRouteTarget(router.state.matches.at(-1)?.params ?? {});
-      return target?.kind === "server" ? target.threadRef : null;
-    },
-    showThread: (ref) =>
-      void router.navigate({
-        to: "/$environmentId/$threadId",
-        params: buildThreadRouteParams(ref),
-      }),
+    readOpenThread: () => readOpenThread(router),
+    showThread: (ref) => showThread(router, ref),
     watchThread,
   });
 
@@ -350,6 +339,9 @@ async function startLiveVoiceCall(
     const { muted } = useLiveVoiceStore.getState();
     for (const track of microphone.getAudioTracks()) {
       track.enabled = !muted;
+      track.addEventListener("ended", () =>
+        fail(translatableError(msg("The microphone disconnected."))),
+      );
       peer.addTrack(track, microphone);
     }
     await peer.setLocalDescription(await peer.createOffer());

@@ -64,7 +64,8 @@ function createPopoutRouter(router: AppRouter): AppRouter {
   return Object.create(router, { navigate: { value: navigate } });
 }
 
-// The app-wide commands a pop-out has no place for. Their keys bring the main window forward.
+// The app-wide commands a pop-out has no place for. Their keys bring the main window forward,
+// except muting a call, which has nothing to show there.
 const MAIN_WINDOW_COMMANDS = [
   "commandPalette.toggle",
   "filePicker.toggle",
@@ -86,7 +87,7 @@ function startPopoutWindow(view: Window): () => void {
   for (const command of MAIN_WINDOW_COMMANDS) {
     commands[command] = (event) => {
       if (!runMainWindowCommand(command, event)) return false;
-      void window.desktopBridge?.revealWindow();
+      if (command !== "liveVoice.toggleMute") void window.desktopBridge?.revealWindow();
     };
   }
   // The main window's handler acts on the thread of its route. This window's panel hears the
