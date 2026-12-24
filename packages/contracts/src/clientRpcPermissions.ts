@@ -94,6 +94,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // Spends the environment's ChatGPT allowance.
   [WS_METHODS.liveVoiceCall]: AuthOrchestrationOperateScope,
   [WS_METHODS.liveVoiceReply]: AuthOrchestrationOperateScope,
+  [WS_METHODS.liveVoiceSetAccountVoice]: AuthSettingsWriteScope,
   [WS_METHODS.scheduledTasksRunNow]: AuthOrchestrationOperateScope,
   [WS_METHODS.scheduledTasksRotateWebhookToken]: AuthOrchestrationOperateScope,
   [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: AuthOrchestrationOperateScope,

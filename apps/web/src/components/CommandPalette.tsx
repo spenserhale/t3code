@@ -80,6 +80,7 @@ import {
   PaletteIcon,
   RotateCcwIcon,
   SettingsIcon,
+  MicIcon,
   MonitorIcon,
   PinIcon,
   PinOffIcon,
@@ -127,7 +128,10 @@ import {
 } from "./promptLinks/copyPromptLink";
 import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
+import { toggleLiveVoiceCall, useLiveVoiceHost } from "../liveVoice/liveVoiceCall";
+import { useLiveVoiceStore } from "../liveVoice/liveVoiceStore";
 import { readLocalApi } from "../localApi";
+import type { AppRouter } from "../router";
 import { desktopLocalBackendId } from "../connection/desktopLocal";
 import { filesystemEnvironment, useFilesystemReadAccess } from "../state/filesystem";
 import { projectEnvironment } from "../state/projects";
@@ -487,6 +491,8 @@ function OpenCommandPaletteDialog(props: {
   const gt = useGT();
   const messages = useMessages();
   const router = useRouter();
+  const liveVoiceHost = useLiveVoiceHost();
+  const inVoiceCall = useLiveVoiceStore((state) => state.phase !== "idle");
   const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
   const { openChildSearch, setOpen } = props;
@@ -2128,6 +2134,20 @@ function OpenCommandPaletteDialog(props: {
       await navigate({ to: "/usage" });
     },
   });
+
+  if (liveVoiceHost !== null || inVoiceCall) {
+    actionItems.push({
+      kind: "action",
+      value: "action:live-voice",
+      searchTerms: ["voice", "call", "talk", "speak", "microphone", "live"],
+      title: inVoiceCall ? gt`End voice call` : gt`Talk to your threads`,
+      icon: <MicIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "liveVoice.toggle",
+      run: async () => {
+        toggleLiveVoiceCall(router as AppRouter);
+      },
+    });
+  }
 
   for (const direction of [1, -1] as const) {
     const title =

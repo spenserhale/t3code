@@ -9153,7 +9153,8 @@
   "d3d4906c67de01ee": "Explorador de Arquivos",
   "3a046338454e5d36": "Arquivos",
   "f11017c373c860e4": "A voz precisa de um provedor Codex conectado com o ChatGPT.",
-  "8cf2cdff0df5c118": "O Codex não conseguiu iniciar a chamada de voz.",
+  "1e9908e61e910c8e": "Chave de API da OpenAI ausente ou recusada. Verifique em Configurações → Voz.",
+  "08e7b97103b71def": "Não foi possível iniciar a chamada de voz.",
   "11bda5b31a3cc318": "A chamada de voz terminou inesperadamente.",
   "76711c22a3f59fcb": "A API da área de transferência não está disponível ao copiar o relatório de erro.",
   "7a679c7892b828b7": "Falha ao copiar o relatório de erro para a área de transferência.",
@@ -17505,6 +17506,7 @@
   "51bd15d8252ba5c0": "Seletor de arquivos: alternar",
   "cee9ef2f56b8a6fe": "Pesquisa no projeto: alternar",
   "f5ba039534aba954": "Uso: Mostrar ou ocultar",
+  "f8caa79209b97559": "Chamada de voz: iniciar ou encerrar",
   "29da4b42e31e8c18": "Tema: selecionar",
   "3c179a2c2a4a2564": "Aparência: alternar ciclicamente",
   "5e3be85aabbe71d4": "Editor de temas: alternar",
@@ -18492,6 +18494,7 @@
   "db1e3734340dd332": "Não foi possível salvar a permissão de roteamento de pull requests",
   "e91d7f236678f00d": ["Roteamento de pull requests de ", ["environment"]],
   "ae4761ddc038b102": "As máquinas em que você confia aqui podem ler dados de PRs pelo acesso ao controle de versão umas das outras. Ative nas duas máquinas. \"Ler e agir\" pode usar permissões mais amplas que as da máquina dona delas. Isso vale só para este dispositivo.",
+  "d72a8afe524c5280": "Fazer chamadas de voz com uma chave de API da OpenAI?",
   "add9fe899cdbb545": "Conecte-se a este ambiente para renomeá-lo.",
   "b628f596e7e9e45d": "Atualize o T3 Code neste ambiente para renomeá-lo.",
   "d9b307729a2ddeaf": "Nome da máquina",
@@ -20996,6 +20999,7 @@
   "170505c0489f4421": "Fechar teste do modelo",
   "a836a4f621b15434": "Apple Speech (indisponível)",
   "f08f50f15e5fb4d4": "Gerenciar chave",
+  "d056b4828c61a590": "Voz das chamadas",
   "a00f790f49e96b07": "Não baixado",
   "5d91deb6e6c5cb88": "Pronto",
   "d659486fcc3a2f0b": [
@@ -21016,6 +21020,8 @@
   "74f386d545336418": "Onde sua fala é convertida em texto.",
   "2852779774344558": "Ambiente escolhido (indisponível)",
   "53e6bb4bce806746": "ambiente indisponível",
+  "3739a28169400886": "Chamadas de voz",
+  "bba8b115f63ceda0": "As chamadas usam",
   "5e9c9a38a3605adb": "Verificando quais idiomas o modelo suporta…",
   "93fbea9e08d34925": "Automático usa o idioma do seu Mac. Um idioma é baixado no primeiro uso.",
   "366c2e196d62d437": "O provedor detecta seu idioma automaticamente.",
@@ -23269,6 +23275,13 @@
   "394673f8222519ae": "ou cole uma chave de API",
   "06b1ecea7b15828d": ["Ler respostas em voz alta com ", ["name"], "?"],
   "bee4ec4cd3cfddf7": "Atualizar a chave mantém a leitura em voz alta ativada.",
+  "8d8d7a6aa411a279": [
+    "Todos que usam ",
+    { "i": 1, "v": "v" },
+    " para ditado ou chamadas de voz em ",
+    { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" },
+    " perderão o acesso."
+  ],
   "d714166664a03cf0": [
     "Todos que usam ",
     {
@@ -23285,6 +23298,11 @@
       "t": "strong"
     },
     " perderão o acesso."
+  ],
+  "2c7309d4452b4239": [
+    "Sua voz e o texto das threads lido em uma chamada vão para a OpenAI, que cobra na chave de API de ",
+    { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" },
+    " cada minuto de chamada e o modelo que trabalha em segundo plano. A chave é compartilhada com o ditado."
   ],
   "6a2aa7285096e11d": [
     "As respostas que você reproduz são enviadas à ",
@@ -23331,6 +23349,10 @@
     ["company"],
     ". Adicione uma com o botão de chave."
   ],
+  "5462af34a22f18e5": "Entre no Codex com o ChatGPT em um ambiente conectado ou escolha uma chave de API da OpenAI.",
+  "64200ab3efc310b7": "Conecte-se ao ambiente escolhido para fazer chamadas.",
+  "e1e7bc9743c68ad8": "Converse com suas threads pelo botão de microfone na barra lateral. As chamadas usam seu plano do ChatGPT ou uma chave de API da OpenAI cobrada por minuto.",
+  "ab4ee1d24f6969c4": "Plano do ChatGPT",
   "effc8d20d853fff8": [
     "Este ambiente não tem uma chave de API da ",
     ["company"],
@@ -23345,10 +23367,14 @@
   "22ad648f364e866c": ["O modelo da ", ["company"], " que lê as respostas em voz alta."],
   "46358e5ef2c56554": "Modelo de leitura em voz alta",
   "19e2a9ff13a49122": "Voz",
+  "c92a9fba6c0370d0": "Usada a partir da próxima chamada.",
   "eebf4c72cea52c81": "Um valor vazio usa a voz padrão do provedor.",
   "3a00471c7a24c9ca": "Padrão",
   "191adbb054026bc0": "Voz de leitura em voz alta",
   "97f5396b2104de65": "Pesquisar vozes",
+  "e76e4a8da943ce7e": "O ChatGPT não salvou a voz. Tente novamente.",
+  "6d34101d7f692466": "Não foi possível carregar as vozes do ChatGPT.",
+  "2aeabf9a48fad404": "Usada a partir da próxima chamada. O ChatGPT guarda essa escolha na sua conta, então a voz dele também muda.",
   "95392c8b9041ca83": "Voz padrão",
   "b971c34c2a6001c1": "Velocidade",
   "b406fdff78ca6204": "Velocidade de reprodução.",
@@ -23360,6 +23386,11 @@
   "184c28e16922152d": "Este é o T3 Code. A resposta do seu agente está pronta para ser lida em voz alta.",
   "95be9183d2878d55": "Parar prévia",
   "92d17671e6a4dff8": "Reproduzir prévia",
+  "2c9711acc6a914f1": [
+    "Chave de API ",
+    { "c": ["via ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }
+  ],
+  "ef53959732e8df9c": "Chave de API da OpenAI via",
   "3b7e02db063aee0c": [
     {
       "i": 1,
@@ -23382,9 +23413,11 @@
   "6793112a0a873441": "Gerenciar chave",
   "172bd168010e1783": "Nenhum modelo de voz corresponde.",
   "15cf1e5f6faf65ee": "Nenhuma voz corresponde.",
+  "c0a4841052a648d1": "Carregando vozes…",
   "466fedece1f482ae": "Modelo",
   "b04d07a7e53f477b": "O modelo do OpenRouter que transcreve seu ditado.",
   "e7099a2abf7a2773": "tts texto para fala ler em voz alta voz reprodução Grok OpenRouter ElevenLabs",
+  "e8d9277f3adbb6ad": "chamada de voz ao vivo conversar threads microfone plano ChatGPT chave API OpenAI escolher voz",
   "9cbfb8fc9be6b579": ["Monitorando os pull requests ", ["references"]],
   "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente.",
   "a00650204a67f954": "Só é possível parear diretamente um endereço encontrado pelo T3 Connect.",

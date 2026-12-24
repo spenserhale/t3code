@@ -1,15 +1,21 @@
 import {
   DEFAULT_TEXT_GENERATION_MODEL,
+  LiveVoiceAccountVoices,
   LiveVoiceError,
   type LiveVoiceCallEvent,
 } from "@t3tools/contracts";
-import type { LiveVoiceSession, LiveVoiceStartInput } from "@t3tools/provider-core/server/driver";
+import type {
+  LiveVoiceSession,
+  LiveVoiceStartInput,
+  ProviderInstance,
+} from "@t3tools/provider-core/server/driver";
 import type * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import { ChildProcessSpawner } from "effect/process";
 import { CodexAppServerRequestError } from "effect-codex-app-server/errors";
 
 import { withCodexAppServerClient } from "./CodexProvider.ts";
@@ -177,3 +183,38 @@ export const startCodexLiveVoice = Effect.fn("CodexLiveVoice.start")(
       }),
   ),
 );
+
+const decodeAccountVoices = Schema.decodeUnknownEffect(LiveVoiceAccountVoices);
+
+/** Live voice for one Codex install, on whichever account it is signed in to. */
+export function makeCodexLiveVoice(
+  launch: Parameters<typeof withCodexAppServerClient>[0],
+  spawner: ChildProcessSpawner.ChildProcessSpawner["Service"],
+): NonNullable<ProviderInstance["liveVoice"]> {
+  // Codex reads and writes the voice on the ChatGPT account, and takes none for a single call.
+  const accountRequest = Effect.fn("CodexLiveVoice.accountRequest")(
+    function* (method: string, params: unknown) {
+      const { client } = yield* withCodexAppServerClient(launch);
+      return yield* client.raw.request(method, params);
+    },
+    Effect.scoped,
+    Effect.timeout("20 seconds"),
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+  );
+  const voicesError = (cause: unknown) => new LiveVoiceError({ reason: "voices", cause });
+  return {
+    start: (input) =>
+      startCodexLiveVoice(launch, input).pipe(
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+      ),
+    accountVoices: accountRequest("account/voiceSettings/read", {}).pipe(
+      Effect.flatMap(decodeAccountVoices),
+      Effect.mapError(voicesError),
+    ),
+    setAccountVoice: (voice) =>
+      accountRequest("account/voiceSettings/write", { voice }).pipe(
+        Effect.asVoid,
+        Effect.mapError(voicesError),
+      ),
+  };
+}

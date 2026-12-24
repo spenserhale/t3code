@@ -1,3 +1,4 @@
+import { LiveVoiceSettingsSection } from "./LiveVoiceSettingsSection";
 import { ReadAloudSettingsSection } from "./ReadAloudSettingsSection";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
@@ -2064,6 +2065,7 @@ export function VoiceSettingsPanel() {
         </AdvancedSettings>
       </SettingsSection>
       <ReadAloudSettingsSection />
+      <LiveVoiceSettingsSection />
     </SettingsPageContainer>
   );
 }

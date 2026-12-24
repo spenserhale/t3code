@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { runStreamGuarded } from "@t3tools/client-runtime/rpc";
@@ -16,6 +17,7 @@ import {
   LiveVoiceCallId,
   type LiveVoiceCallInput,
   LiveVoiceError,
+  type LiveVoiceErrorReason,
   type LiveVoiceReply,
   type ScopedThreadRef,
   WS_METHODS,
@@ -30,7 +32,9 @@ import {
   getAppModalReturnThreadTarget,
   isAppModalPage,
 } from "../components/sidebar/mainAppLocation";
+import { toastManager } from "../components/ui/toast";
 import { connectionAtomRuntime } from "../connection/runtime";
+import { getClientSettings, useClientSettings } from "../hooks/useSettings";
 import { randomUUID } from "../lib/utils";
 import type { AppRouter } from "../router";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -43,6 +47,7 @@ import { environmentThreadShells } from "../state/threads";
 import { buildThreadRouteParams, resolveThreadRouteTarget } from "../threadRoutes";
 import {
   addLiveVoiceCaption,
+  endLiveVoiceCall,
   IDLE_LIVE_VOICE,
   registerLiveVoiceCall,
   useLiveVoiceStore,
@@ -53,6 +58,7 @@ import {
   LIVE_VOICE_TOOLS,
   readThreadMessages,
 } from "./liveVoiceTools";
+import { createOpenAiLiveSession } from "./openAiLiveSession";
 import { watchThreadShell, type WatchedThreadNews } from "./watchedThread";
 
 const VOICE_INSTRUCTIONS = `You are the voice of an app that runs coding agents. Each agent works in its own thread, and the user talks to you to follow and steer all of them.
@@ -103,52 +109,98 @@ const replyCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
   tag: WS_METHODS.liveVoiceReply,
 });
 
-/** The connected machine that can host a call, this one first; null while none can. */
-export const liveVoiceEnvironmentIdAtom = Atom.make((get): EnvironmentId | null => {
-  const providers = get(providersByEnvironmentIgnoringCheckedAtAtom);
-  const primary = get(primaryEnvironmentIdAtom);
-  const canHost = (id: EnvironmentId) =>
-    get(environmentPresentations.presentationAtom(id))?.serverConfig?.environment.capabilities
-      .liveVoice === true &&
-    get(replyCommand.permissionAtom(id)) &&
-    (providers.get(id) ?? []).some(
-      ({ driver, enabled, installed, auth }) =>
-        driver === "codex" &&
-        enabled &&
-        installed &&
-        auth.status === "authenticated" &&
-        auth.type === "chatgpt",
-    );
-  const connected = get(environmentSummaries.connectedEnvironmentIdsAtom);
-  if (primary !== null && connected.includes(primary) && canHost(primary)) return primary;
-  return connected.find(canHost) ?? null;
-}).pipe(Atom.withLabel("web-live-voice-environment-id"));
+const canRunCalls = (get: Atom.AtomContext, id: EnvironmentId) =>
+  get(environmentPresentations.presentationAtom(id))?.serverConfig?.environment.capabilities
+    .liveVoice === true && get(replyCommand.permissionAtom(id));
+
+/** The connected environments that can run a call on their OpenAI API key, once they have one. */
+export const liveVoiceEnvironmentIdsAtom = Atom.make((get) =>
+  get(environmentSummaries.connectedEnvironmentIdsAtom).filter((id) => canRunCalls(get, id)),
+).pipe(Atom.withLabel("web-live-voice-environment-ids"));
+
+/**
+ * Where the next call runs, null while it cannot: the environment whose OpenAI API key was chosen,
+ * or the one with a ChatGPT plan, this machine first.
+ */
+export const liveVoiceHostAtom = Atom.family((openAiEnvironmentId: EnvironmentId | null) =>
+  Atom.make((get): EnvironmentId | null => {
+    const connected = get(environmentSummaries.connectedEnvironmentIdsAtom);
+    if (openAiEnvironmentId !== null) {
+      return connected.includes(openAiEnvironmentId) && canRunCalls(get, openAiEnvironmentId)
+        ? openAiEnvironmentId
+        : null;
+    }
+    const providers = get(providersByEnvironmentIgnoringCheckedAtAtom);
+    const primary = get(primaryEnvironmentIdAtom);
+    const canHost = (id: EnvironmentId) =>
+      canRunCalls(get, id) &&
+      (providers.get(id) ?? []).some(
+        ({ driver, enabled, installed, auth }) =>
+          driver === "codex" &&
+          enabled &&
+          installed &&
+          auth.status === "authenticated" &&
+          auth.type === "chatgpt",
+      );
+    if (primary !== null && connected.includes(primary) && canHost(primary)) return primary;
+    return connected.find(canHost) ?? null;
+  }).pipe(Atom.withLabel(`web-live-voice-host:${openAiEnvironmentId}`)),
+);
+
+export function useLiveVoiceHost(): EnvironmentId | null {
+  return useAtomValue(
+    liveVoiceHostAtom(useClientSettings(({ liveVoice }) => liveVoice.openAiEnvironmentId)),
+  );
+}
+
+/** Ends the call, or starts one. False when there is neither a call nor a place to run one. */
+export function toggleLiveVoiceCall(router: AppRouter): boolean {
+  if (useLiveVoiceStore.getState().phase !== "idle") {
+    endLiveVoiceCall();
+    return true;
+  }
+  const { openAiEnvironmentId, openAiVoice } = getClientSettings().liveVoice;
+  const environmentId = appAtomRegistry.get(liveVoiceHostAtom(openAiEnvironmentId));
+  if (environmentId === null) return false;
+  void startLiveVoiceCall(
+    environmentId,
+    openAiEnvironmentId === null ? undefined : openAiVoice,
+    router,
+  );
+  return true;
+}
 
 const isLiveVoiceError = Schema.is(LiveVoiceError);
+const CALL_ERRORS: Partial<Record<LiveVoiceErrorReason, string>> = {
+  unavailable: msg("Voice needs a Codex provider signed in with ChatGPT."),
+  openAiKey: msg("OpenAI API key missing or refused. Check it in Settings → Voice."),
+  startFailed: msg("The voice call could not start."),
+};
+const ENDED_ERROR = msg("The voice call ended unexpectedly.");
 
-async function describeError(error: unknown): Promise<string> {
+// A toast, because a shortcut can start a call while the sidebar is hidden.
+async function showError(error: unknown) {
   const m = await getMessages();
-  if (isLiveVoiceError(error)) {
-    const text = {
-      unavailable: msg("Voice needs a Codex provider signed in with ChatGPT."),
-      startFailed: msg("Codex could not start the voice call."),
-      ended: msg("The voice call ended unexpectedly."),
-      callNotFound: msg("The voice call ended unexpectedly."),
-    }[error.reason];
-    return error.detail ? `${m(text)} ${error.detail}` : m(text);
-  }
   const name = error instanceof DOMException ? error.name : "";
-  if (name === "NotAllowedError") return m(MICROPHONE_PERMISSION_ERROR);
-  if (name === "NotFoundError") return m(msg("No microphone found."));
-  return errorDisplayMessage(error, m) ?? m(msg("The voice call ended unexpectedly."));
+  const [title, description] = isLiveVoiceError(error)
+    ? [m(CALL_ERRORS[error.reason] ?? ENDED_ERROR), error.detail]
+    : name === "NotAllowedError"
+      ? [m(MICROPHONE_PERMISSION_ERROR)]
+      : name === "NotFoundError"
+        ? [m(msg("No microphone found."))]
+        : [m(ENDED_ERROR), errorDisplayMessage(error, m) ?? undefined];
+  toastManager.add({ type: "error", title, description });
 }
 
 /**
- * Starts a call hosted by `environmentId`. It lives outside React, so moving between pages or
- * hiding the sidebar does not hang up.
+ * Starts a call hosted by `environmentId`, on its OpenAI API key when `openAiVoice` is given. It
+ * lives outside React, so moving between pages or hiding the sidebar does not hang up.
  */
-export async function startLiveVoiceCall(environmentId: EnvironmentId, router: AppRouter) {
-  if (useLiveVoiceStore.getState().phase !== "idle") return;
+async function startLiveVoiceCall(
+  environmentId: EnvironmentId,
+  openAiVoice: string | undefined,
+  router: AppRouter,
+) {
   const abort = new AbortController();
   const callId = LiveVoiceCallId.make(randomUUID());
   const peer = new RTCPeerConnection();
@@ -156,7 +208,7 @@ export async function startLiveVoiceCall(environmentId: EnvironmentId, router: A
   const watches = new Map<string, () => void>();
   let microphone: MediaStream | null = null;
 
-  const end = (error?: string) => {
+  const end = () => {
     if (abort.signal.aborted) return;
     abort.abort();
     microphone?.getTracks().forEach((track) => track.stop());
@@ -164,11 +216,14 @@ export async function startLiveVoiceCall(environmentId: EnvironmentId, router: A
     peer.close();
     speaker.srcObject = null;
     for (const stop of watches.values()) stop();
-    useLiveVoiceStore.setState({ ...IDLE_LIVE_VOICE, error: error ?? null });
+    useLiveVoiceStore.setState(IDLE_LIVE_VOICE);
   };
-  const fail = async (error: unknown) => {
-    if (!abort.signal.aborted) end(await describeError(error));
+  const fail = (error: unknown) => {
+    if (abort.signal.aborted) return;
+    end();
+    void showError(error);
   };
+  const failEnded = () => fail(new LiveVoiceError({ reason: "ended" }));
   registerLiveVoiceCall({
     end,
     setMuted: (muted) =>
@@ -180,6 +235,10 @@ export async function startLiveVoiceCall(environmentId: EnvironmentId, router: A
 
   const reply = async (value: LiveVoiceReply) => {
     if (abort.signal.aborted) return;
+    if (openAiSession !== null) {
+      openAiSession.reply(value);
+      return;
+    }
     await runAtomCommand(appAtomRegistry, replyCommand, {
       environmentId,
       input: { callId, reply: value },
@@ -262,13 +321,28 @@ export async function startLiveVoiceCall(environmentId: EnvironmentId, router: A
     }
   };
 
+  // The channel carries the call's events on an API key. For Codex it only has to exist.
+  const channel = peer.createDataChannel("oai-events");
+  const openAiSession =
+    openAiVoice === undefined
+      ? null
+      : createOpenAiLiveSession({
+          send: (message) => channel.send(message),
+          onEvent,
+          onClosed: failEnded,
+        });
+  if (openAiSession !== null) {
+    channel.addEventListener("message", ({ data }) => openAiSession.receive(data));
+    channel.addEventListener("close", failEnded);
+  }
+
   peer.addEventListener("track", ({ track, streams }) => {
     speaker.srcObject = streams[0] ?? new MediaStream([track]);
     speaker.play().catch(fail);
   });
   peer.addEventListener("connectionstatechange", () => {
     if (peer.connectionState === "connected") useLiveVoiceStore.setState({ phase: "live" });
-    if (peer.connectionState === "failed") void fail(new LiveVoiceError({ reason: "ended" }));
+    if (peer.connectionState === "failed") failEnded();
   });
 
   try {
@@ -278,10 +352,9 @@ export async function startLiveVoiceCall(environmentId: EnvironmentId, router: A
       track.enabled = !muted;
       peer.addTrack(track, microphone);
     }
-    peer.createDataChannel("oai-events");
     await peer.setLocalDescription(await peer.createOffer());
   } catch (error) {
-    await fail(error);
+    fail(error);
     return;
   }
 
@@ -297,11 +370,13 @@ export async function startLiveVoiceCall(environmentId: EnvironmentId, router: A
         voiceInstructions: VOICE_INSTRUCTIONS,
         workerInstructions: WORKER_INSTRUCTIONS,
         tools: LIVE_VOICE_TOOLS,
+        ...(openAiVoice === undefined ? {} : { openAiVoice }),
       },
     },
     { signal: abort.signal, reportFailure: false },
   );
-  if (result._tag === "Success") end();
-  else if (isAtomCommandInterrupted(result)) await fail(new LiveVoiceError({ reason: "ended" }));
-  else await fail(squashAtomCommandFailure(result));
+  if (result._tag !== "Success") {
+    if (isAtomCommandInterrupted(result)) failEnded();
+    else fail(squashAtomCommandFailure(result));
+  } else if (openAiSession === null) end();
 }

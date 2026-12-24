@@ -138,6 +138,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.scheduledTasksRotateWebhookToken]: "scheduledTasks",
   [WS_METHODS.liveVoiceCall]: "liveVoice",
   [WS_METHODS.liveVoiceReply]: "liveVoice",
+  [WS_METHODS.liveVoiceGetAccountVoices]: "liveVoice",
+  [WS_METHODS.liveVoiceSetAccountVoice]: "liveVoice",
   [WS_METHODS.scheduledTasksListWebhookDeliveries]: "scheduledTasks",
   [WS_METHODS.scheduledTasksGetWebhookDelivery]: "scheduledTasks",
   [WS_METHODS.secretsAnswerRequest]: "secrets",

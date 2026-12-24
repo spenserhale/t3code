@@ -502,10 +502,12 @@ import {
   HomeWidgetListResult,
 } from "./homeWidget.ts";
 import {
+  LiveVoiceAccountVoices,
   LiveVoiceCallEvent,
   LiveVoiceCallInput,
   LiveVoiceError,
   LiveVoiceReplyInput,
+  LiveVoiceSetAccountVoiceInput,
 } from "./liveVoice.ts";
 import {
   SecretRequestAnswerInput,
@@ -726,6 +728,8 @@ export const WS_METHODS = {
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
   liveVoiceCall: "liveVoice.call",
   liveVoiceReply: "liveVoice.reply",
+  liveVoiceGetAccountVoices: "liveVoice.getAccountVoices",
+  liveVoiceSetAccountVoice: "liveVoice.setAccountVoice",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
   scheduledTasksDelete: "scheduledTasks.delete",
@@ -2732,6 +2736,17 @@ const WsLiveVoiceReplyRpc = Rpc.make(WS_METHODS.liveVoiceReply, {
   error: Schema.Union([LiveVoiceError, EnvironmentAuthorizationError]),
 });
 
+const WsLiveVoiceGetAccountVoicesRpc = Rpc.make(WS_METHODS.liveVoiceGetAccountVoices, {
+  payload: Schema.Struct({}),
+  success: LiveVoiceAccountVoices,
+  error: Schema.Union([LiveVoiceError, EnvironmentAuthorizationError]),
+});
+
+const WsLiveVoiceSetAccountVoiceRpc = Rpc.make(WS_METHODS.liveVoiceSetAccountVoice, {
+  payload: LiveVoiceSetAccountVoiceInput,
+  error: Schema.Union([LiveVoiceError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2902,6 +2917,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsScheduledTasksRotateWebhookTokenRpc,
   WsLiveVoiceCallRpc,
   WsLiveVoiceReplyRpc,
+  WsLiveVoiceGetAccountVoicesRpc,
+  WsLiveVoiceSetAccountVoiceRpc,
   WsSecretsAnswerRequestRpc,
   WsSecretsStorePastedRpc,
   WsAgentFeedbackAnswerRequestRpc,

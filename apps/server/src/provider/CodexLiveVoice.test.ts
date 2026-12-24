@@ -7,8 +7,9 @@ import * as Path from "effect/Path";
 import * as Scope from "effect/Scope";
 import * as Exit from "effect/Exit";
 import * as Stream from "effect/Stream";
+import { ChildProcessSpawner } from "effect/process";
 
-import { startCodexLiveVoice } from "./CodexLiveVoice.ts";
+import { makeCodexLiveVoice, startCodexLiveVoice } from "./CodexLiveVoice.ts";
 
 const makeHarness = Effect.fn("CodexLiveVoice.test.makeHarness")(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -30,17 +31,20 @@ const makeHarness = Effect.fn("CodexLiveVoice.test.makeHarness")(function* () {
         .map((line) => JSON.parse(line) as { method: string; params: Record<string, unknown> }),
     ),
   );
+  const launch = {
+    binaryPath,
+    homePath: dir,
+    cwd: dir,
+    environment: { T3_CODEX_VOICE_LOG: log },
+  };
   const start = (offerSdp: string) =>
-    startCodexLiveVoice(
-      { binaryPath, homePath: dir, cwd: dir, environment: { T3_CODEX_VOICE_LOG: log } },
-      {
-        offerSdp,
-        voiceInstructions: "voice",
-        workerInstructions: "worker",
-        tools: [{ name: "list_threads", description: "List", inputSchema: { type: "object" } }],
-      },
-    );
-  return { start, requests };
+    startCodexLiveVoice(launch, {
+      offerSdp,
+      voiceInstructions: "voice",
+      workerInstructions: "worker",
+      tools: [{ name: "list_threads", description: "List", inputSchema: { type: "object" } }],
+    });
+  return { launch, start, requests };
 });
 
 it.live("answers the background model's tool calls and hangs up with the scope", () =>
@@ -89,5 +93,24 @@ it.live("reports why Codex refused a call", () =>
     const error = yield* start("limited").pipe(Effect.scoped, Effect.flip);
     assert.strictEqual(error.reason, "startFailed");
     assert.strictEqual(error.detail, "Voice limit reached.");
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.live("reads and changes the ChatGPT account's voice without starting a call", () =>
+  Effect.gen(function* () {
+    const { launch, requests } = yield* makeHarness();
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const liveVoice = makeCodexLiveVoice(launch, spawner);
+    assert.deepEqual(yield* liveVoice.accountVoices, {
+      selected: "sol",
+      voices: [{ voice: "sol", name: "Sol", accent: null }],
+    });
+    yield* liveVoice.setAccountVoice("marin");
+    const sent = yield* requests;
+    assert.deepEqual(sent.at(-1), {
+      method: "account/voiceSettings/write",
+      params: { voice: "marin" },
+    });
+    assert.isFalse(sent.some(({ method }) => method.startsWith("thread/")));
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );

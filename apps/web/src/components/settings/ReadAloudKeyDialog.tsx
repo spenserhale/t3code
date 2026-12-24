@@ -8,6 +8,7 @@ import {
   AuthOrchestrationOperateScope,
   AuthSettingsWriteScope,
   CloudSpeechApiKey,
+  CLOUD_SPEECH_LABELS,
   CLOUD_SPEECH_PROVIDER_NAMES,
   READ_ALOUD_LABELS,
   isSecretReference,
@@ -42,7 +43,10 @@ import { SecretSourceSelect } from "./SecretSourceInput";
 
 const isApiKey = Schema.is(CloudSpeechApiKey);
 
-/** Confirms a hosted read-aloud provider, saving the environment's shared key when it has none. */
+/**
+ * Confirms a hosted read-aloud provider, saving the environment's shared key when it has none. Read
+ * aloud has no OpenAI provider, so `openai` is about voice calls.
+ */
 export function ReadAloudKeyDialog({
   environment,
   provider,
@@ -51,14 +55,15 @@ export function ReadAloudKeyDialog({
   close,
 }: {
   environment: Pick<EnvironmentPresentation, "environmentId" | "label" | "serverConfig">;
-  provider: CloudSpeechSynthesisProvider;
-  /** Read-aloud already uses this provider here, so the dialog only manages its key. */
+  provider: CloudSpeechSynthesisProvider | "openai";
+  /** Already in use here, so the dialog only manages its key. */
   active: boolean;
   onEnable: () => void;
   close: () => void;
 }) {
   const id = environment.environmentId;
-  const name = READ_ALOUD_LABELS[provider];
+  const forCalls = provider === "openai";
+  const name = forCalls ? CLOUD_SPEECH_LABELS.openai : READ_ALOUD_LABELS[provider];
   const company = CLOUD_SPEECH_PROVIDER_NAMES[provider];
   const gt = useGT();
   const messages = useMessages();
@@ -122,16 +127,35 @@ export function ReadAloudKeyDialog({
               ? gt`Remove the ${{ company }} key?`
               : active
                 ? gt`Manage ${{ company }} key`
-                : gt`Read replies aloud with ${{ name }}?`}
+                : forCalls
+                  ? gt`Make voice calls with an OpenAI API key?`
+                  : gt`Read replies aloud with ${{ name }}?`}
           </DialogTitle>
           <DialogDescription>
-            {remove ? (
+            {remove && forCalls ? (
+              <T>
+                Everyone using <Var>{company}</Var> for dictation or voice calls on{" "}
+                <strong className="font-medium text-foreground">
+                  <Var>{environment.label}</Var>
+                </strong>{" "}
+                will lose access.
+              </T>
+            ) : remove ? (
               <T>
                 Everyone using <Var>{company}</Var> for dictation or read aloud on{" "}
                 <strong className="font-medium text-foreground">
                   <Var>{environment.label}</Var>
                 </strong>{" "}
                 will lose access.
+              </T>
+            ) : forCalls ? (
+              <T>
+                Your voice and any thread text a call reads go to OpenAI, which bills the API key on{" "}
+                <strong className="font-medium text-foreground">
+                  <Var>{environment.label}</Var>
+                </strong>{" "}
+                for every minute of a call and for the model that works in the background. The key
+                is shared with dictation.
               </T>
             ) : (
               <T>
@@ -235,7 +259,7 @@ export function ReadAloudKeyDialog({
                       {source?.invalidReferenceMessage ??
                         gt`Enter an API key, not a URL or secret reference.`}
                     </p>
-                  ) : active ? (
+                  ) : active && !forCalls ? (
                     <p className="text-sm text-muted-foreground">
                       {gt`Updating the key keeps read aloud on.`}
                     </p>

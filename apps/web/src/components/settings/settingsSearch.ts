@@ -716,6 +716,14 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "voice-calls",
+    title: msg("Voice calls"),
+    to: "/settings/voice",
+    searchTerms: [
+      msg("live voice call talk to threads microphone ChatGPT plan OpenAI API key voice picker"),
+    ],
+  },
+  {
     id: "voice-microphone",
     title: msg("Microphone"),
     to: "/settings/voice",

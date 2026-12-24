@@ -32,6 +32,11 @@ NodeReadline.createInterface({ input: process.stdin }).on("line", (line) => {
         id,
         result: { config: { mcp_servers: { mail: { command: "mail" } } }, origins: {} },
       });
+    case "account/voiceSettings/read":
+      return write({
+        id,
+        result: { selected: "sol", voices: [{ voice: "sol", name: "Sol", accent: null }] },
+      });
     case "thread/start":
       return write({ id, result: { thread: { id: threadId } } });
     case "thread/realtime/start":

@@ -9069,7 +9069,8 @@
   "d3d4906c67de01ee": "Utforskaren",
   "3a046338454e5d36": "Filer",
   "f11017c373c860e4": "Röst kräver en Codex-leverantör som är inloggad med ChatGPT.",
-  "8cf2cdff0df5c118": "Codex kunde inte starta röstsamtalet.",
+  "1e9908e61e910c8e": "OpenAI:s API-nyckel saknas eller nekades. Kontrollera den i Inställningar → Röst.",
+  "08e7b97103b71def": "Röstsamtalet kunde inte startas.",
   "11bda5b31a3cc318": "Röstsamtalet avslutades oväntat.",
   "76711c22a3f59fcb": "Urklipps-API:t är inte tillgängligt vid kopiering av felrapporten.",
   "7a679c7892b828b7": "Kunde inte kopiera felrapporten till urklipp.",
@@ -17373,6 +17374,7 @@
   "51bd15d8252ba5c0": "Filväljare: växla",
   "cee9ef2f56b8a6fe": "Projektsökning: växla",
   "f5ba039534aba954": "Användning: Visa eller dölj",
+  "f8caa79209b97559": "Röstsamtal: Starta eller avsluta",
   "29da4b42e31e8c18": "Tema: välj",
   "3c179a2c2a4a2564": "Utseende: växla mellan",
   "5e3be85aabbe71d4": "Temaredigerare: växla",
@@ -18353,6 +18355,7 @@
   "db1e3734340dd332": "Kunde inte spara behörigheten för routning av pull requests",
   "e91d7f236678f00d": ["Routning av pull requests för ", ["environment"]],
   "ae4761ddc038b102": "Datorer du litar på här kan läsa PR-data via varandras åtkomst till versionshantering. Aktivera på båda datorerna. Läs och agera kan använda bredare behörigheter än den dator som äger dem. Gäller bara den här enheten.",
+  "d72a8afe524c5280": "Ringa röstsamtal med en OpenAI-API-nyckel?",
   "add9fe899cdbb545": "Anslut till den här miljön för att byta namn på den.",
   "b628f596e7e9e45d": "Uppdatera T3 Code i den här miljön för att byta namn på den.",
   "d9b307729a2ddeaf": "Datornamn",
@@ -20867,6 +20870,7 @@
   "170505c0489f4421": "Stäng modelltestet",
   "a836a4f621b15434": "Apple Speech (inte tillgängligt)",
   "f08f50f15e5fb4d4": "Hantera nyckel",
+  "d056b4828c61a590": "Samtalsröst",
   "a00f790f49e96b07": "Inte nedladdad",
   "5d91deb6e6c5cb88": "Klar",
   "d659486fcc3a2f0b": [
@@ -20884,6 +20888,8 @@
   "74f386d545336418": "Var ditt tal omvandlas till text.",
   "2852779774344558": "Vald miljö (inte tillgänglig)",
   "53e6bb4bce806746": "miljö som inte är tillgänglig",
+  "3739a28169400886": "Röstsamtal",
+  "bba8b115f63ceda0": "Samtal använder",
   "5e9c9a38a3605adb": "Kontrollerar vilka språk modellen stöder…",
   "93fbea9e08d34925": "Automatiskt använder din Macs språk. Ett språk hämtas första gången det används.",
   "366c2e196d62d437": "Leverantören identifierar ditt språk automatiskt.",
@@ -23097,6 +23103,13 @@
   "394673f8222519ae": "eller klistra in en API-nyckel",
   "06b1ecea7b15828d": ["Läsa upp svar med ", ["name"], "?"],
   "bee4ec4cd3cfddf7": "Uppläsningen förblir på när du uppdaterar nyckeln.",
+  "8d8d7a6aa411a279": [
+    "Alla som använder ",
+    { "i": 1, "v": "v" },
+    " för diktering eller röstsamtal på ",
+    { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" },
+    " förlorar åtkomsten."
+  ],
   "d714166664a03cf0": [
     "Alla som använder ",
     {
@@ -23113,6 +23126,11 @@
       "t": "strong"
     },
     " förlorar åtkomsten."
+  ],
+  "2c7309d4452b4239": [
+    "Din röst och den trådtext som ett samtal läser skickas till OpenAI, som debiterar API-nyckeln på ",
+    { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" },
+    " för varje samtalsminut och för modellen som arbetar i bakgrunden. Nyckeln delas med dikteringen."
   ],
   "6a2aa7285096e11d": [
     "Svar som du spelar upp skickas till ",
@@ -23159,6 +23177,10 @@
     ["company"],
     ". Lägg till en med nyckelknappen."
   ],
+  "5462af34a22f18e5": "Logga in på Codex med ChatGPT i en ansluten miljö, eller välj en OpenAI-API-nyckel.",
+  "64200ab3efc310b7": "Anslut till den valda miljön för att ringa samtal.",
+  "e1e7bc9743c68ad8": "Prata med dina trådar med mikrofonknappen i sidofältet. Samtal använder ditt ChatGPT-abonnemang eller en OpenAI-API-nyckel som debiteras per minut.",
+  "ab4ee1d24f6969c4": "ChatGPT-abonnemang",
   "effc8d20d853fff8": [
     "Den här miljön har ingen API-nyckel för ",
     ["company"],
@@ -23173,10 +23195,14 @@
   "22ad648f364e866c": [["company"], "-modellen som läser upp svar."],
   "46358e5ef2c56554": "Uppläsningsmodell",
   "19e2a9ff13a49122": "Röst",
+  "c92a9fba6c0370d0": "Används från nästa samtal.",
   "eebf4c72cea52c81": "Ett tomt värde använder leverantörens standardröst.",
   "3a00471c7a24c9ca": "Standard",
   "191adbb054026bc0": "Uppläsningsröst",
   "97f5396b2104de65": "Sök röster",
+  "e76e4a8da943ce7e": "ChatGPT sparade inte rösten. Försök igen.",
+  "6d34101d7f692466": "Det gick inte att läsa in ChatGPT:s röster.",
+  "2aeabf9a48fad404": "Används från nästa samtal. ChatGPT sparar valet på ditt konto, så dess egen röst ändras också.",
   "95392c8b9041ca83": "Standardröst",
   "b971c34c2a6001c1": "Hastighet",
   "b406fdff78ca6204": "Uppspelningshastighet.",
@@ -23188,6 +23214,8 @@
   "184c28e16922152d": "Det här är T3 Code. Agentens svar är redo att läsas upp.",
   "95be9183d2878d55": "Stoppa förhandsvisningen",
   "92d17671e6a4dff8": "Spela upp förhandsvisning",
+  "2c9711acc6a914f1": ["API-nyckel ", { "c": ["via ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }],
+  "ef53959732e8df9c": "OpenAI-API-nyckel via",
   "3b7e02db063aee0c": [
     {
       "i": 1,
@@ -23210,9 +23238,11 @@
   "6793112a0a873441": "Hantera nyckel",
   "172bd168010e1783": "Ingen talmodell matchar.",
   "15cf1e5f6faf65ee": "Ingen röst matchar.",
+  "c0a4841052a648d1": "Läser in röster…",
   "466fedece1f482ae": "Modell",
   "b04d07a7e53f477b": "OpenRouter-modellen som transkriberar din diktering.",
   "e7099a2abf7a2773": "tts text till tal uppläsning läs upp röst uppspelning Grok OpenRouter ElevenLabs",
+  "e8d9277f3adbb6ad": "live röstsamtal prata trådar mikrofon ChatGPT abonnemang OpenAI API-nyckel välja röst",
   "9cbfb8fc9be6b579": ["Bevakar pull requests ", ["references"]],
   "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön.",
   "a00650204a67f954": "Bara en adress som T3 Connect hittat kan parkopplas direkt.",
