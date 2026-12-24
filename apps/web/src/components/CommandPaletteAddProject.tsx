@@ -15,6 +15,7 @@ import { Kbd, KbdGroup } from "./ui/kbd";
 import { PickerRowContent } from "./ui/picker-row-content";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "./ui/select";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { Switch } from "./ui/switch";
 
 export function remoteProjectSourceIcon(
   source: AddProjectRemoteSource,
@@ -160,7 +161,11 @@ export function RemoteRepositorySummary(props: {
   readonly source: AddProjectRemoteSource;
   readonly title: string;
   readonly description: string;
+  readonly parentNameWithOwner: string | undefined;
+  readonly includeOrganization: boolean | null;
+  readonly onIncludeOrganizationChange: (checked: boolean) => void;
 }) {
+  const gt = useGT();
   return (
     <div className="shrink-0 p-2 pb-0">
       <div className="px-2 py-1.5 font-medium text-muted-foreground text-xs">
@@ -172,10 +177,27 @@ export function RemoteRepositorySummary(props: {
           icon={remoteProjectSourceIcon(props.source, ITEM_ICON_CLASS)}
           title={<span className="truncate">{props.title}</span>}
           description={
-            <span className="truncate text-muted-foreground/85 text-xs">{props.description}</span>
+            <>
+              <span className="truncate text-muted-foreground/85 text-xs">{props.description}</span>
+              {props.parentNameWithOwner ? (
+                <span className="truncate text-muted-foreground text-xs">
+                  {gt`Fork of ${{ repository: props.parentNameWithOwner }}`}
+                </span>
+              ) : null}
+            </>
           }
         />
       </div>
+      {props.includeOrganization !== null ? (
+        <label className="flex cursor-pointer items-center justify-between gap-3 px-2 py-2 text-sm">
+          <T>Include organization path for new checkouts</T>
+          <Switch
+            size="sm"
+            checked={props.includeOrganization}
+            onCheckedChange={props.onIncludeOrganizationChange}
+          />
+        </label>
+      ) : null}
     </div>
   );
 }
