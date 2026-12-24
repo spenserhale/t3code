@@ -1,4 +1,6 @@
 import {
+  CloudSpeechApiKey,
+  isSecretReference,
   LiveVoiceError,
   type LiveVoiceAccountVoices,
   type LiveVoiceCallEvent,
@@ -11,6 +13,7 @@ import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretReso
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { HttpClient } from "effect/http";
 
@@ -18,6 +21,8 @@ import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.
 import { requireSettingsSecret } from "../secrets/settingsSecretValue.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { startOpenAiLiveVoice } from "./OpenAiLiveVoice.ts";
+
+const isApiKey = Schema.is(CloudSpeechApiKey);
 
 export class LiveVoice extends Context.Service<
   LiveVoice,
@@ -46,17 +51,21 @@ const make = Effect.gen(function* () {
     return yield* new LiveVoiceError({ reason: "unavailable" });
   });
 
+  const resolveOpenAiKey = Effect.fn("LiveVoice.resolveOpenAiKey")(function* () {
+    const { openai } = (yield* settings.getSettings).cloudSpeechCredentials;
+    // The resolver also keeps a failed read, which would outlast unlocking the password manager.
+    if (openai && isSecretReference(openai)) yield* secrets.invalidate([openai]);
+    return yield* requireSettingsSecret(secrets, openai);
+  });
+
   const callOnApiKey = Effect.fn("LiveVoice.callOnApiKey")(function* (
     voice: string,
     input: LiveVoiceCallInput,
   ) {
-    const key = yield* settings.getSettings.pipe(
-      Effect.flatMap(({ cloudSpeechCredentials }) =>
-        requireSettingsSecret(secrets, cloudSpeechCredentials.openai),
-      ),
+    const key = yield* resolveOpenAiKey().pipe(
       Effect.mapError((cause) => new LiveVoiceError({ reason: "openAiKey", cause })),
     );
-    if (key === "") return yield* new LiveVoiceError({ reason: "openAiKey" });
+    if (!isApiKey(key)) return yield* new LiveVoiceError({ reason: "openAiKey" });
     const sdp = yield* startOpenAiLiveVoice(key, voice, input).pipe(
       Effect.provideService(HttpClient.HttpClient, http),
     );
