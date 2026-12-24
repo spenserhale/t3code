@@ -43,3 +43,33 @@ it.effect("protects unknown desktop visibility until an explicit hidden report a
     );
   }),
 );
+
+it.effect("tells the desktop which page a login is filled into by the browser's own id", () =>
+  Effect.gen(function* () {
+    const commands: Array<string> = [];
+    yield* Effect.gen(function* () {
+      const channel = yield* DesktopBrowserChannel.DesktopBrowserChannel;
+      // A fill names its page by the main document's id, then the origins of its frames.
+      yield* channel.loginFilled(
+        { threadId: "thread-1", tabId: "tab-1" },
+        "document-1 https://good.test https://frame.test",
+      );
+    }).pipe(
+      Effect.provideServiceEffect(
+        DesktopBrowserChannel.DesktopBrowserChannel,
+        DesktopBrowserChannel.makeFromInput(Stream.never, (line) =>
+          Effect.sync(() => void commands.push(line)),
+        ),
+      ),
+    );
+    // The desktop compares it with the id its browser gives the page, and knows nothing more.
+    expect(commands.map((line) => JSON.parse(line))).toEqual([
+      {
+        type: "loginFilled",
+        threadId: "thread-1",
+        tabId: "tab-1",
+        document: "document-1",
+      },
+    ]);
+  }),
+);
