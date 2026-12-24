@@ -1,28 +1,22 @@
-import { useAtomValue } from "@effect/atom-react";
 import { useRouter } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { MicIcon, XIcon } from "lucide-react";
+import { MicIcon } from "lucide-react";
 
 import { cn } from "../../lib/utils";
-import { liveVoiceEnvironmentIdAtom, startLiveVoiceCall } from "../../liveVoice/liveVoiceCall";
-import {
-  dismissLiveVoiceError,
-  endLiveVoiceCall,
-  useLiveVoiceStore,
-} from "../../liveVoice/liveVoiceStore";
+import { toggleLiveVoiceCall, useLiveVoiceHost } from "../../liveVoice/liveVoiceCall";
+import { useLiveVoiceStore } from "../../liveVoice/liveVoiceStore";
 import type { AppRouter } from "../../router";
 import { LiveVoiceControls } from "../LiveVoiceIndicator";
-import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
 
-/** Starts and ends a voice call; hidden while no connected machine can host one. */
+/** Starts and ends a voice call; hidden while the chosen host cannot take one. */
 export function SidebarLiveVoiceButton() {
   const gt = useGT();
   const router = useRouter() as AppRouter;
-  const environmentId = useAtomValue(liveVoiceEnvironmentIdAtom);
+  const host = useLiveVoiceHost();
   const active = useLiveVoiceStore((state) => state.phase !== "idle");
-  if (environmentId === null && !active) return null;
+  if (host === null && !active) return null;
   const label = active ? gt`End voice call` : gt`Talk to your threads`;
   return (
     <SidebarMenuItem className="shrink-0">
@@ -32,10 +26,7 @@ export function SidebarLiveVoiceButton() {
             aria-label={label}
             aria-pressed={active}
             isActive={active}
-            onClick={() => {
-              if (active) endLiveVoiceCall();
-              else if (environmentId !== null) void startLiveVoiceCall(environmentId, router);
-            }}
+            onClick={() => toggleLiveVoiceCall(router)}
             size="icon"
           >
             <MicIcon />
@@ -49,26 +40,8 @@ export function SidebarLiveVoiceButton() {
 
 export function SidebarLiveVoicePanel() {
   const gt = useGT();
-  const { phase, captions, error } = useLiveVoiceStore();
-  if (phase === "idle") {
-    if (error === null) return null;
-    return (
-      <div
-        className="flex items-start gap-1 rounded-lg bg-destructive/12 py-1.5 ps-3 pe-1.5 text-destructive text-xs"
-        role="alert"
-      >
-        <span className="min-w-0 flex-1 py-0.5 break-words">{error}</span>
-        <Button
-          aria-label={gt`Dismiss`}
-          onClick={dismissLiveVoiceError}
-          size="icon-xs"
-          variant="ghost"
-        >
-          <XIcon />
-        </Button>
-      </div>
-    );
-  }
+  const { phase, captions } = useLiveVoiceStore();
+  if (phase === "idle") return null;
   return (
     <section
       aria-label={gt`Voice call`}

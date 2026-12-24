@@ -13,7 +13,6 @@ interface LiveVoiceState {
   /** The background model is using its tools. */
   readonly working: boolean;
   readonly captions: ReadonlyArray<LiveVoiceCaption>;
-  readonly error: string | null;
 }
 
 export const IDLE_LIVE_VOICE: LiveVoiceState = {
@@ -21,7 +20,6 @@ export const IDLE_LIVE_VOICE: LiveVoiceState = {
   muted: false,
   working: false,
   captions: [],
-  error: null,
 };
 const MAX_CAPTIONS = 4;
 
@@ -38,8 +36,6 @@ export function registerLiveVoiceCall(call: ActiveLiveVoiceCall | null) {
 }
 
 export const endLiveVoiceCall = () => activeCall?.end();
-
-export const dismissLiveVoiceError = () => useLiveVoiceStore.setState({ error: null });
 
 export function toggleLiveVoiceMute() {
   const muted = !useLiveVoiceStore.getState().muted;

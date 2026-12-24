@@ -4056,6 +4056,8 @@ const layerWsRpc = (
             ),
           [WS_METHODS.liveVoiceCall]: (input) => liveVoice.call(input),
           [WS_METHODS.liveVoiceReply]: (input) => liveVoice.reply(input),
+          [WS_METHODS.liveVoiceGetAccountVoices]: () => liveVoice.accountVoices,
+          [WS_METHODS.liveVoiceSetAccountVoice]: ({ voice }) => liveVoice.setAccountVoice(voice),
           [WS_METHODS.homeWidgetsSubscribe]: (_input) => homeWidgets.subscribeList(),
           [WS_METHODS.homeWidgetsApplyEdits]: (input) =>
             Effect.annotateCurrentSpan({ "home_widget.id": input.id }).pipe(
