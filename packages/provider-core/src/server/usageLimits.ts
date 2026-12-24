@@ -161,11 +161,11 @@ function usageWindowEquals(a: ServerProviderUsageWindow, b: ServerProviderUsageW
   );
 }
 
-export function resolveUsageLimitsAfterProbe(input: {
-  readonly published: ServerProviderUsageLimits | undefined;
-  readonly probed: ServerProviderUsageLimits | undefined;
+export function resolveUsageLimitsAfterProbe<Limits extends ServerProviderUsageLimits>(input: {
+  readonly published: Limits | undefined;
+  readonly probed: Limits | undefined;
   readonly retainedWorkspace?: ServerProvider | undefined;
-}): ServerProviderUsageLimits | undefined {
+}): Limits | undefined {
   const { published, probed, retainedWorkspace } = input;
   if (probed && retainedWorkspace?.auth.workspaceId) {
     retainedWorkspaceTime.set(
