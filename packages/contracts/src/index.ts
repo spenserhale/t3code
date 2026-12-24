@@ -74,6 +74,7 @@ export * from "./threadUsage.ts";
 export * from "./central.ts";
 export * from "./scheduledTask.ts";
 export * from "./homeWidget.ts";
+export * from "./liveVoice.ts";
 export * from "./milestones.ts";
 export * from "./workflow.ts";
 export * from "./worktreeMcp.ts";

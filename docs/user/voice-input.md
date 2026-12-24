@@ -54,3 +54,15 @@ The **Model** line downloads the selected model. To pick another, open **Advance
 - **Microphone priority**: Rank built-in, wired, Bluetooth, and CarPlay (iOS) devices—T3 Code uses the first connected device in the list. On web and desktop the list is in **Settings → Voice → Advanced → Microphone**; on mobile it is in **Settings → Voice**.
 - **Test**: Use **Test microphone** (local 10-second loopback, no transcription) to verify input, and **Test model** to preview raw transcription without cleanup.
 - Browser recording requires **HTTPS** or `localhost`—for plain-HTTP remote servers, use the desktop app.
+
+## Talk to your threads
+
+On web and desktop, the microphone button at the bottom of the sidebar starts a live voice call. `mod+alt+v` and the command palette's **Talk to your threads** start and end one too. You can talk and be talked to at the same time, and interrupt whenever you like. Ask what your threads are doing, have one read back, dictate a message to it, or start a new thread in a project. It works across every connected environment, and tells you when a thread it messaged or started finishes or needs you.
+
+- Calls run through [Codex](./providers-codex.md) signed in with ChatGPT, on any connected environment, and count toward that plan. The button stays hidden without one.
+- To use an OpenAI API key instead, choose the environment that holds it under **Settings → Voice → Voice calls**. OpenAI then bills every minute until you hang up, plus the background model. The environment's dictation uses the same key.
+- Pick the voice in the same place. On a ChatGPT plan the choice belongs to your account, so ChatGPT's own voice changes too. A change applies from the next call.
+- `mod+alt+m` mutes and unmutes your microphone during a call.
+- Messages are sent as soon as you ask for them. Say you want to check one first, and it goes into the thread's message box instead.
+- Your voice goes to OpenAI, and so does the text of any thread the call reads, whichever provider that thread uses.
+- Approvals and an agent's questions stay in the app. Ask it to open the thread.

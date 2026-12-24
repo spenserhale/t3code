@@ -99,6 +99,10 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.scheduledTasksDelete]: AuthOrchestrationOperateScope,
   [WS_METHODS.homeWidgetsDelete]: AuthOrchestrationOperateScope,
   [WS_METHODS.homeWidgetsApplyEdits]: AuthOrchestrationOperateScope,
+  // Spends the environment's ChatGPT allowance.
+  [WS_METHODS.liveVoiceCall]: AuthOrchestrationOperateScope,
+  [WS_METHODS.liveVoiceReply]: AuthOrchestrationOperateScope,
+  [WS_METHODS.liveVoiceSetAccountVoice]: AuthSettingsWriteScope,
   [WS_METHODS.scheduledTasksRunNow]: AuthOrchestrationOperateScope,
   [WS_METHODS.scheduledTasksRotateWebhookToken]: AuthOrchestrationOperateScope,
   [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: AuthOrchestrationOperateScope,

@@ -10132,6 +10132,10 @@
   "3c508acf751e65ff": "Zarejestrowana treść po",
   "d3d4906c67de01ee": "Eksplorator plików",
   "3a046338454e5d36": "Pliki",
+  "f11017c373c860e4": "Rozmowa głosowa wymaga dostawcy Codex zalogowanego przez ChatGPT.",
+  "1e9908e61e910c8e": "Brak klucza API OpenAI lub został odrzucony. Sprawdź go w Ustawienia → Głos.",
+  "08e7b97103b71def": "Nie udało się rozpocząć rozmowy głosowej.",
+  "11bda5b31a3cc318": "Rozmowa głosowa nieoczekiwanie się zakończyła.",
   "76711c22a3f59fcb": "Clipboard API jest niedostępne podczas kopiowania raportu o błędach.",
   "7a679c7892b828b7": "Nie udało się skopiować raportu o błędach do schowka.",
   "207c38a9d85f6d9a": "Wystąpił nieoczekiwany błąd routera.",
@@ -19085,6 +19089,8 @@
   "51bd15d8252ba5c0": "Selektor plików: Przełącz",
   "cee9ef2f56b8a6fe": "Wyszukiwanie w projekcie: Przełącz",
   "f5ba039534aba954": "Użycie: Przełącznik",
+  "f8caa79209b97559": "Rozmowa głosowa: rozpocznij lub zakończ",
+  "c53681007d6ec333": "Rozmowa głosowa: wycisz lub włącz mikrofon",
   "29da4b42e31e8c18": "Motyw: Wybierz",
   "3c179a2c2a4a2564": "Wygląd: Przełączaj",
   "5e3be85aabbe71d4": "Edytor motywów: Przełącz",
@@ -20092,6 +20098,7 @@
   "db1e3734340dd332": "Nie udało się zapisać uprawnienia routingu pull requestów",
   "e91d7f236678f00d": ["Routing pull requestów ", ["environment"]],
   "ae4761ddc038b102": "Komputery, którym tu ufasz, mogą odczytywać dane pull requestów przez dostęp do kontroli wersji innych komputerów. Włącz oba komputery. Odczyt i działanie może korzystać z szerszych uprawnień niż komputer, do którego należą. Dotyczy tylko tego urządzenia.",
+  "d72a8afe524c5280": "Prowadzić rozmowy głosowe z kluczem API OpenAI?",
   "add9fe899cdbb545": "Połącz się z tym środowiskiem, aby zmienić jego nazwę.",
   "b628f596e7e9e45d": "Zaktualizuj T3 Code w tym środowisku, aby zmienić jego nazwę.",
   "d9b307729a2ddeaf": "Nazwa komputera",
@@ -22729,6 +22736,7 @@
   "170505c0489f4421": "Zamknij test modelu",
   "a836a4f621b15434": "Apple Speech (niedostępne)",
   "f08f50f15e5fb4d4": "Zarządzaj kluczem",
+  "d056b4828c61a590": "Głos w rozmowach",
   "a00f790f49e96b07": "Nie pobrano",
   "5d91deb6e6c5cb88": "Gotowy",
   "d659486fcc3a2f0b": [
@@ -22749,6 +22757,8 @@
   "74f386d545336418": "Miejsce, w którym Twoja mowa zamienia się w tekst.",
   "2852779774344558": "Wybrane środowisko (niedostępne)",
   "53e6bb4bce806746": "niedostępne środowisko",
+  "3739a28169400886": "Rozmowy głosowe",
+  "bba8b115f63ceda0": "Rozmowy korzystają z",
   "5e9c9a38a3605adb": "Sprawdzanie, jakie języki obsługuje model…",
   "93fbea9e08d34925": "Automatycznie używa języka Twojego Maca. Pierwsze użycie języka pobiera go.",
   "366c2e196d62d437": "Dostawca wykrywa Twój język automatycznie.",
@@ -23376,6 +23386,16 @@
   "4845d80ee1fe19a3": "Do ustąpienia problemu",
   "8ecce321b138f497": "Na 1 godzinę",
   "ade891d044b9530c": "Do jutra",
+  "4c3eae2b3ccbd8c0": "Zakończ rozmowę głosową",
+  "f30da122cdd31000": "Porozmawiaj ze swoimi wątkami",
+  "077f9ec884e17e9e": "Włącz mikrofon",
+  "7777229329a92acb": "Wycisz mikrofon",
+  "8ad0cf5c2c5841ed": "Rozmowa głosowa",
+  "c404674ac931b4cd": "Łączenie…",
+  "4ded69266072369e": "Pracuje…",
+  "3c63626c1a5b8564": "Wyciszono",
+  "289fd2bb172a77ad": "Słucha",
+  "b9e0f0cc68bc4fe6": "Zapytaj, co robią twoje wątki, albo powiedz jednemu z nich, co ma zrobić dalej. Twój głos i odczytywany tekst wątków trafiają do OpenAI.",
   "7737f15cc36390b8": ", potrzebuje Ciebie",
   "47b0ec14afc8d78e": ", niepowodzenie",
   "d65c42826207b5ea": ", gotowe",
@@ -25192,6 +25212,13 @@
   "394673f8222519ae": "lub wklej klucz API",
   "06b1ecea7b15828d": ["Czytać odpowiedzi na głos za pomocą ", ["name"], "?"],
   "bee4ec4cd3cfddf7": "Po zaktualizowaniu klucza czytanie na głos pozostanie włączone.",
+  "8d8d7a6aa411a279": [
+    "Wszyscy, którzy używają ",
+    { "i": 1, "v": "v" },
+    " do dyktowania lub rozmów głosowych w ",
+    { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" },
+    ", stracą dostęp."
+  ],
   "d714166664a03cf0": [
     "Wszyscy, którzy używają ",
     {
@@ -25208,6 +25235,11 @@
       "t": "strong"
     },
     ", stracą dostęp."
+  ],
+  "2c7309d4452b4239": [
+    "Twój głos i tekst wątków odczytywany podczas rozmowy trafiają do OpenAI, które obciąża klucz API w ",
+    { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" },
+    " za każdą minutę rozmowy i za model pracujący w tle. Klucz jest współdzielony z dyktowaniem."
   ],
   "6a2aa7285096e11d": [
     "Odtwarzane odpowiedzi są wysyłane do ",
@@ -25254,6 +25286,10 @@
     ["company"],
     ". Dodaj go przyciskiem klucza."
   ],
+  "5462af34a22f18e5": "Zaloguj się do Codex przez ChatGPT w połączonym środowisku albo wybierz klucz API OpenAI.",
+  "64200ab3efc310b7": "Połącz się z wybranym środowiskiem, aby prowadzić rozmowy.",
+  "e1e7bc9743c68ad8": "Rozmawiaj ze swoimi wątkami, używając przycisku mikrofonu na pasku bocznym. Rozmowy korzystają z planu ChatGPT albo z klucza API OpenAI rozliczanego za minutę.",
+  "ab4ee1d24f6969c4": "Plan ChatGPT",
   "effc8d20d853fff8": [
     "To środowisko nie ma klucza API ",
     ["company"],
@@ -25268,10 +25304,14 @@
   "22ad648f364e866c": ["Model ", ["company"], ", który czyta odpowiedzi na głos."],
   "46358e5ef2c56554": "Model do czytania na głos",
   "19e2a9ff13a49122": "Głos",
+  "c92a9fba6c0370d0": "Używany od następnej rozmowy.",
   "eebf4c72cea52c81": "Pusta wartość oznacza domyślny głos dostawcy.",
   "3a00471c7a24c9ca": "Domyślny",
   "191adbb054026bc0": "Głos do czytania na głos",
   "97f5396b2104de65": "Szukaj głosów",
+  "e76e4a8da943ce7e": "ChatGPT nie zapisał głosu. Spróbuj ponownie.",
+  "6d34101d7f692466": "Nie udało się wczytać głosów ChatGPT.",
+  "2aeabf9a48fad404": "Używany od następnej rozmowy. ChatGPT zapisuje ten wybór na twoim koncie, więc zmieni się też głos w samym ChatGPT.",
   "95392c8b9041ca83": "Domyślny głos",
   "b971c34c2a6001c1": "Szybkość",
   "b406fdff78ca6204": "Szybkość odtwarzania.",
@@ -25283,6 +25323,11 @@
   "184c28e16922152d": "To jest T3 Code. Odpowiedź Twojego agenta jest gotowa do przeczytania na głos.",
   "95be9183d2878d55": "Zatrzymaj podgląd",
   "92d17671e6a4dff8": "Odtwórz podgląd",
+  "2c9711acc6a914f1": [
+    "Klucz API ",
+    { "c": ["przez ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }
+  ],
+  "ef53959732e8df9c": "Klucz API OpenAI przez",
   "3b7e02db063aee0c": [
     {
       "i": 1,
@@ -25305,9 +25350,11 @@
   "6793112a0a873441": "Zarządzaj kluczem",
   "172bd168010e1783": "Żaden model mowy nie pasuje.",
   "15cf1e5f6faf65ee": "Żaden głos nie pasuje.",
+  "c0a4841052a648d1": "Wczytywanie głosów…",
   "466fedece1f482ae": "Model",
   "b04d07a7e53f477b": "Model OpenRouter, który transkrybuje Twoje dyktowanie.",
   "e7099a2abf7a2773": "tts text to speech synteza mowy czytanie na głos czytaj mów głos odtwarzanie Grok OpenRouter ElevenLabs",
+  "e8d9277f3adbb6ad": "rozmowa głosowa na żywo mówić wątki mikrofon plan ChatGPT klucz API OpenAI wybór głosu",
   "9cbfb8fc9be6b579": ["Obserwowanie pull requestów ", ["references"]],
   "8aa9ad39cfb09049": "Relay ogranicza aktualizacje aktywności agenta z tego środowiska.",
   "f183da07961eb6d8": [

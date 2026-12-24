@@ -9015,6 +9015,10 @@
   "3c508acf751e65ff": "Recorded content after",
   "d3d4906c67de01ee": "File Explorer",
   "3a046338454e5d36": "Files",
+  "f11017c373c860e4": "Voice needs a Codex provider signed in with ChatGPT.",
+  "1e9908e61e910c8e": "OpenAI API key missing or refused. Check it in Settings → Voice.",
+  "08e7b97103b71def": "The voice call could not start.",
+  "11bda5b31a3cc318": "The voice call ended unexpectedly.",
   "76711c22a3f59fcb": "Clipboard API is unavailable while copying error-report.",
   "7a679c7892b828b7": "Failed to copy error-report to the clipboard.",
   "207c38a9d85f6d9a": "An unexpected router error occurred.",
@@ -17418,6 +17422,8 @@
   "51bd15d8252ba5c0": "File Picker: Toggle",
   "cee9ef2f56b8a6fe": "Project Search: Toggle",
   "f5ba039534aba954": "Usage: Toggle",
+  "f8caa79209b97559": "Voice Call: Start or End",
+  "c53681007d6ec333": "Voice Call: Mute or Unmute",
   "29da4b42e31e8c18": "Theme: Select",
   "3c179a2c2a4a2564": "Appearance: Cycle",
   "5e3be85aabbe71d4": "Theme Editor: Toggle",
@@ -18403,6 +18409,7 @@
   "db1e3734340dd332": "Could not save pull request routing permission",
   "e91d7f236678f00d": [["environment"], " pull request routing"],
   "ae4761ddc038b102": "Machines you trust here can read PR data through each other's source control access. Enable both machines. Read and act may use broader permissions than the machine that owns them. This applies only to this device.",
+  "d72a8afe524c5280": "Make voice calls with an OpenAI API key?",
   "add9fe899cdbb545": "Connect to this environment to rename it.",
   "b628f596e7e9e45d": "Update T3 Code on this environment to rename it.",
   "d9b307729a2ddeaf": "Machine name",
@@ -20938,6 +20945,7 @@
   "170505c0489f4421": "Close model test",
   "a836a4f621b15434": "Apple Speech (unavailable)",
   "f08f50f15e5fb4d4": "Manage key",
+  "d056b4828c61a590": "Call voice",
   "a00f790f49e96b07": "Not downloaded",
   "5d91deb6e6c5cb88": "Ready",
   "d659486fcc3a2f0b": [
@@ -20955,6 +20963,8 @@
   "74f386d545336418": "Where your speech is turned into text.",
   "2852779774344558": "Chosen environment (unavailable)",
   "53e6bb4bce806746": "unavailable environment",
+  "3739a28169400886": "Voice calls",
+  "bba8b115f63ceda0": "Calls run on",
   "5e9c9a38a3605adb": "Checking which languages the model supports…",
   "93fbea9e08d34925": "Automatic uses your Mac’s language. The first use of a language downloads it.",
   "366c2e196d62d437": "The provider detects your language automatically.",
@@ -21495,6 +21505,16 @@
   "4845d80ee1fe19a3": "Until it clears",
   "8ecce321b138f497": "For 1 hour",
   "ade891d044b9530c": "Until tomorrow",
+  "4c3eae2b3ccbd8c0": "End voice call",
+  "f30da122cdd31000": "Talk to your threads",
+  "077f9ec884e17e9e": "Unmute microphone",
+  "7777229329a92acb": "Mute microphone",
+  "8ad0cf5c2c5841ed": "Voice call",
+  "c404674ac931b4cd": "Connecting…",
+  "4ded69266072369e": "Working…",
+  "3c63626c1a5b8564": "Muted",
+  "289fd2bb172a77ad": "Listening",
+  "b9e0f0cc68bc4fe6": "Ask what your threads are doing, or tell one what to do next. Your voice and any thread text it reads go to OpenAI.",
   "7737f15cc36390b8": ", needs you",
   "47b0ec14afc8d78e": ", failed",
   "d65c42826207b5ea": ", done",
@@ -23209,6 +23229,15 @@
   "394673f8222519ae": "or paste an API key",
   "06b1ecea7b15828d": ["Read replies aloud with ", ["name"], "?"],
   "bee4ec4cd3cfddf7": "Updating the key keeps read aloud on.",
+  "8d8d7a6aa411a279": [
+    "Everyone using ",
+    { "i": 1, "v": "v" },
+    " for dictation or voice calls on",
+    " ",
+    { "t": "strong", "i": 2, "c": { "i": 3, "v": "v" } },
+    " ",
+    "will lose access."
+  ],
   "d714166664a03cf0": [
     "Everyone using ",
     {
@@ -23227,6 +23256,13 @@
     },
     " ",
     "will lose access."
+  ],
+  "2c7309d4452b4239": [
+    "Your voice and any thread text a call reads go to OpenAI, which bills the API key on",
+    " ",
+    { "t": "strong", "i": 1, "c": { "i": 2, "v": "v" } },
+    " ",
+    "for every minute of a call and for the model that works in the background. The key is shared with dictation."
   ],
   "6a2aa7285096e11d": [
     "Replies you play are sent to ",
@@ -23274,6 +23310,10 @@
     ["company"],
     " API key. Add one with the key button."
   ],
+  "5462af34a22f18e5": "Sign in to Codex with ChatGPT on a connected environment, or choose an OpenAI API key.",
+  "64200ab3efc310b7": "Connect to the chosen environment to make calls.",
+  "e1e7bc9743c68ad8": "Talk to your threads with the microphone button in the sidebar. Calls use your ChatGPT plan, or an OpenAI API key billed by the minute.",
+  "ab4ee1d24f6969c4": "ChatGPT plan",
   "effc8d20d853fff8": [
     "This environment has no ",
     ["company"],
@@ -23288,10 +23328,14 @@
   "22ad648f364e866c": ["The ", ["company"], " model that reads replies aloud."],
   "46358e5ef2c56554": "Read-aloud model",
   "19e2a9ff13a49122": "Voice",
+  "c92a9fba6c0370d0": "Used from your next call.",
   "eebf4c72cea52c81": "An empty value uses the provider’s default voice.",
   "3a00471c7a24c9ca": "Default",
   "191adbb054026bc0": "Read-aloud voice",
   "97f5396b2104de65": "Search voices",
+  "e76e4a8da943ce7e": "ChatGPT did not save the voice. Try again.",
+  "6d34101d7f692466": "Could not load ChatGPT’s voices.",
+  "2aeabf9a48fad404": "Used from your next call. ChatGPT keeps this choice on your account, so its own voice changes too.",
   "95392c8b9041ca83": "Default voice",
   "b971c34c2a6001c1": "Speed",
   "b406fdff78ca6204": "Playback speed.",
@@ -23303,6 +23347,12 @@
   "184c28e16922152d": "This is T3 Code. Your agent’s response is ready to read aloud.",
   "95be9183d2878d55": "Stop preview",
   "92d17671e6a4dff8": "Play preview",
+  "2c9711acc6a914f1": [
+    "API key",
+    " ",
+    { "t": "span", "i": 1, "c": ["via ", { "i": 2, "v": "v" }] }
+  ],
+  "ef53959732e8df9c": "OpenAI API key via",
   "3b7e02db063aee0c": [
     {
       "i": 1,
@@ -23326,9 +23376,11 @@
   "6793112a0a873441": "Manage key",
   "172bd168010e1783": "No speech model matches.",
   "15cf1e5f6faf65ee": "No voice matches.",
+  "c0a4841052a648d1": "Loading voices…",
   "466fedece1f482ae": "Model",
   "b04d07a7e53f477b": "The OpenRouter model that transcribes your dictation.",
   "e7099a2abf7a2773": "tts text to speech speak read aloud Grok OpenRouter ElevenLabs voice playback",
+  "e8d9277f3adbb6ad": "live voice call talk to threads microphone ChatGPT plan OpenAI API key voice picker",
   "9cbfb8fc9be6b579": ["Watching pull requests ", ["references"]],
   "8aa9ad39cfb09049": "Relay is limiting agent activity updates from this environment.",
   "f183da07961eb6d8": [

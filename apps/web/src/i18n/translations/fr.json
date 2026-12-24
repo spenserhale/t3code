@@ -9217,6 +9217,10 @@
   "3c508acf751e65ff": "Contenu enregistré après",
   "d3d4906c67de01ee": "Explorateur de fichiers",
   "3a046338454e5d36": "Fichiers",
+  "f11017c373c860e4": "La voix nécessite un fournisseur Codex connecté avec ChatGPT.",
+  "1e9908e61e910c8e": "Clé d’API OpenAI absente ou refusée. Vérifiez-la dans Paramètres → Voix.",
+  "08e7b97103b71def": "L’appel vocal n’a pas pu démarrer.",
+  "11bda5b31a3cc318": "L’appel vocal s’est terminé de façon inattendue.",
   "76711c22a3f59fcb": "L’API Presse-papiers n’est pas disponible pour copier le rapport d’erreur.",
   "7a679c7892b828b7": "Impossible de copier le rapport d’erreur dans le presse-papiers.",
   "207c38a9d85f6d9a": "Une erreur de routage inattendue s’est produite.",
@@ -17712,6 +17716,8 @@
   "51bd15d8252ba5c0": "Sélecteur de fichiers : afficher/masquer",
   "cee9ef2f56b8a6fe": "Recherche dans le projet : afficher/masquer",
   "f5ba039534aba954": "Utilisation : Afficher ou masquer",
+  "f8caa79209b97559": "Appel vocal : démarrer ou terminer",
+  "c53681007d6ec333": "Appel vocal : couper ou réactiver le micro",
   "29da4b42e31e8c18": "Thème : sélectionner",
   "3c179a2c2a4a2564": "Apparence : alterner",
   "5e3be85aabbe71d4": "Éditeur de thème : afficher/masquer",
@@ -18725,6 +18731,7 @@
   "db1e3734340dd332": "Impossible d’enregistrer l’autorisation de routage des pull requests",
   "e91d7f236678f00d": ["Routage des pull requests de ", ["environment"]],
   "ae4761ddc038b102": "Les machines auxquelles vous faites confiance ici peuvent lire les données des PR via l’accès à la gestion de versions des unes et des autres. Activez les deux machines. Lire et agir peut utiliser des autorisations plus larges que celles de la machine qui les possède. Ne s’applique qu’à cet appareil.",
+  "d72a8afe524c5280": "Passer les appels vocaux avec une clé d’API OpenAI ?",
   "add9fe899cdbb545": "Connectez-vous à cet environnement pour le renommer.",
   "b628f596e7e9e45d": "Mettez à jour T3 Code dans cet environnement pour le renommer.",
   "d9b307729a2ddeaf": "Nom de la machine",
@@ -21307,6 +21314,7 @@
   "170505c0489f4421": "Fermer le test du modèle",
   "a836a4f621b15434": "Apple Speech (indisponible)",
   "f08f50f15e5fb4d4": "Gérer la clé",
+  "d056b4828c61a590": "Voix des appels",
   "a00f790f49e96b07": "Non téléchargé",
   "5d91deb6e6c5cb88": "Prêt",
   "d659486fcc3a2f0b": [
@@ -21327,6 +21335,8 @@
   "74f386d545336418": "Où votre parole est convertie en texte.",
   "2852779774344558": "Environnement choisi (indisponible)",
   "53e6bb4bce806746": "environnement indisponible",
+  "3739a28169400886": "Appels vocaux",
+  "bba8b115f63ceda0": "Les appels utilisent",
   "5e9c9a38a3605adb": "Vérification des langues prises en charge par le modèle…",
   "93fbea9e08d34925": "Automatique utilise la langue de votre Mac. Une langue est téléchargée à sa première utilisation.",
   "366c2e196d62d437": "Le fournisseur détecte automatiquement votre langue.",
@@ -21882,6 +21892,16 @@
   "4845d80ee1fe19a3": "Jusqu’à résolution",
   "8ecce321b138f497": "Pendant 1 heure",
   "ade891d044b9530c": "Jusqu’à demain",
+  "4c3eae2b3ccbd8c0": "Terminer l’appel vocal",
+  "f30da122cdd31000": "Parler à vos fils",
+  "077f9ec884e17e9e": "Réactiver le micro",
+  "7777229329a92acb": "Couper le micro",
+  "8ad0cf5c2c5841ed": "Appel vocal",
+  "c404674ac931b4cd": "Connexion…",
+  "4ded69266072369e": "En cours…",
+  "3c63626c1a5b8564": "Micro coupé",
+  "289fd2bb172a77ad": "À l’écoute",
+  "b9e0f0cc68bc4fe6": "Demandez ce que font vos fils, ou dites à l’un d’eux quoi faire ensuite. Votre voix et le texte des fils qu’elle lit sont envoyés à OpenAI.",
   "7737f15cc36390b8": ", a besoin de vous",
   "47b0ec14afc8d78e": ", en échec",
   "d65c42826207b5ea": ", terminé",
@@ -23620,6 +23640,13 @@
   "394673f8222519ae": "ou collez une clé d’API",
   "06b1ecea7b15828d": ["Lire les réponses à voix haute avec ", ["name"], " ?"],
   "bee4ec4cd3cfddf7": "La mise à jour de la clé garde la lecture à voix haute activée.",
+  "8d8d7a6aa411a279": [
+    "Toutes les personnes qui utilisent ",
+    { "i": 1, "v": "v" },
+    " pour la dictée ou les appels vocaux sur ",
+    { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" },
+    " perdront l’accès."
+  ],
   "d714166664a03cf0": [
     "Toutes les personnes qui utilisent ",
     {
@@ -23636,6 +23663,11 @@
       "t": "strong"
     },
     " perdront l’accès."
+  ],
+  "2c7309d4452b4239": [
+    "Votre voix et le texte des fils lus pendant un appel sont envoyés à OpenAI, qui facture à la clé d’API de ",
+    { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" },
+    " chaque minute d’appel et le modèle qui travaille en arrière-plan. La clé est partagée avec la dictée."
   ],
   "6a2aa7285096e11d": [
     "Les réponses que vous lisez sont envoyées à ",
@@ -23682,6 +23714,10 @@
     ["company"],
     ". Ajoutez-en une avec le bouton de clé."
   ],
+  "5462af34a22f18e5": "Connectez-vous à Codex avec ChatGPT sur un environnement connecté, ou choisissez une clé d’API OpenAI.",
+  "64200ab3efc310b7": "Connectez-vous à l’environnement choisi pour passer des appels.",
+  "e1e7bc9743c68ad8": "Parlez à vos fils avec le bouton micro de la barre latérale. Les appels utilisent votre forfait ChatGPT ou une clé d’API OpenAI facturée à la minute.",
+  "ab4ee1d24f6969c4": "Forfait ChatGPT",
   "effc8d20d853fff8": [
     "Cet environnement n’a pas de clé d’API ",
     ["company"],
@@ -23696,10 +23732,14 @@
   "22ad648f364e866c": ["Le modèle ", ["company"], " qui lit les réponses à voix haute."],
   "46358e5ef2c56554": "Modèle de lecture à voix haute",
   "19e2a9ff13a49122": "Voix",
+  "c92a9fba6c0370d0": "Utilisée dès votre prochain appel.",
   "eebf4c72cea52c81": "Une valeur vide utilise la voix par défaut du fournisseur.",
   "3a00471c7a24c9ca": "Par défaut",
   "191adbb054026bc0": "Voix de lecture à voix haute",
   "97f5396b2104de65": "Rechercher des voix",
+  "e76e4a8da943ce7e": "ChatGPT n’a pas enregistré la voix. Réessayez.",
+  "6d34101d7f692466": "Impossible de charger les voix de ChatGPT.",
+  "2aeabf9a48fad404": "Utilisée dès votre prochain appel. ChatGPT conserve ce choix dans votre compte, sa propre voix change donc aussi.",
   "95392c8b9041ca83": "Voix par défaut",
   "b971c34c2a6001c1": "Vitesse",
   "b406fdff78ca6204": "Vitesse de lecture.",
@@ -23711,6 +23751,8 @@
   "184c28e16922152d": "Voici T3 Code. La réponse de votre agent est prête à être lue à voix haute.",
   "95be9183d2878d55": "Arrêter l’aperçu",
   "92d17671e6a4dff8": "Lire l’aperçu",
+  "2c9711acc6a914f1": ["Clé d’API ", { "c": ["via ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }],
+  "ef53959732e8df9c": "Clé d’API OpenAI via",
   "3b7e02db063aee0c": [
     {
       "i": 1,
@@ -23733,9 +23775,11 @@
   "6793112a0a873441": "Gérer la clé",
   "172bd168010e1783": "Aucun modèle vocal ne correspond.",
   "15cf1e5f6faf65ee": "Aucune voix ne correspond.",
+  "c0a4841052a648d1": "Chargement des voix…",
   "466fedece1f482ae": "Modèle",
   "b04d07a7e53f477b": "Le modèle OpenRouter qui transcrit votre dictée.",
   "e7099a2abf7a2773": "tts synthèse vocale parler lecture à voix haute voix lecture Grok OpenRouter ElevenLabs",
+  "e8d9277f3adbb6ad": "appel vocal en direct parler fils micro forfait ChatGPT clé API OpenAI choisir voix",
   "9cbfb8fc9be6b579": ["Suivi des demandes de fusion ", ["references"]],
   "8aa9ad39cfb09049": "Le relais limite les mises à jour d'activité de l'agent provenant de cet environnement.",
   "f183da07961eb6d8": [

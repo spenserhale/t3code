@@ -1,4 +1,3 @@
-import type { AnyRouter } from "@tanstack/react-router";
 import { msg, mSource, select, type M } from "gt-react";
 
 import {
@@ -11,7 +10,10 @@ import { APPEARANCE_OPTIONS, notifyThemeSaveFailure } from "../components/Comman
 import { toggleThemeEditorForTheme } from "../components/settings/themeEditorStore";
 import { toastManager } from "../components/ui/toast";
 import { getThemeSnapshot, setAppearanceMode } from "../hooks/useTheme";
+import { toggleLiveVoiceCall } from "../liveVoice/liveVoiceCall";
+import { toggleLiveVoiceMute, useLiveVoiceStore } from "../liveVoice/liveVoiceStore";
 import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
+import type { AppRouter } from "../router";
 import { type CommandHandler, type CommandScopeOptions, registerCommands } from "./dispatcher";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { resolveThreadRouteTarget } from "../threadRoutes";
@@ -44,7 +46,7 @@ const toggleOverlay =
  * when the key is pressed, and are live only while the palette is mounted.
  */
 export function installCommandPaletteCommands(
-  router: AnyRouter,
+  router: AppRouter,
   options: Pick<CommandScopeOptions, "keybindings"> & { messages?: M } = {},
 ): () => void {
   const m = options.messages ?? mSource;
@@ -111,6 +113,20 @@ export function installCommandPaletteCommands(
         if (event.repeat) return;
         dispatchCommandPalette({ _tag: "SetOpen", open: false });
         void router.navigate({ to: "/usage" });
+      },
+      "liveVoice.toggle": (event) => {
+        if (event.repeat) {
+          consume(event);
+          return;
+        }
+        if (!toggleLiveVoiceCall(router)) return false;
+        consume(event);
+      },
+      "liveVoice.toggleMute": (event) => {
+        if (useLiveVoiceStore.getState().phase === "idle") return false;
+        consume(event);
+        if (event.repeat) return;
+        toggleLiveVoiceMute();
       },
       "commandPalette.toggle": toggleOverlay("commandPalette.toggle"),
       "filePicker.toggle": toggleOverlay("filePicker.toggle"),

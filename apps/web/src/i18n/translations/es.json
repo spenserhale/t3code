@@ -9158,6 +9158,10 @@
   "3c508acf751e65ff": "Contenido registrado después",
   "d3d4906c67de01ee": "Explorador de archivos",
   "3a046338454e5d36": "Archivos",
+  "f11017c373c860e4": "La voz necesita un proveedor de Codex con sesión iniciada en ChatGPT.",
+  "1e9908e61e910c8e": "Falta la clave de API de OpenAI o fue rechazada. Revísala en Ajustes → Voz.",
+  "08e7b97103b71def": "No se pudo iniciar la llamada de voz.",
+  "11bda5b31a3cc318": "La llamada de voz terminó de forma inesperada.",
   "76711c22a3f59fcb": "La API del portapapeles no está disponible al copiar el informe de error.",
   "7a679c7892b828b7": "No se pudo copiar el informe de error al portapapeles.",
   "207c38a9d85f6d9a": "Se produjo un error inesperado en el enrutador.",
@@ -17619,6 +17623,8 @@
   "51bd15d8252ba5c0": "Selector de archivos: alternar",
   "cee9ef2f56b8a6fe": "Búsqueda en el proyecto: alternar",
   "f5ba039534aba954": "Uso: Mostrar u ocultar",
+  "f8caa79209b97559": "Llamada de voz: iniciar o finalizar",
+  "c53681007d6ec333": "Llamada de voz: silenciar o reactivar",
   "29da4b42e31e8c18": "Tema: seleccionar",
   "3c179a2c2a4a2564": "Apariencia: alternar",
   "5e3be85aabbe71d4": "Editor de temas: alternar",
@@ -18630,6 +18636,7 @@
   "db1e3734340dd332": "No se pudo guardar el permiso de enrutamiento de pull requests",
   "e91d7f236678f00d": ["Enrutamiento de pull requests de ", ["environment"]],
   "ae4761ddc038b102": "Las máquinas en las que confías aquí pueden leer datos de PR a través del acceso al control de versiones de las otras. Activa ambas máquinas. Leer y actuar puede usar permisos más amplios que los de la máquina propietaria. Solo se aplica a este dispositivo.",
+  "d72a8afe524c5280": "¿Hacer llamadas de voz con una clave de API de OpenAI?",
   "add9fe899cdbb545": "Conéctate a este entorno para cambiarle el nombre.",
   "b628f596e7e9e45d": "Actualiza T3 Code en este entorno para cambiarle el nombre.",
   "d9b307729a2ddeaf": "Nombre del equipo",
@@ -21183,6 +21190,7 @@
   "170505c0489f4421": "Cerrar prueba del modelo",
   "a836a4f621b15434": "Apple Speech (no disponible)",
   "f08f50f15e5fb4d4": "Gestionar clave",
+  "d056b4828c61a590": "Voz de las llamadas",
   "a00f790f49e96b07": "No descargado",
   "5d91deb6e6c5cb88": "Listo",
   "d659486fcc3a2f0b": [
@@ -21200,6 +21208,8 @@
   "74f386d545336418": "Dónde se convierte tu voz en texto.",
   "2852779774344558": "Entorno elegido (no disponible)",
   "53e6bb4bce806746": "entorno no disponible",
+  "3739a28169400886": "Llamadas de voz",
+  "bba8b115f63ceda0": "Las llamadas usan",
   "5e9c9a38a3605adb": "Comprobando qué idiomas admite el modelo…",
   "93fbea9e08d34925": "Automático usa el idioma de tu Mac. La primera vez que se usa un idioma, se descarga.",
   "366c2e196d62d437": "El proveedor detecta tu idioma automáticamente.",
@@ -21761,6 +21771,16 @@
   "4845d80ee1fe19a3": "Hasta que se resuelva",
   "8ecce321b138f497": "Durante 1 hora",
   "ade891d044b9530c": "Hasta mañana",
+  "4c3eae2b3ccbd8c0": "Finalizar llamada de voz",
+  "f30da122cdd31000": "Habla con tus hilos",
+  "077f9ec884e17e9e": "Activar micrófono",
+  "7777229329a92acb": "Silenciar micrófono",
+  "8ad0cf5c2c5841ed": "Llamada de voz",
+  "c404674ac931b4cd": "Conectando…",
+  "4ded69266072369e": "Trabajando…",
+  "3c63626c1a5b8564": "Silenciado",
+  "289fd2bb172a77ad": "Escuchando",
+  "b9e0f0cc68bc4fe6": "Pregunta qué hacen tus hilos o dile a uno qué hacer a continuación. Tu voz y el texto de los hilos que lea se envían a OpenAI.",
   "7737f15cc36390b8": ", te necesita",
   "47b0ec14afc8d78e": ", con errores",
   "d65c42826207b5ea": ", terminado",
@@ -23512,6 +23532,13 @@
   "394673f8222519ae": "o pega una clave de API",
   "06b1ecea7b15828d": ["¿Leer las respuestas en voz alta con ", ["name"], "?"],
   "bee4ec4cd3cfddf7": "Actualizar la clave mantiene activada la lectura en voz alta.",
+  "8d8d7a6aa411a279": [
+    "Todas las personas que usan ",
+    { "i": 1, "v": "v" },
+    " para dictado o llamadas de voz en ",
+    { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" },
+    " perderán el acceso."
+  ],
   "d714166664a03cf0": [
     "Todas las personas que usan ",
     {
@@ -23528,6 +23555,11 @@
       "t": "strong"
     },
     " perderán el acceso."
+  ],
+  "2c7309d4452b4239": [
+    "Tu voz y el texto de los hilos que lea una llamada se envían a OpenAI, que cobra a la clave de API de ",
+    { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" },
+    " cada minuto de llamada y el modelo que trabaja en segundo plano. La clave se comparte con el dictado."
   ],
   "6a2aa7285096e11d": [
     "Las respuestas que reproduces se envían a ",
@@ -23574,6 +23606,10 @@
     ["company"],
     ". Añade una con el botón de la llave."
   ],
+  "5462af34a22f18e5": "Inicia sesión en Codex con ChatGPT en un entorno conectado o elige una clave de API de OpenAI.",
+  "64200ab3efc310b7": "Conéctate al entorno elegido para hacer llamadas.",
+  "e1e7bc9743c68ad8": "Habla con tus hilos con el botón del micrófono de la barra lateral. Las llamadas usan tu plan de ChatGPT o una clave de API de OpenAI que se cobra por minuto.",
+  "ab4ee1d24f6969c4": "Plan de ChatGPT",
   "effc8d20d853fff8": [
     "Este entorno no tiene una clave de API de ",
     ["company"],
@@ -23588,10 +23624,14 @@
   "22ad648f364e866c": ["El modelo de ", ["company"], " que lee las respuestas en voz alta."],
   "46358e5ef2c56554": "Modelo de lectura en voz alta",
   "19e2a9ff13a49122": "Voz",
+  "c92a9fba6c0370d0": "Se usa a partir de tu próxima llamada.",
   "eebf4c72cea52c81": "Si se deja vacío, se usa la voz predeterminada del proveedor.",
   "3a00471c7a24c9ca": "Predeterminada",
   "191adbb054026bc0": "Voz de lectura en voz alta",
   "97f5396b2104de65": "Buscar voces",
+  "e76e4a8da943ce7e": "ChatGPT no guardó la voz. Inténtalo de nuevo.",
+  "6d34101d7f692466": "No se pudieron cargar las voces de ChatGPT.",
+  "2aeabf9a48fad404": "Se usa a partir de tu próxima llamada. ChatGPT guarda esta elección en tu cuenta, así que su propia voz también cambia.",
   "95392c8b9041ca83": "Voz predeterminada",
   "b971c34c2a6001c1": "Velocidad",
   "b406fdff78ca6204": "Velocidad de reproducción.",
@@ -23603,6 +23643,11 @@
   "184c28e16922152d": "Esto es T3 Code. La respuesta de tu agente está lista para leerse en voz alta.",
   "95be9183d2878d55": "Detener la vista previa",
   "92d17671e6a4dff8": "Reproducir vista previa",
+  "2c9711acc6a914f1": [
+    "Clave de API ",
+    { "c": ["a través de ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }
+  ],
+  "ef53959732e8df9c": "Clave de API de OpenAI a través de",
   "3b7e02db063aee0c": [
     {
       "i": 1,
@@ -23625,9 +23670,11 @@
   "6793112a0a873441": "Gestionar clave",
   "172bd168010e1783": "Ningún modelo de voz coincide.",
   "15cf1e5f6faf65ee": "Ninguna voz coincide.",
+  "c0a4841052a648d1": "Cargando voces…",
   "466fedece1f482ae": "Modelo",
   "b04d07a7e53f477b": "El modelo de OpenRouter que transcribe tu dictado.",
   "e7099a2abf7a2773": "tts texto a voz hablar leer en voz alta voz reproducción Grok OpenRouter ElevenLabs",
+  "e8d9277f3adbb6ad": "llamada de voz en vivo hablar hilos micrófono plan ChatGPT clave API OpenAI elegir voz",
   "9cbfb8fc9be6b579": ["Siguiendo las solicitudes de incorporación ", ["references"]],
   "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno.",
   "f183da07961eb6d8": [

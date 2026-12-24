@@ -38,6 +38,7 @@ import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPr
 import { readIssueListPreferences } from "../issue/issueListPreferences";
 import { IssueGlyph } from "../issue/issuePresentation";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
+import { SidebarLiveVoiceButton, SidebarLiveVoicePanel } from "./SidebarLiveVoice";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarModelStatsItem } from "./SidebarModelStatsItem";
@@ -276,7 +277,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 
   return (
     // Keep room for undo and updates at the minimum sidebar width.
-    <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
+    <SidebarMenu className="flex-row items-center [&>li:has([data-size=icon])]:min-w-6 [&>li:has([data-size=icon])]:shrink [&_[data-size=icon]]:max-w-full">
       {isOnUtilityPage ? (
         <SidebarMenuItem className="min-w-0 flex-1">
           <SidebarMenuButton onClick={handleBackClick}>
@@ -318,6 +319,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             />
           ) : null}
           {!hiddenEntries.includes("usage") ? <SidebarUsageItem onClick={handleUsageClick} /> : null}
+          <SidebarLiveVoiceButton />
         </>
       )}
       {isOnUtilityPage ? null : <SidebarModelStatsItem />}
@@ -339,6 +341,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
+        <SidebarLiveVoicePanel />
       </div>
       <div className={cn(isElectron && "drag-region")}>
         <SidebarUtilityMenu />

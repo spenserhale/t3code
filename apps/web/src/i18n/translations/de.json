@@ -9252,6 +9252,10 @@
   "3c508acf751e65ff": "Aufgezeichneter Inhalt nachher",
   "d3d4906c67de01ee": "Explorer",
   "3a046338454e5d36": "Dateien",
+  "f11017c373c860e4": "Für Sprache ist ein mit ChatGPT angemeldeter Codex-Anbieter nötig.",
+  "1e9908e61e910c8e": "OpenAI-API-Schlüssel fehlt oder wurde abgelehnt. Prüfe ihn unter Einstellungen → Spracheingabe.",
+  "08e7b97103b71def": "Der Sprachanruf konnte nicht gestartet werden.",
+  "11bda5b31a3cc318": "Der Sprachanruf wurde unerwartet beendet.",
   "76711c22a3f59fcb": "Die Zwischenablage-API ist beim Kopieren des Fehlerberichts nicht verfügbar.",
   "7a679c7892b828b7": "Der Fehlerbericht konnte nicht in die Zwischenablage kopiert werden.",
   "207c38a9d85f6d9a": "Ein unerwarteter Router-Fehler ist aufgetreten.",
@@ -17715,6 +17719,8 @@
   "51bd15d8252ba5c0": "Dateiauswahl: Umschalten",
   "cee9ef2f56b8a6fe": "Projektsuche: Umschalten",
   "f5ba039534aba954": "Nutzung: Umschalten",
+  "f8caa79209b97559": "Sprachanruf: Starten oder beenden",
+  "c53681007d6ec333": "Sprachanruf: Stummschalten oder Stummschaltung aufheben",
   "29da4b42e31e8c18": "Design: Auswählen",
   "3c179a2c2a4a2564": "Darstellung: Wechseln",
   "5e3be85aabbe71d4": "Design-Editor: Umschalten",
@@ -18714,6 +18720,7 @@
   "db1e3734340dd332": "Berechtigung für Pull-Request-Routing konnte nicht gespeichert werden",
   "e91d7f236678f00d": ["Pull-Request-Routing für ", ["environment"]],
   "ae4761ddc038b102": "Rechner, denen du hier vertraust, können PR-Daten über den Versionskontrollzugriff des jeweils anderen lesen. Aktiviere es auf beiden Rechnern. „Lesen und handeln“ kann weitergehende Berechtigungen nutzen als der Rechner, dem sie gehören. Gilt nur für dieses Gerät.",
+  "d72a8afe524c5280": "Sprachanrufe mit einem OpenAI-API-Schlüssel führen?",
   "add9fe899cdbb545": "Verbinde dich mit dieser Umgebung, um sie umzubenennen.",
   "b628f596e7e9e45d": "Aktualisiere T3 Code in dieser Umgebung, um sie umzubenennen.",
   "d9b307729a2ddeaf": "Rechnername",
@@ -21272,6 +21279,7 @@
   "170505c0489f4421": "Modelltest schließen",
   "a836a4f621b15434": "Apple Speech (nicht verfügbar)",
   "f08f50f15e5fb4d4": "Schlüssel verwalten",
+  "d056b4828c61a590": "Stimme für Anrufe",
   "a00f790f49e96b07": "Nicht heruntergeladen",
   "5d91deb6e6c5cb88": "Bereit",
   "d659486fcc3a2f0b": [
@@ -21292,6 +21300,8 @@
   "74f386d545336418": "Wo deine Sprache in Text umgewandelt wird.",
   "2852779774344558": "Gewählte Umgebung (nicht verfügbar)",
   "53e6bb4bce806746": "nicht verfügbare Umgebung",
+  "3739a28169400886": "Sprachanrufe",
+  "bba8b115f63ceda0": "Anrufe laufen über",
   "5e9c9a38a3605adb": "Prüfe, welche Sprachen das Modell unterstützt…",
   "93fbea9e08d34925": "„Automatisch“ verwendet die Sprache deines Mac. Bei der ersten Verwendung einer Sprache wird sie geladen.",
   "366c2e196d62d437": "Der Anbieter erkennt deine Sprache automatisch.",
@@ -21854,6 +21864,16 @@
   "4845d80ee1fe19a3": "Bis es behoben ist",
   "8ecce321b138f497": "Für 1 Stunde",
   "ade891d044b9530c": "Bis morgen",
+  "4c3eae2b3ccbd8c0": "Sprachanruf beenden",
+  "f30da122cdd31000": "Mit deinen Threads sprechen",
+  "077f9ec884e17e9e": "Mikrofon einschalten",
+  "7777229329a92acb": "Mikrofon stummschalten",
+  "8ad0cf5c2c5841ed": "Sprachanruf",
+  "c404674ac931b4cd": "Verbinden…",
+  "4ded69266072369e": "Arbeitet…",
+  "3c63626c1a5b8564": "Stummgeschaltet",
+  "289fd2bb172a77ad": "Hört zu",
+  "b9e0f0cc68bc4fe6": "Frag, was deine Threads gerade tun, oder sag einem, was er als Nächstes tun soll. Deine Stimme und vorgelesene Thread-Texte gehen an OpenAI.",
   "7737f15cc36390b8": ", braucht dich",
   "47b0ec14afc8d78e": ", fehlgeschlagen",
   "d65c42826207b5ea": ", fertig",
@@ -23588,6 +23608,13 @@
   "394673f8222519ae": "oder füge einen API-Schlüssel ein",
   "06b1ecea7b15828d": ["Antworten mit ", ["name"], " vorlesen?"],
   "bee4ec4cd3cfddf7": "Wenn Sie den Schlüssel aktualisieren, bleibt Vorlesen aktiviert.",
+  "8d8d7a6aa411a279": [
+    "Alle, die ",
+    { "i": 1, "v": "v" },
+    " auf ",
+    { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" },
+    " zum Diktieren oder für Sprachanrufe nutzen, verlieren den Zugriff."
+  ],
   "d714166664a03cf0": [
     "Alle, die ",
     {
@@ -23604,6 +23631,11 @@
       "t": "strong"
     },
     " zum Diktieren oder Vorlesen nutzen, verlieren den Zugriff."
+  ],
+  "2c7309d4452b4239": [
+    "Deine Stimme und alle Thread-Texte, die ein Anruf liest, gehen an OpenAI. Jede Gesprächsminute und das im Hintergrund arbeitende Modell werden über den API-Schlüssel auf ",
+    { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" },
+    " abgerechnet. Der Schlüssel wird mit dem Diktat geteilt."
   ],
   "6a2aa7285096e11d": [
     "Antworten, die Sie abspielen, werden über ",
@@ -23650,6 +23682,10 @@
     ["company"],
     "-API-Schlüssel. Fügen Sie über die Schlüssel-Schaltfläche einen hinzu."
   ],
+  "5462af34a22f18e5": "Melde dich auf einer verbundenen Umgebung bei Codex mit ChatGPT an oder wähle einen OpenAI-API-Schlüssel.",
+  "64200ab3efc310b7": "Verbinde dich mit der gewählten Umgebung, um Anrufe zu führen.",
+  "e1e7bc9743c68ad8": "Sprich über die Mikrofontaste in der Seitenleiste mit deinen Threads. Anrufe nutzen deinen ChatGPT-Tarif oder einen OpenAI-API-Schlüssel, der pro Minute abgerechnet wird.",
+  "ab4ee1d24f6969c4": "ChatGPT-Tarif",
   "effc8d20d853fff8": [
     "Diese Umgebung hat keinen ",
     ["company"],
@@ -23664,10 +23700,14 @@
   "22ad648f364e866c": ["Das ", ["company"], "-Modell, das Antworten vorliest."],
   "46358e5ef2c56554": "Vorlese-Modell",
   "19e2a9ff13a49122": "Stimme",
+  "c92a9fba6c0370d0": "Gilt ab deinem nächsten Anruf.",
   "eebf4c72cea52c81": "Ohne Angabe wird die Standardstimme des Anbieters verwendet.",
   "3a00471c7a24c9ca": "Standard",
   "191adbb054026bc0": "Vorlese-Stimme",
   "97f5396b2104de65": "Stimmen suchen",
+  "e76e4a8da943ce7e": "ChatGPT hat die Stimme nicht gespeichert. Versuche es erneut.",
+  "6d34101d7f692466": "Die Stimmen von ChatGPT konnten nicht geladen werden.",
+  "2aeabf9a48fad404": "Gilt ab deinem nächsten Anruf. ChatGPT speichert diese Wahl in deinem Konto, daher ändert sich dort auch die Stimme.",
   "95392c8b9041ca83": "Standardstimme",
   "b971c34c2a6001c1": "Geschwindigkeit",
   "b406fdff78ca6204": "Wiedergabegeschwindigkeit.",
@@ -23679,6 +23719,11 @@
   "184c28e16922152d": "Das ist T3 Code. Die Antwort Ihres Agenten kann jetzt vorgelesen werden.",
   "95be9183d2878d55": "Vorschau beenden",
   "92d17671e6a4dff8": "Vorschau abspielen",
+  "2c9711acc6a914f1": [
+    "API-Schlüssel ",
+    { "c": ["über ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }
+  ],
+  "ef53959732e8df9c": "OpenAI-API-Schlüssel über",
   "3b7e02db063aee0c": [
     {
       "i": 1,
@@ -23701,9 +23746,11 @@
   "6793112a0a873441": "Schlüssel verwalten",
   "172bd168010e1783": "Kein Sprachmodell passt.",
   "15cf1e5f6faf65ee": "Keine Stimme passt.",
+  "c0a4841052a648d1": "Stimmen werden geladen…",
   "466fedece1f482ae": "Modell",
   "b04d07a7e53f477b": "Das OpenRouter-Modell, das dein Diktat transkribiert.",
   "e7099a2abf7a2773": "tts text to speech sprachausgabe vorlesen sprechen stimme wiedergabe Grok OpenRouter ElevenLabs",
+  "e8d9277f3adbb6ad": "live sprachanruf anruf sprechen threads mikrofon ChatGPT tarif OpenAI API schlüssel stimme auswählen",
   "9cbfb8fc9be6b579": ["Pull Requests ", ["references"], " werden beobachtet"],
   "8aa9ad39cfb09049": "Das Relay begrenzt Agentenaktivitäts-Updates von dieser Umgebung.",
   "f183da07961eb6d8": [

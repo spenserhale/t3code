@@ -510,6 +510,14 @@ import {
   HomeWidgetListResult,
 } from "./homeWidget.ts";
 import {
+  LiveVoiceAccountVoices,
+  LiveVoiceCallEvent,
+  LiveVoiceCallInput,
+  LiveVoiceError,
+  LiveVoiceReplyInput,
+  LiveVoiceSetAccountVoiceInput,
+} from "./liveVoice.ts";
+import {
   SecretRequestAnswerInput,
   SecretRequestError,
   SecretStorePastedInput,
@@ -743,6 +751,10 @@ export const WS_METHODS = {
   homeWidgetsSubscribe: "homeWidgets.subscribe",
   homeWidgetsDelete: "homeWidgets.delete",
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
+  liveVoiceCall: "liveVoice.call",
+  liveVoiceReply: "liveVoice.reply",
+  liveVoiceGetAccountVoices: "liveVoice.getAccountVoices",
+  liveVoiceSetAccountVoice: "liveVoice.setAccountVoice",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
   scheduledTasksDelete: "scheduledTasks.delete",
@@ -2785,6 +2797,30 @@ const WsHomeWidgetsApplyEditsRpc = Rpc.make(WS_METHODS.homeWidgetsApplyEdits, {
   error: Schema.Union([HomeWidgetError, EnvironmentAuthorizationError]),
 });
 
+/** The call lasts as long as the stream; interrupting it hangs up. */
+const WsLiveVoiceCallRpc = Rpc.make(WS_METHODS.liveVoiceCall, {
+  payload: LiveVoiceCallInput,
+  success: LiveVoiceCallEvent,
+  error: Schema.Union([LiveVoiceError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsLiveVoiceReplyRpc = Rpc.make(WS_METHODS.liveVoiceReply, {
+  payload: LiveVoiceReplyInput,
+  error: Schema.Union([LiveVoiceError, EnvironmentAuthorizationError]),
+});
+
+const WsLiveVoiceGetAccountVoicesRpc = Rpc.make(WS_METHODS.liveVoiceGetAccountVoices, {
+  payload: Schema.Struct({}),
+  success: LiveVoiceAccountVoices,
+  error: Schema.Union([LiveVoiceError, EnvironmentAuthorizationError]),
+});
+
+const WsLiveVoiceSetAccountVoiceRpc = Rpc.make(WS_METHODS.liveVoiceSetAccountVoice, {
+  payload: LiveVoiceSetAccountVoiceInput,
+  error: Schema.Union([LiveVoiceError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2981,6 +3017,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsScheduledTasksDeleteRpc,
   WsScheduledTasksRunNowRpc,
   WsScheduledTasksRotateWebhookTokenRpc,
+  WsLiveVoiceCallRpc,
+  WsLiveVoiceReplyRpc,
+  WsLiveVoiceGetAccountVoicesRpc,
+  WsLiveVoiceSetAccountVoiceRpc,
   WsSecretsAnswerRequestRpc,
   WsSecretsStorePastedRpc,
   WsAgentFeedbackAnswerRequestRpc,
