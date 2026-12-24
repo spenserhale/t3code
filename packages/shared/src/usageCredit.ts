@@ -25,14 +25,30 @@ export function creditSummary(
     day: "numeric",
     ...(options.timeZone === undefined ? {} : { timeZone: options.timeZone }),
   });
-  const parts = [
-    `${formatUsd(spentUsd)} of ${formatPlanUsd(credit.allowanceUsd)} used`,
+  const parts = [`${formatUsd(spentUsd)} of ${formatPlanUsd(credit.allowanceUsd)} used`];
+  if (
+    credit.creditsUsed !== undefined &&
+    credit.creditsAllowance !== undefined &&
+    credit.creditsAllowance > 0
+  ) {
+    parts.push(
+      `${Math.round(credit.creditsUsed).toLocaleString("en-US")} / ${Math.round(credit.creditsAllowance).toLocaleString("en-US")} AI credits`,
+    );
+  }
+  parts.push(
     Number.isNaN(periodEnd.getTime()) ? left : `${left}, expires ${day.format(periodEnd)}`,
-  ];
+  );
   if (credit.openRouterValueUsd !== undefined) {
     parts.push(`≈ ${formatUsd(credit.openRouterValueUsd)} at OpenRouter private rates`);
   }
   if (credit.planPriceUsd !== undefined) parts.push(`plan ${formatPlanUsd(credit.planPriceUsd)}`);
+  if (credit.overageCapUsd !== undefined && credit.overageCapUsd > 0) {
+    parts.push(
+      credit.overageSpentUsd !== undefined && credit.overageSpentUsd > 0
+        ? `${formatUsd(credit.overageSpentUsd)} of ${formatPlanUsd(credit.overageCapUsd)} overage`
+        : `${formatPlanUsd(credit.overageCapUsd)} overage cap`,
+    );
+  }
   if (credit.purchasedBalanceUsd !== undefined && credit.purchasedBalanceUsd > 0) {
     parts.push(`${formatPlanUsd(credit.purchasedBalanceUsd)} purchased credit`);
   }

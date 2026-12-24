@@ -79,6 +79,7 @@ with **Map to** under **Model prices**, and both use the same price.
   - **Grok Build**: Reports monthly Auto + API quotas via `CURSOR_AUTH_TOKEN` or default-endpoint sign-in/`CURSOR_API_KEY`.
   - **Antigravity**: Google sign-ins report the Gemini and Claude/GPT 5-hour and weekly limits through `agy usage`, which needs Antigravity 1.5.22 or newer. The same Google account is not matched across environments, so it can appear once per environment.
   - **Muse Code**: Reports session/weekly limits after running in a thread (not persisted across restarts).
+  - **GitHub Copilot**: Both OpenCode (`github-copilot` / `github-copilot-enterprise`) and GitHub Copilot CLI (ACP Registry) report monthly Copilot quotas. When a personal plan, individual user budget, or universal per-user budget applies, Limits shows that user's quota and AI credit usage; otherwise, when the signed-in token can read organization or enterprise billing, it falls back to the shared included credit pool and notes any enterprise/organization overage cap alongside it.
   - Pure API-key accounts generally do not report subscription limits.
 - **Mobile widget**: Add the **Subscription usage** widget on iOS or Android to monitor Codex and Claude quotas from your home screen.
 

@@ -11,6 +11,7 @@ import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
 import type * as HttpClient from "effect/http/HttpClient";
 
+import { makeOpenCodeGitHubCopilotUsageLimits } from "./githubCopilotUsageLimits.ts";
 import { makeOllamaCloudUsageLimits } from "./ollamaCloudUsageLimits.ts";
 import { readUnlidUsageLimits } from "./unlidUsageLimits.ts";
 import {
@@ -44,22 +45,47 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
       yield* makeOllamaCloudUsageLimits(input),
     );
     const readUnlidLimits = yield* keepLastGoodUsageLimits(readUnlidUsageLimits(input));
+    const readCopilotLimits = yield* keepLastGoodUsageLimits(
+      yield* makeOpenCodeGitHubCopilotUsageLimits({ ...input, integrationId: "github-copilot" }),
+    );
+    const readCopilotEnterpriseLimits = yield* keepLastGoodUsageLimits(
+      yield* makeOpenCodeGitHubCopilotUsageLimits({
+        ...input,
+        integrationId: "github-copilot-enterprise",
+      }),
+    );
     const usageLimits = Effect.all(
       {
         openCodeLimits: readOpenCodeLimits,
         zaiLimits: readZaiLimits,
         ollamaLimits: readOllamaLimits,
         unlidLimits: readUnlidLimits,
+        copilotLimits: readCopilotLimits,
+        copilotEnterpriseLimits: readCopilotEnterpriseLimits,
       },
       { concurrency: "unbounded" },
     ).pipe(
-      Effect.flatMap(({ openCodeLimits, zaiLimits, ollamaLimits, unlidLimits }) =>
-        combineUsageLimits([
-          openCodeSubscription(openCodeLimits),
-          { id: "zai-coding-plan", label: "Z.ai", limits: zaiLimits },
-          { id: "ollama-cloud", label: "Ollama Cloud", limits: ollamaLimits },
-          { id: "unlid", label: "Unlid", limits: unlidLimits },
-        ]).pipe(Effect.tap((combined) => keepWorkspaceUsage(combined, openCodeLimits))),
+      Effect.flatMap(
+        ({
+          openCodeLimits,
+          zaiLimits,
+          ollamaLimits,
+          unlidLimits,
+          copilotLimits,
+          copilotEnterpriseLimits,
+        }) =>
+          combineUsageLimits([
+            openCodeSubscription(openCodeLimits),
+            { id: "zai-coding-plan", label: "Z.ai", limits: zaiLimits },
+            { id: "ollama-cloud", label: "Ollama Cloud", limits: ollamaLimits },
+            { id: "unlid", label: "Unlid", limits: unlidLimits },
+            { id: "github-copilot", label: "GitHub Copilot", limits: copilotLimits },
+            {
+              id: "github-copilot-enterprise",
+              label: "GitHub Copilot Enterprise",
+              limits: copilotEnterpriseLimits,
+            },
+          ]).pipe(Effect.tap((combined) => keepWorkspaceUsage(combined, openCodeLimits))),
       ),
       Effect.provide(services),
     );

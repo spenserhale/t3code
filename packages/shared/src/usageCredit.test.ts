@@ -54,4 +54,47 @@ describe("creditSummary", () => {
       "$0.00 of $12.50 used",
     );
   });
+
+  it("includes AI credit counts and overage caps when reported", () => {
+    expect(
+      creditSummary(
+        {
+          allowanceUsd: 741,
+          balanceUsd: 703.17,
+          creditsUsed: 3782.76,
+          creditsAllowance: 74100,
+          overageCapUsd: 250,
+          overageSpentUsd: 0,
+          periodStart: "2026-12-01T00:00:00.000Z",
+          periodEnd: "2027-01-01T00:00:00.000Z",
+        },
+        { timeZone: "UTC" },
+      ),
+    ).toEqual([
+      "$37.83 of $741 used",
+      "3,783 / 74,100 AI credits",
+      "$703.17 left, expires Jan 1",
+      "$250 overage cap",
+    ]);
+    expect(
+      creditSummary(
+        {
+          allowanceUsd: 741,
+          balanceUsd: 0,
+          creditsUsed: 75340,
+          creditsAllowance: 74100,
+          overageCapUsd: 250,
+          overageSpentUsd: 12.4,
+          periodStart: "2026-12-01T00:00:00.000Z",
+          periodEnd: "2027-01-01T00:00:00.000Z",
+        },
+        { timeZone: "UTC" },
+      ),
+    ).toEqual([
+      "$741.00 of $741 used",
+      "75,340 / 74,100 AI credits",
+      "$0.00 left, expires Jan 1",
+      "$12.40 of $250 overage",
+    ]);
+  });
 });

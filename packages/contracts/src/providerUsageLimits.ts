@@ -62,6 +62,12 @@ export const ServerProviderUsageCredit = Schema.Struct({
   planPriceUsd: Schema.optional(Usd),
   /** What the included credit used this period would cost at OpenRouter's zero-data-retention rates. */
   openRouterValueUsd: Schema.optional(Usd),
+  /** Metered credits (e.g. GitHub AI credits at $0.01 each) when reported directly. */
+  creditsUsed: Schema.optional(Usd),
+  creditsAllowance: Schema.optional(Usd),
+  /** Optional overage budget above an included credit pool (e.g. an enterprise spend cap). */
+  overageCapUsd: Schema.optional(Usd),
+  overageSpentUsd: Schema.optional(Usd),
 });
 export type ServerProviderUsageCredit = typeof ServerProviderUsageCredit.Type;
 
