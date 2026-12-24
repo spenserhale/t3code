@@ -879,6 +879,15 @@ export interface ProjectionStoreV2Shape {
     ReadonlyArray<ActiveShellIndexEntry>,
     ProjectionStoreV2Error
   >;
+  /** Unsettled threads and any still working after archival or settlement. */
+  readonly listCheckoutOccupants: () => Effect.Effect<
+    ReadonlyArray<{
+      readonly projectId: ProjectId;
+      readonly title: string;
+      readonly worktreePath: string | null;
+    }>,
+    ProjectionStoreV2Error
+  >;
   /** Active threads, optionally limited to one project or to candidates for a live status. */
   readonly listActiveThreads: (
     projectId?: ProjectId,
@@ -12539,6 +12548,35 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         Effect.mapError((cause) => new ProjectionStoreSetupError({ cause })),
       );
 
+    const listCheckoutOccupants: ProjectionStoreV2Shape["listCheckoutOccupants"] = () =>
+      sql<{
+        readonly project_id: string;
+        readonly title: string;
+        readonly worktree_path: string | null;
+      }>`
+        SELECT t.project_id, t.title, json_extract(t.payload_json, '$.worktreePath') AS worktree_path
+        FROM orchestration_v2_projection_threads t
+        WHERE t.deleted_at IS NULL AND (
+          (t.archived_at IS NULL AND json_extract(t.payload_json, '$.settledAt') IS NULL
+            AND json_extract(t.payload_json, '$.settledOverride') IS NOT 'settled')
+          OR EXISTS (
+            SELECT 1 FROM orchestration_v2_projection_runs r
+              INDEXED BY orchestration_v2_projection_runs_thread_status_idx
+            WHERE r.thread_id = t.thread_id
+              AND r.status IN ('preparing', 'starting', 'running', 'waiting', 'queued')
+          )
+        )
+      `.pipe(
+        Effect.map((rows) =>
+          rows.map((row) => ({
+            projectId: ProjectId.make(row.project_id),
+            title: row.title,
+            worktreePath: row.worktree_path,
+          })),
+        ),
+        Effect.mapError(shellSnapshotReadError),
+      );
+
     const getThreadWorktreePaths: ProjectionStoreV2Shape["getThreadWorktreePaths"] = (options) =>
       sql<{ readonly thread_id: string; readonly worktree_path: string }>`
         SELECT thread_id,
@@ -13524,6 +13562,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       getThreadsWithPullRequests: readOnReader(getThreadsWithPullRequests),
       getThreadTitles: readOnReader(getThreadTitles),
       getThreadLinkMetadata: readOnReader(getThreadLinkMetadata),
+      listCheckoutOccupants: readOnReader(listCheckoutOccupants),
       getThreadWorktreePaths: readOnReader(getThreadWorktreePaths),
       getOpenRemoteDelegatedTasks: getOpenRemoteDelegatedTasks.pipe(NodeSqliteClient.readOnly),
       getThreadProjection: readOnReader(getThreadProjection),
