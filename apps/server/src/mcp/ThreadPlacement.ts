@@ -1,15 +1,15 @@
 import {
   CommandId,
   MessageId,
-  type ModelSelection,
-  OrchestratorMcpFailure,
-  type OrchestrationV2ThreadShell,
-  type Project,
   type ProjectId,
   type RunId,
   type ThreadId,
-  WorktreeMcpFailure,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import type { Project } from "@t3tools/contracts/project";
+import { WorktreeMcpFailure } from "@t3tools/contracts/worktreeMcp";
 import { modelSelectionCommandType, modelSelectionsEqual } from "@t3tools/shared/model";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
@@ -244,14 +244,11 @@ const make = Effect.gen(function* () {
     if (newBranch !== undefined) {
       yield* worktrees.handoff(
         scope,
-        {
-          branch: newBranch,
-          ...(baseRef === undefined ? {} : { baseRef }),
-          ...(continuationPrompt === undefined ? {} : { continuationPrompt }),
-        },
+        { branch: newBranch, ...(baseRef === undefined ? {} : { baseRef }) },
         null,
       );
-    } else if (continuationPrompt !== undefined) {
+    }
+    if (continuationPrompt !== undefined) {
       yield* threads.dispatch({
         type: "message.dispatch",
         commandId: yield* newCommandId,

@@ -1,12 +1,14 @@
 import {
   GitRefName,
-  OrchestratorMcpFailure,
   ProjectId,
   ThreadId,
-  WorktreeMcpHandoffInput,
-} from "@t3tools/contracts";
+  TrimmedNonEmptyString,
+} from "@t3tools/contracts/baseSchemas";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 import * as Schema from "effect/Schema";
-import { McpSchema, Tool, Toolkit } from "effect/ai";
 
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -26,7 +28,7 @@ export const ThreadMoveInput = Schema.Struct({
     }),
   ),
   continuationPrompt: Schema.optional(
-    WorktreeMcpHandoffInput.fields.continuationPrompt.schema.annotate({
+    TrimmedNonEmptyString.check(Schema.isMaxLength(120_000)).annotate({
       description: "Starts the next turn there. Omit to wait for the user.",
     }),
   ),
