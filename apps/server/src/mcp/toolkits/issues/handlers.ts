@@ -1,5 +1,6 @@
 import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
+  issueDisplayBody,
   IssueOperationError,
   threadIssueKeysEqual,
   type IssueDetail,
@@ -240,7 +241,7 @@ const make = Effect.gen(function* () {
           createdAt: detail.createdAt,
           updatedAt: detail.updatedAt,
           closedAt: detail.closedAt,
-          body: detail.body,
+          body: issueDisplayBody(detail),
           comments: detail.comments.map((comment) => ({
             id: comment.id,
             author: comment.author?.login ?? null,
