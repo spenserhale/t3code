@@ -1,12 +1,7 @@
-import type {
-  ClientSettings,
-  DefaultModelSelection,
-  EnvironmentId,
-  ProjectId,
-  ServerProvider,
-  ServerSettings,
-  UnifiedSettings,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { DefaultModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import type { ClientSettings, ServerSettings, UnifiedSettings } from "@t3tools/contracts/settings";
 import { modelFamilyName, resolveModelFamilyDefault } from "@t3tools/shared/modelFamilyDefault";
 import { resolveEffectiveDefaultModelSelection } from "../../modelSelection";
 import { mergeEnvironmentSettings } from "../../hooks/useSettings";
