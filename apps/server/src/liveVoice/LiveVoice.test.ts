@@ -1,10 +1,12 @@
 import { assert, it } from "@effect/vitest";
-import { LiveVoiceCallId, SecretProviderId } from "@t3tools/contracts";
+import { LiveVoiceCallId } from "@t3tools/contracts/liveVoice";
+import { SecretProviderId } from "@t3tools/contracts/secretReference";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as Effect from "effect/Effect";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
-import { HttpClient, HttpClientResponse } from "effect/http";
 
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";

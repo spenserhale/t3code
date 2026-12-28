@@ -1,12 +1,12 @@
-import {
-  DEFAULT_TEXT_GENERATION_MODEL,
-  LiveVoiceError,
-  type LiveVoiceCallInput,
-} from "@t3tools/contracts";
+import { LiveVoiceError, type LiveVoiceCallInput } from "@t3tools/contracts/liveVoice";
+import { DEFAULT_TEXT_GENERATION_MODEL } from "@t3tools/contracts/model";
 import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 const SESSIONS_URL = "https://api.openai.com/v1/live/sessions";
 const MODEL = "gpt-live-1.2";

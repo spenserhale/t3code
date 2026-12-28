@@ -12739,19 +12739,9 @@
   "394673f8222519ae": "o pega una clave de API",
   "06b1ecea7b15828d": ["¿Leer las respuestas en voz alta con ", ["name"], "?"],
   "bee4ec4cd3cfddf7": "Actualizar la clave mantiene activada la lectura en voz alta.",
-  "8d8d7a6aa411a279": [
-    "Todas las personas que usan ",
-    { "i": 1, "v": "v" },
-    " para dictado o llamadas de voz en ",
-    { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" },
-    " perderán el acceso."
-  ],
+  "8d8d7a6aa411a279": ["Todas las personas que usan ", { "i": 1, "v": "v" }, " para dictado o llamadas de voz en ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, " perderán el acceso."],
   "d714166664a03cf0": ["Todas las personas que usan ", { "i": 1, "v": "v" }, " para dictado o lectura en voz alta en ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, " perderán el acceso."],
-  "2c7309d4452b4239": [
-    "Tu voz y el texto de los hilos que lea una llamada se envían a OpenAI, que cobra a la clave de API de ",
-    { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" },
-    " cada minuto de llamada y el modelo que trabaja en segundo plano. La clave se comparte con el dictado."
-  ],
+  "2c7309d4452b4239": ["Tu voz y el texto de los hilos que lea una llamada se envían a OpenAI, que cobra a la clave de API de ", { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" }, " cada minuto de llamada y el modelo que trabaja en segundo plano. La clave se comparte con el dictado."],
   "6a2aa7285096e11d": ["Las respuestas que reproduces se envían a ", { "i": 1, "v": "v" }, " a través de ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, ", que paga con su clave de API. La clave se comparte con el dictado."],
   "82c3fa468dc6423c": ["Conéctate a ", { "i": 1, "v": "v" }, " para continuar."],
   "b0900f4938210634": "Clave de API",
@@ -12802,10 +12792,7 @@
   "184c28e16922152d": "Esto es T3 Code. La respuesta de tu agente está lista para leerse en voz alta.",
   "95be9183d2878d55": "Detener la vista previa",
   "92d17671e6a4dff8": "Reproducir vista previa",
-  "2c9711acc6a914f1": [
-    "Clave de API ",
-    { "c": ["a través de ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }
-  ],
+  "2c9711acc6a914f1": ["Clave de API ", { "c": ["a través de ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }],
   "ef53959732e8df9c": "Clave de API de OpenAI a través de",
   "3b7e02db063aee0c": [{ "i": 1, "v": "v" }, " ", { "c": ["a través de ", { "i": 3, "v": "v" }], "i": 2, "t": "span" }],
   "26aafec418058787": "En este dispositivo",

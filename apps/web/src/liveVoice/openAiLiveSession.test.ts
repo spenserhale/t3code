@@ -1,4 +1,4 @@
-import type { LiveVoiceCallEvent } from "@t3tools/contracts";
+import type { LiveVoiceCallEvent } from "@t3tools/contracts/liveVoice";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createOpenAiLiveSession } from "./openAiLiveSession";

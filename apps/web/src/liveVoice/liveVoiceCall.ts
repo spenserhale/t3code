@@ -11,21 +11,21 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { MICROPHONE_PERMISSION_ERROR } from "@t3tools/client-runtime/voice-input";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
-  type EnvironmentId,
   type LiveVoiceCallEvent,
   LiveVoiceCallId,
   type LiveVoiceCallInput,
   LiveVoiceError,
   type LiveVoiceErrorReason,
   type LiveVoiceReply,
-  type ScopedThreadRef,
-  WS_METHODS,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/liveVoice";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
+import * as Atom from "effect/reactivity/Atom";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { Atom } from "effect/reactivity";
 import { getMessages, msg } from "gt-react";
 
 import { toastManager } from "../components/ui/toast";

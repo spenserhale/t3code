@@ -13507,19 +13507,9 @@
   "394673f8222519ae": "lub wklej klucz API",
   "06b1ecea7b15828d": ["Czytać odpowiedzi na głos za pomocą ", ["name"], "?"],
   "bee4ec4cd3cfddf7": "Po zaktualizowaniu klucza czytanie na głos pozostanie włączone.",
-  "8d8d7a6aa411a279": [
-    "Wszyscy, którzy używają ",
-    { "i": 1, "v": "v" },
-    " do dyktowania lub rozmów głosowych w ",
-    { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" },
-    ", stracą dostęp."
-  ],
+  "8d8d7a6aa411a279": ["Wszyscy, którzy używają ", { "i": 1, "v": "v" }, " do dyktowania lub rozmów głosowych w ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, ", stracą dostęp."],
   "d714166664a03cf0": ["Wszyscy, którzy używają ", { "i": 1, "v": "v" }, " do dyktowania lub czytania na głos w ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, ", stracą dostęp."],
-  "2c7309d4452b4239": [
-    "Twój głos i tekst wątków odczytywany podczas rozmowy trafiają do OpenAI, które obciąża klucz API w ",
-    { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" },
-    " za każdą minutę rozmowy i za model pracujący w tle. Klucz jest współdzielony z dyktowaniem."
-  ],
+  "2c7309d4452b4239": ["Twój głos i tekst wątków odczytywany podczas rozmowy trafiają do OpenAI, które obciąża klucz API w ", { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" }, " za każdą minutę rozmowy i za model pracujący w tle. Klucz jest współdzielony z dyktowaniem."],
   "6a2aa7285096e11d": ["Odtwarzane odpowiedzi są wysyłane do ", { "i": 1, "v": "v" }, " przez ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, ", które płaci za nie swoim kluczem API. Klucz jest współdzielony z dyktowaniem."],
   "82c3fa468dc6423c": ["Połącz się z ", { "i": 1, "v": "v" }, ", aby kontynuować."],
   "b0900f4938210634": "Klucz API",
@@ -13570,10 +13560,7 @@
   "184c28e16922152d": "To jest T3 Code. Odpowiedź Twojego agenta jest gotowa do przeczytania na głos.",
   "95be9183d2878d55": "Zatrzymaj podgląd",
   "92d17671e6a4dff8": "Odtwórz podgląd",
-  "2c9711acc6a914f1": [
-    "Klucz API ",
-    { "c": ["przez ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }
-  ],
+  "2c9711acc6a914f1": ["Klucz API ", { "c": ["przez ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }],
   "ef53959732e8df9c": "Klucz API OpenAI przez",
   "3b7e02db063aee0c": [{ "i": 1, "v": "v" }, " ", { "c": ["przez ", { "i": 3, "v": "v" }], "i": 2, "t": "span" }],
   "26aafec418058787": "Na tym urządzeniu",

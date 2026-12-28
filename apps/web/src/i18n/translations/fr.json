@@ -12802,19 +12802,9 @@
   "394673f8222519ae": "ou collez une clé d’API",
   "06b1ecea7b15828d": ["Lire les réponses à voix haute avec ", ["name"], " ?"],
   "bee4ec4cd3cfddf7": "La mise à jour de la clé garde la lecture à voix haute activée.",
-  "8d8d7a6aa411a279": [
-    "Toutes les personnes qui utilisent ",
-    { "i": 1, "v": "v" },
-    " pour la dictée ou les appels vocaux sur ",
-    { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" },
-    " perdront l’accès."
-  ],
+  "8d8d7a6aa411a279": ["Toutes les personnes qui utilisent ", { "i": 1, "v": "v" }, " pour la dictée ou les appels vocaux sur ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, " perdront l’accès."],
   "d714166664a03cf0": ["Toutes les personnes qui utilisent ", { "i": 1, "v": "v" }, " pour la dictée ou la lecture à voix haute sur ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, " perdront l’accès."],
-  "2c7309d4452b4239": [
-    "Votre voix et le texte des fils lus pendant un appel sont envoyés à OpenAI, qui facture à la clé d’API de ",
-    { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" },
-    " chaque minute d’appel et le modèle qui travaille en arrière-plan. La clé est partagée avec la dictée."
-  ],
+  "2c7309d4452b4239": ["Votre voix et le texte des fils lus pendant un appel sont envoyés à OpenAI, qui facture à la clé d’API de ", { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" }, " chaque minute d’appel et le modèle qui travaille en arrière-plan. La clé est partagée avec la dictée."],
   "6a2aa7285096e11d": ["Les réponses que vous lisez sont envoyées à ", { "i": 1, "v": "v" }, " via ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, ", qui facture sa clé d’API. La clé est partagée avec la dictée."],
   "82c3fa468dc6423c": ["Connectez-vous à ", { "i": 1, "v": "v" }, " pour continuer."],
   "b0900f4938210634": "Clé API",

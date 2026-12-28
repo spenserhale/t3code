@@ -1,13 +1,13 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import type { LiveVoiceCallEvent } from "@t3tools/contracts";
+import type { LiveVoiceCallEvent } from "@t3tools/contracts/liveVoice";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Scope from "effect/Scope";
 import * as Exit from "effect/Exit";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Stream from "effect/Stream";
-import { ChildProcessSpawner } from "effect/process";
 
 import { makeCodexLiveVoice, startCodexLiveVoice } from "./CodexLiveVoice.ts";
 

@@ -1,9 +1,9 @@
 import {
-  DEFAULT_TEXT_GENERATION_MODEL,
   LiveVoiceAccountVoices,
   LiveVoiceError,
   type LiveVoiceCallEvent,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/liveVoice";
+import { DEFAULT_TEXT_GENERATION_MODEL } from "@t3tools/contracts/model";
 import type {
   LiveVoiceSession,
   LiveVoiceStartInput,
@@ -12,10 +12,10 @@ import type {
 import type * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { ChildProcessSpawner } from "effect/process";
 import { CodexAppServerRequestError } from "effect-codex-app-server/errors";
 
 import { withCodexAppServerClient } from "./CodexProvider.ts";

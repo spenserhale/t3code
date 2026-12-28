@@ -12993,19 +12993,9 @@
   "394673f8222519ae": "oder füge einen API-Schlüssel ein",
   "06b1ecea7b15828d": ["Antworten mit ", ["name"], " vorlesen?"],
   "bee4ec4cd3cfddf7": "Wenn Sie den Schlüssel aktualisieren, bleibt Vorlesen aktiviert.",
-  "8d8d7a6aa411a279": [
-    "Alle, die ",
-    { "i": 1, "v": "v" },
-    " auf ",
-    { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" },
-    " zum Diktieren oder für Sprachanrufe nutzen, verlieren den Zugriff."
-  ],
+  "8d8d7a6aa411a279": ["Alle, die ", { "i": 1, "v": "v" }, " auf ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, " zum Diktieren oder für Sprachanrufe nutzen, verlieren den Zugriff."],
   "d714166664a03cf0": ["Alle, die ", { "i": 1, "v": "v" }, " auf ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, " zum Diktieren oder Vorlesen nutzen, verlieren den Zugriff."],
-  "2c7309d4452b4239": [
-    "Deine Stimme und alle Thread-Texte, die ein Anruf liest, gehen an OpenAI. Jede Gesprächsminute und das im Hintergrund arbeitende Modell werden über den API-Schlüssel auf ",
-    { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" },
-    " abgerechnet. Der Schlüssel wird mit dem Diktat geteilt."
-  ],
+  "2c7309d4452b4239": ["Deine Stimme und alle Thread-Texte, die ein Anruf liest, gehen an OpenAI. Jede Gesprächsminute und das im Hintergrund arbeitende Modell werden über den API-Schlüssel auf ", { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" }, " abgerechnet. Der Schlüssel wird mit dem Diktat geteilt."],
   "6a2aa7285096e11d": ["Antworten, die Sie abspielen, werden über ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, " an ", { "i": 1, "v": "v" }, " gesendet und über dessen API-Schlüssel abgerechnet. Der Schlüssel wird mit dem Diktat geteilt."],
   "82c3fa468dc6423c": ["Verbinden Sie sich mit ", { "i": 1, "v": "v" }, ", um fortzufahren."],
   "b0900f4938210634": "API-Schlüssel",
@@ -13056,10 +13046,7 @@
   "184c28e16922152d": "Das ist T3 Code. Die Antwort Ihres Agenten kann jetzt vorgelesen werden.",
   "95be9183d2878d55": "Vorschau beenden",
   "92d17671e6a4dff8": "Vorschau abspielen",
-  "2c9711acc6a914f1": [
-    "API-Schlüssel ",
-    { "c": ["über ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }
-  ],
+  "2c9711acc6a914f1": ["API-Schlüssel ", { "c": ["über ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }],
   "ef53959732e8df9c": "OpenAI-API-Schlüssel über",
   "3b7e02db063aee0c": [{ "i": 1, "v": "v" }, " ", { "c": ["über ", { "i": 3, "v": "v" }], "i": 2, "t": "span" }],
   "26aafec418058787": "Auf diesem Gerät",

@@ -12209,23 +12209,9 @@
   "394673f8222519ae": "or paste an API key",
   "06b1ecea7b15828d": ["Read replies aloud with ", ["name"], "?"],
   "bee4ec4cd3cfddf7": "Updating the key keeps read aloud on.",
-  "8d8d7a6aa411a279": [
-    "Everyone using ",
-    { "i": 1, "v": "v" },
-    " for dictation or voice calls on",
-    " ",
-    { "t": "strong", "i": 2, "c": { "i": 3, "v": "v" } },
-    " ",
-    "will lose access."
-  ],
+  "8d8d7a6aa411a279": ["Everyone using ", { "i": 1, "v": "v" }, " for dictation or voice calls on", " ", { "t": "strong", "i": 2, "c": { "i": 3, "v": "v" } }, " ", "will lose access."],
   "d714166664a03cf0": ["Everyone using ", { "i": 1, "v": "v" }, " for dictation or read aloud on", " ", { "t": "strong", "i": 2, "c": { "i": 3, "v": "v" } }, " ", "will lose access."],
-  "2c7309d4452b4239": [
-    "Your voice and any thread text a call reads go to OpenAI, which bills the API key on",
-    " ",
-    { "t": "strong", "i": 1, "c": { "i": 2, "v": "v" } },
-    " ",
-    "for every minute of a call and for the model that works in the background. The key is shared with dictation."
-  ],
+  "2c7309d4452b4239": ["Your voice and any thread text a call reads go to OpenAI, which bills the API key on", " ", { "t": "strong", "i": 1, "c": { "i": 2, "v": "v" } }, " ", "for every minute of a call and for the model that works in the background. The key is shared with dictation."],
   "6a2aa7285096e11d": ["Replies you play are sent to ", { "i": 1, "v": "v" }, " through", " ", { "t": "strong", "i": 2, "c": { "i": 3, "v": "v" } }, ", which bills its API key. The key is shared with dictation."],
   "82c3fa468dc6423c": ["Connect to ", { "i": 1, "v": "v" }, " to continue."],
   "b0900f4938210634": "API key",
@@ -12276,11 +12262,7 @@
   "184c28e16922152d": "This is T3 Code. Your agent’s response is ready to read aloud.",
   "95be9183d2878d55": "Stop preview",
   "92d17671e6a4dff8": "Play preview",
-  "2c9711acc6a914f1": [
-    "API key",
-    " ",
-    { "t": "span", "i": 1, "c": ["via ", { "i": 2, "v": "v" }] }
-  ],
+  "2c9711acc6a914f1": ["API key", " ", { "t": "span", "i": 1, "c": ["via ", { "i": 2, "v": "v" }] }],
   "ef53959732e8df9c": "OpenAI API key via",
   "3b7e02db063aee0c": [{ "i": 1, "v": "v" }, " ", { "t": "span", "i": 2, "c": ["via", " ", { "i": 3, "v": "v" }] }],
   "26aafec418058787": "On this device",

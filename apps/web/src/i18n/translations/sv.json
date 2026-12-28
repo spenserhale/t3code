@@ -12483,19 +12483,9 @@
   "394673f8222519ae": "eller klistra in en API-nyckel",
   "06b1ecea7b15828d": ["Läsa upp svar med ", ["name"], "?"],
   "bee4ec4cd3cfddf7": "Uppläsningen förblir på när du uppdaterar nyckeln.",
-  "8d8d7a6aa411a279": [
-    "Alla som använder ",
-    { "i": 1, "v": "v" },
-    " för diktering eller röstsamtal på ",
-    { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" },
-    " förlorar åtkomsten."
-  ],
+  "8d8d7a6aa411a279": ["Alla som använder ", { "i": 1, "v": "v" }, " för diktering eller röstsamtal på ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, " förlorar åtkomsten."],
   "d714166664a03cf0": ["Alla som använder ", { "i": 1, "v": "v" }, " för diktering eller uppläsning på ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, " förlorar åtkomsten."],
-  "2c7309d4452b4239": [
-    "Din röst och den trådtext som ett samtal läser skickas till OpenAI, som debiterar API-nyckeln på ",
-    { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" },
-    " för varje samtalsminut och för modellen som arbetar i bakgrunden. Nyckeln delas med dikteringen."
-  ],
+  "2c7309d4452b4239": ["Din röst och den trådtext som ett samtal läser skickas till OpenAI, som debiterar API-nyckeln på ", { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" }, " för varje samtalsminut och för modellen som arbetar i bakgrunden. Nyckeln delas med dikteringen."],
   "6a2aa7285096e11d": ["Svar som du spelar upp skickas till ", { "i": 1, "v": "v" }, " via ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, ", som debiterar sin API-nyckel. Nyckeln delas med dikteringen."],
   "82c3fa468dc6423c": ["Anslut till ", { "i": 1, "v": "v" }, " för att fortsätta."],
   "b0900f4938210634": "API-nyckel",

@@ -1,9 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
+import { speechLanguageLabel } from "@t3tools/client-runtime/speech-model-search";
 import { getCloudSpeechKeys } from "@t3tools/client-runtime/voice-input";
-import { AuthSettingsWriteScope, type EnvironmentId } from "@t3tools/contracts";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { T, useGT, useLocale, Var } from "gt-react";
 import * as Option from "effect/Option";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { KeyRoundIcon, PlayIcon, SquareIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -30,7 +32,6 @@ import { CatalogCombobox } from "./CatalogCombobox";
 import { useCloudRead } from "./CloudVoiceConfiguration";
 import { ReadAloudKeyDialog } from "./ReadAloudKeyDialog";
 import { SettingsRow, SettingsSearchTarget, SettingsSection } from "./settingsLayout";
-import { languageLabel } from "./SpeechLanguageSelect";
 import { SpeechProviderIcon } from "./SpeechProviderIcon";
 
 const PLAN = "plan";
@@ -225,7 +226,7 @@ function OpenAiVoiceRow({
           items={OPENAI_LIVE_VOICES.map((entry) => ({
             id: entry.id,
             name: entry.locale
-              ? `${entry.name} · ${languageLabel(entry.locale, locale)}`
+              ? `${entry.name} · ${speechLanguageLabel(entry.locale, locale)}`
               : entry.name,
           }))}
           value={voice}

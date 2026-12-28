@@ -12701,19 +12701,9 @@
   "394673f8222519ae": "ou cole uma chave de API",
   "06b1ecea7b15828d": ["Ler respostas em voz alta com ", ["name"], "?"],
   "bee4ec4cd3cfddf7": "Atualizar a chave mantém a leitura em voz alta ativada.",
-  "8d8d7a6aa411a279": [
-    "Todos que usam ",
-    { "i": 1, "v": "v" },
-    " para ditado ou chamadas de voz em ",
-    { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" },
-    " perderão o acesso."
-  ],
+  "8d8d7a6aa411a279": ["Todos que usam ", { "i": 1, "v": "v" }, " para ditado ou chamadas de voz em ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, " perderão o acesso."],
   "d714166664a03cf0": ["Todos que usam ", { "i": 1, "v": "v" }, " para ditado ou leitura em voz alta em ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, " perderão o acesso."],
-  "2c7309d4452b4239": [
-    "Sua voz e o texto das threads lido em uma chamada vão para a OpenAI, que cobra na chave de API de ",
-    { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" },
-    " cada minuto de chamada e o modelo que trabalha em segundo plano. A chave é compartilhada com o ditado."
-  ],
+  "2c7309d4452b4239": ["Sua voz e o texto das threads lido em uma chamada vão para a OpenAI, que cobra na chave de API de ", { "c": { "i": 2, "v": "v" }, "i": 1, "t": "strong" }, " cada minuto de chamada e o modelo que trabalha em segundo plano. A chave é compartilhada com o ditado."],
   "6a2aa7285096e11d": ["As respostas que você reproduz são enviadas à ", { "i": 1, "v": "v" }, " por meio de ", { "c": { "i": 3, "v": "v" }, "i": 2, "t": "strong" }, ", que cobra na chave de API dele. A chave é compartilhada com o ditado."],
   "82c3fa468dc6423c": ["Conecte-se a ", { "i": 1, "v": "v" }, " para continuar."],
   "b0900f4938210634": "Chave de API",
@@ -12764,10 +12754,7 @@
   "184c28e16922152d": "Este é o T3 Code. A resposta do seu agente está pronta para ser lida em voz alta.",
   "95be9183d2878d55": "Parar prévia",
   "92d17671e6a4dff8": "Reproduzir prévia",
-  "2c9711acc6a914f1": [
-    "Chave de API ",
-    { "c": ["via ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }
-  ],
+  "2c9711acc6a914f1": ["Chave de API ", { "c": ["via ", { "i": 2, "v": "v" }], "i": 1, "t": "span" }],
   "ef53959732e8df9c": "Chave de API da OpenAI via",
   "3b7e02db063aee0c": [{ "i": 1, "v": "v" }, " ", { "c": ["via ", { "i": 3, "v": "v" }], "i": 2, "t": "span" }],
   "26aafec418058787": "Neste dispositivo",

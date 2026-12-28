@@ -1,4 +1,4 @@
-import type { LiveVoiceCallEvent, LiveVoiceReply } from "@t3tools/contracts";
+import type { LiveVoiceCallEvent, LiveVoiceReply } from "@t3tools/contracts/liveVoice";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
