@@ -306,15 +306,33 @@ export const fillLogin = async (
         find: Effect.fn("ServerBrowserLoginFill.find")(function* (
           reach: BrowserLogins.BrowserLoginReach,
         ) {
-          const found =
+          const listing =
             input.reference === undefined
-              ? yield* logins.candidates(pageUrl, reach, tab.loginSourceUrl)
-              : yield* logins.lookupLogin(input.reference, reach).pipe(
+              ? logins.candidates(pageUrl, reach, tab.loginSourceUrl)
+              : logins.lookupLogin(input.reference, reach).pipe(
                   Effect.map(({ revision, login }) => ({
                     revision,
                     logins: login === undefined ? [] : [login],
                   })),
                 );
+          // Only these open a password manager that may ask the user something itself.
+          const found =
+            reach === "attended"
+              ? yield* BrowserLoginChoice.whileFinding(
+                  context,
+                  {
+                    threadId: tab.threadId,
+                    tabId: tab.tabId,
+                    ...requester,
+                    origin,
+                    deadline,
+                    providerLabel: BrowserLogins.attendedAccounts(
+                      (yield* logins.escalation).providers,
+                    ),
+                  },
+                  listing,
+                )
+              : yield* listing;
           const reused =
             previous?.revision === found.revision
               ? found.logins.find((candidate) => candidate.id === previous.id)

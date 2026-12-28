@@ -212,12 +212,40 @@ const make = Effect.gen(function* () {
 
       if (request.kind === "login") {
         const page = origin ?? "";
-        const found =
+        const listing =
           reference === undefined
-            ? (yield* logins.candidates(page, reach, request.siteUrl)).logins
-            : [(yield* logins.lookupLogin(reference, reach)).login].flatMap((login) =>
-                login === undefined ? [] : [login],
-              );
+            ? logins
+                .candidates(page, reach, request.siteUrl)
+                .pipe(Effect.map((listed) => listed.logins))
+            : logins
+                .lookupLogin(reference, reach)
+                .pipe(Effect.map(({ login }) => (login === undefined ? [] : [login])));
+        const attended = BrowserLogins.attendedAccounts(
+          provider === undefined ? providers : [provider],
+        );
+        const finding = yield* (
+          continuedConsent || attended === ""
+            ? listing
+            : BrowserLoginChoice.whileFinding(
+                { desktopChannel },
+                {
+                  threadId: request.threadId,
+                  origin: page,
+                  deadline: request.expiresAt,
+                  providerLabel: attended,
+                  machine: requester.label,
+                  ...(request.threadTitle ? { threadTitle: request.threadTitle } : {}),
+                  ...(request.agent ? { agent: request.agent } : {}),
+                },
+                listing,
+              )
+        ).pipe(Effect.result);
+        if (finding._tag === "Failure") {
+          if (finding.failure.reason === "refused")
+            return { type: "denied", message: finding.failure.message } as const;
+          return yield* finding.failure;
+        }
+        const found = finding.success;
         const remembered = continuing ? found.find((login) => login.id === previous.id) : undefined;
         const reused =
           remembered !== undefined &&
