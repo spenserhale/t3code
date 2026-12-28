@@ -10,7 +10,6 @@ import {
   type SecretCommandResult,
   type SecretCommandSource,
 } from "@t3tools/contracts/secretCommand";
-import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
