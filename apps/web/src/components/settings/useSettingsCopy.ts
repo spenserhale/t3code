@@ -1,10 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  EnvironmentAuthorizationError,
-  requiredScopesForServerSettingsPatch,
-} from "@t3tools/contracts";
+import { EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
+import { requiredScopesForServerSettingsPatch } from "@t3tools/contracts/settings";
 import * as Cause from "effect/Cause";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { persistClientSettingsPatch } from "../../hooks/useSettings";
 import { useEnvironments } from "../../state/environments";

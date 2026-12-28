@@ -1,11 +1,7 @@
-import {
-  DEFAULT_SERVER_SETTINGS,
-  EnvironmentId,
-  type ModelSelection,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ServerSettings,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@t3tools/contracts/settings";
 import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
 import { describe, expect, it } from "vite-plus/test";
 

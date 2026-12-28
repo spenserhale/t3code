@@ -1,15 +1,13 @@
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { PROVIDER_DISPLAY_NAMES, type ProviderOptionSelection } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { isProviderDriverKind, type ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import {
-  type EnvironmentId,
-  isProviderDriverKind,
   MAX_EFFORT_SLIDER_STEPS,
   type ModelFavorite,
-  type ModelSelection,
-  PROVIDER_DISPLAY_NAMES,
-  type ProviderDriverKind,
-  type ProviderOptionSelection,
   type ServerSettings,
   type ServerSettingsPatch,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import * as Equal from "effect/Equal";
 
 import { planFavoritesWrite } from "./modelShortcutsSettings.logic";
