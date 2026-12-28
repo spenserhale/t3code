@@ -1,10 +1,6 @@
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
-import {
-  EnvironmentId,
-  USAGE_CONTRACT_VERSION,
-  type UsageDay,
-  type UsageSummary,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { USAGE_CONTRACT_VERSION, type UsageDay, type UsageSummary } from "@t3tools/contracts/usage";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { serverEnvironment } from "../../state/server";

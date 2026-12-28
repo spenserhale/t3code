@@ -13,7 +13,7 @@ import {
   windowsToUseToday,
   type UseItItem,
 } from "@t3tools/shared/usageLimitReminders";
-import type { AtomRegistry } from "effect/reactivity";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { TimerResetIcon } from "lucide-react";
 
 import { getClientSettings } from "../../hooks/useSettings";

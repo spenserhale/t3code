@@ -3,7 +3,7 @@
  * batched reminder for them, and a memory so each window is raised once.
  * @module usageLimitReminders
  */
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 
 import {
   type DailyTokens,

@@ -3,7 +3,7 @@
  * the last two falling back to the run rate when what they need is missing.
  * @module usageLimitForecast
  */
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 
 import {
   type LimitHistory,

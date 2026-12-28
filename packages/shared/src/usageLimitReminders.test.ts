@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/global-date -- Fixtures are built from fixed instants.
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 
 import { type LimitGroupState, NO_LIMIT_GROUPS } from "./usageLimitGroups.ts";

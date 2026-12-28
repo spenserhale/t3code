@@ -1,4 +1,4 @@
-import type { UsageProviderKind } from "@t3tools/contracts";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 import type { DailyTokens } from "@t3tools/shared/usageLimitForecast";
 import type { LimitAccount } from "@t3tools/shared/usageLimits";
 import type { DailyTotals } from "@t3tools/shared/usageMerge";

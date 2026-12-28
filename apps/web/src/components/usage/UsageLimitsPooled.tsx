@@ -917,7 +917,7 @@ function UsageLimitsPooledBody({
   );
   return (
     <div className="flex flex-col gap-8">
-      <UseTodayCard />
+      <UseTodayCard presentations={presentations} />
       {pools.length === 0 &&
       notices.length === 0 &&
       externalLinks.length === 0 &&

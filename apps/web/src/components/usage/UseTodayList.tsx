@@ -1,4 +1,4 @@
-import { remainingPercent } from "@t3tools/shared/usageLimits";
+import { remainingPercent, type LimitPresentations } from "@t3tools/shared/usageLimits";
 import { formatDuration } from "@t3tools/shared/usageLimitsCopy";
 import type { UseItItem } from "@t3tools/shared/usageLimitReminders";
 import { TimerResetIcon } from "lucide-react";
@@ -6,7 +6,7 @@ import { useId } from "react";
 
 import { providerClients } from "../settings/providerDriverMeta";
 import { useUseToday } from "./useTodayStore";
-import { AccountAvatar } from "./UsageLimitsPooled";
+import { AccountAvatar, pickerInitials } from "./UsageLimitsPooled";
 
 function accountName(item: UseItItem): string {
   const { account } = item;
@@ -22,10 +22,12 @@ function unusedHint(item: UseItItem): string {
 
 function UseTodayRows({
   items,
+  presentations,
   now,
   detailed,
 }: {
   readonly items: readonly UseItItem[];
+  readonly presentations: LimitPresentations;
   readonly now: number;
   readonly detailed: boolean;
 }) {
@@ -36,7 +38,10 @@ function UseTodayRows({
         return (
           <li key={item.tag} className="col-span-full grid grid-cols-subgrid items-center">
             <span className="flex size-5 items-center justify-center">
-              <AccountAvatar account={item.account} />
+              <AccountAvatar
+                account={item.account}
+                badgeText={pickerInitials(item.account, presentations)}
+              />
             </span>
             <span className="min-w-0 truncate">
               <span className="font-medium text-foreground">{accountName(item)}</span>
@@ -66,7 +71,7 @@ function UseTodayRows({
  * the top of Limits. It follows the tracker, so it is as current as the last
  * time the servers reported or the last minute, whichever is later.
  */
-export function UseTodayCard() {
+export function UseTodayCard({ presentations }: { readonly presentations: LimitPresentations }) {
   const { items, now } = useUseToday();
   const headingId = useId();
   if (items.length === 0) return null;
@@ -82,7 +87,7 @@ export function UseTodayCard() {
       <p className="text-xs text-muted-foreground">
         These reset soon with allowance to spare. Switch to them today to use it before it goes.
       </p>
-      <UseTodayRows items={items} now={now} detailed />
+      <UseTodayRows items={items} presentations={presentations} now={now} detailed />
     </section>
   );
 }

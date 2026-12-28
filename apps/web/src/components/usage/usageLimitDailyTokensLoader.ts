@@ -1,12 +1,10 @@
-import {
-  AuthDiagnosticsReadScope,
-  USAGE_CONTRACT_VERSION,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { AuthDiagnosticsReadScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { USAGE_CONTRACT_VERSION } from "@t3tools/contracts/usage";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import { makeWindow } from "@t3tools/shared/usageFormat";
 import { type DailyTotals, mergeUsage } from "@t3tools/shared/usageMerge";
-import type { AtomRegistry } from "effect/reactivity";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import { environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";

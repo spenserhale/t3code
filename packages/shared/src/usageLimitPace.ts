@@ -4,7 +4,7 @@
  * spending over the counted time would have used by now, and whether it has.
  * @module usageLimitPace
  */
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 
 import type { LimitReading } from "./usageLimitHistory.ts";
 import {

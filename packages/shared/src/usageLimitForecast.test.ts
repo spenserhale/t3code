@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/global-date -- Fixtures are built from fixed instants.
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

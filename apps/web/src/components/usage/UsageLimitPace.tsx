@@ -1,4 +1,4 @@
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import type { DailyTokens } from "@t3tools/shared/usageLimitForecast";
 import { paceDetailFor } from "@t3tools/shared/usageLimitForecast";
 import {

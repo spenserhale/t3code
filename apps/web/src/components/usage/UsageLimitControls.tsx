@@ -1,4 +1,5 @@
-import type { EnvironmentId, UsageProviderKind } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 
 import { UsageLimitGroupsButton } from "./UsageLimitGroupsDialog";
 import { UsageLimitRemindersButton } from "./UsageLimitRemindersDialog";

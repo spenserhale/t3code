@@ -1,4 +1,5 @@
-import { ProviderDriverKind, type UsageProviderKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 import type { LimitAccount } from "@t3tools/shared/usageLimits";
 import type { DailyTotals } from "@t3tools/shared/usageMerge";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
