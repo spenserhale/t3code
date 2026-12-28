@@ -487,6 +487,15 @@ const SavedTelemetryTier = Schema.Unknown.pipe(
   Schema.withDecodingDefault(Effect.succeed(DEFAULT_TELEMETRY_TIER)),
 );
 
+export const ModelPickerSubProviderDisplay = Schema.Literals([
+  "default",
+  "wider",
+  "two-line",
+  "compact-provider",
+]);
+export type ModelPickerSubProviderDisplay = typeof ModelPickerSubProviderDisplay.Type;
+export const DEFAULT_MODEL_PICKER_SUB_PROVIDER_DISPLAY: ModelPickerSubProviderDisplay = "default";
+
 export const ClientSettingsSchema = Schema.Struct({
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
@@ -731,6 +740,9 @@ export const ClientSettingsSchema = Schema.Struct({
   telemetryTier: SavedTelemetryTier,
   /** When the user made the choice, so a newer choice on a host is not lowered by an older one. */
   telemetryTierUpdatedAt: Schema.optionalKey(IsoDateTime),
+  modelPickerSubProviderDisplay: ModelPickerSubProviderDisplay.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_MODEL_PICKER_SUB_PROVIDER_DISPLAY)),
+  ),
 });
 export type ClientSettings = typeof ClientSettingsSchema.Type;
 

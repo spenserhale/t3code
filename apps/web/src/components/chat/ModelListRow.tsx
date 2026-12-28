@@ -1,5 +1,6 @@
 import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ModelPickerSubProviderDisplay } from "@t3tools/contracts/settings";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
 import { CheckIcon, StarIcon } from "lucide-react";
@@ -25,6 +26,10 @@ export const ModelListRow = memo(function ModelListRow(props: {
   slug: string;
   name: string;
   subProvider?: string | undefined;
+  subProviderShortLabel?: string | undefined;
+  subProviderDisplay?: ModelPickerSubProviderDisplay | undefined;
+  isMultiSubProviderInstance?: boolean | undefined;
+  hideSubProviderLabel?: boolean | undefined;
   instanceId: ProviderInstanceId;
   driverKind: ProviderDriverKind;
   providerDisplayName: string;
@@ -59,6 +64,18 @@ export const ModelListRow = memo(function ModelListRow(props: {
   const displayName = getDisplayModelName(model, {
     harnessName: props.hideHarnessBranding ? PROVIDER_DISPLAY_NAMES[props.driverKind] : undefined,
   });
+  const subProviderDisplay = props.subProviderDisplay ?? "default";
+  const effectiveSubProvider = props.hideSubProviderLabel ? undefined : props.subProvider;
+  const useTwoLineLayout =
+    subProviderDisplay === "two-line" &&
+    props.isMultiSubProviderInstance === true &&
+    Boolean(effectiveSubProvider);
+  const useCompactProviderTag =
+    subProviderDisplay === "compact-provider" &&
+    props.isMultiSubProviderInstance === true &&
+    Boolean(effectiveSubProvider);
+  const useWiderLayout = subProviderDisplay === "wider" && Boolean(effectiveSubProvider);
+  const compactProviderLabel = props.subProviderShortLabel ?? effectiveSubProvider;
 
   const row = (
     <ComboboxItem
@@ -90,26 +107,76 @@ export const ModelListRow = memo(function ModelListRow(props: {
         />
       )}
       <div className="min-w-0 flex-1 text-left">
-        <div className="flex min-w-0 items-center gap-2">
+        <div
+          className={cn(
+            "flex min-w-0 items-center",
+            useTwoLineLayout ? "flex-wrap gap-x-2 gap-y-0.5 py-0.5" : "gap-2",
+          )}
+        >
           <div
-            className="min-w-0 truncate text-sm font-normal leading-snug"
-            // Names the row in full on hover only when it is cut off.
-            onPointerEnter={(event) => {
-              const name = event.currentTarget;
-              name.title = name.scrollWidth > name.clientWidth ? displayName : "";
-            }}
-          >
-            {displayName}
-            {/* The logo is decorative, so name the provider for screen readers. */}
-            {!props.hideHarnessBranding && (
-              <span className="sr-only">, {props.providerDisplayName}</span>
+            className={cn(
+              "flex min-w-0 items-center gap-1.5",
+              useTwoLineLayout ? "max-w-full" : useCompactProviderTag ? "flex-1" : "shrink",
             )}
+          >
+            <div
+              className="min-w-0 truncate text-sm font-normal leading-snug"
+              // Names the row in full on hover only when it is cut off.
+              onPointerEnter={(event) => {
+                const name = event.currentTarget;
+                name.title = name.scrollWidth > name.clientWidth ? displayName : "";
+              }}
+            >
+              {displayName}
+              {/* The logo is decorative, so name the provider for screen readers. */}
+              {!props.hideHarnessBranding && (
+                <span className="sr-only">, {props.providerDisplayName}</span>
+              )}
+            </div>
+            {props.isSelected ? (
+              <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            ) : null}
           </div>
-          {props.isSelected ? <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
-          {props.subProvider ? (
-            <span className="min-w-0 shrink truncate text-xs text-muted-foreground/70">
-              {props.subProvider}
-            </span>
+          {effectiveSubProvider ? (
+            useCompactProviderTag ? (
+              compactProviderLabel !== effectiveSubProvider ? (
+                <SharedTooltipTrigger
+                  render={
+                    <span
+                      data-model-row-subprovider="compact"
+                      className="max-w-28 shrink-0 truncate rounded bg-foreground/[0.07] px-1.5 py-0.5 text-2xs font-medium leading-none text-muted-foreground"
+                    />
+                  }
+                  label={effectiveSubProvider}
+                  align="center"
+                >
+                  {compactProviderLabel}
+                </SharedTooltipTrigger>
+              ) : (
+                <span
+                  data-model-row-subprovider="compact"
+                  className="max-w-28 shrink-0 truncate rounded bg-foreground/[0.07] px-1.5 py-0.5 text-2xs font-medium leading-none text-muted-foreground"
+                >
+                  {compactProviderLabel}
+                </span>
+              )
+            ) : (
+              <span
+                data-model-row-subprovider={
+                  useTwoLineLayout ? "two-line" : useWiderLayout ? "wider" : "default"
+                }
+                className={cn(
+                  "truncate text-xs",
+                  useTwoLineLayout
+                    ? "max-w-full shrink-0 leading-tight text-muted-foreground/80"
+                    : useWiderLayout
+                      ? "max-w-36 shrink-0 text-muted-foreground/75"
+                      : "min-w-0 shrink text-muted-foreground/70",
+                )}
+              >
+                {effectiveSubProvider}
+              </span>
+            )
           ) : null}
           {props.showNewBadge ? (
             <span
