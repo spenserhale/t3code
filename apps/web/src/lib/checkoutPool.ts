@@ -1,7 +1,7 @@
 import { buildProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { getMessages, msg } from "gt-react";
 import { create } from "zustand";
 
