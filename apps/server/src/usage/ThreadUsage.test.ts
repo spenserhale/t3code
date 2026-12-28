@@ -5,17 +5,15 @@ import {
   MessageId,
   NodeId,
   ProjectId,
-  ProviderDriverKind,
-  ProviderInstanceId,
   ProviderThreadId,
   ProviderTurnId,
   RunAttemptId,
   RunId,
   ThreadId,
-  UsageDay,
-  type UsageModelPriceOverride,
-  type UsageSummaryInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { UsageModelPriceOverride } from "@t3tools/contracts/settings";
+import { UsageDay, type UsageSummaryInput } from "@t3tools/contracts/usage";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -41,6 +39,7 @@ const usageLayer = Layer.succeed(
   UsageService.UsageService.of({
     readSummary: () => Effect.die("not used"),
     refreshRates: Effect.die("not used"),
+    readRates: Effect.die("not used"),
     currentRates: Effect.sync(() => ({
       table,
       overrides: createOverrideRateTable(priceOverrides),

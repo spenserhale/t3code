@@ -1,4 +1,5 @@
-import type { RunId, ThreadTurnUsage, ThreadUsageModel } from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadTurnUsage, ThreadUsageModel } from "@t3tools/contracts/threadUsage";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

@@ -1,9 +1,9 @@
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 import type {
-  RunId,
   ThreadTurnUsage,
   ThreadUsageDetail,
   ThreadUsageModel,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadUsage";
 import { formatTokens, formatUsd } from "@t3tools/shared/usageFormat";
 
 /** Explains the asterisk after every thread or turn cost. */

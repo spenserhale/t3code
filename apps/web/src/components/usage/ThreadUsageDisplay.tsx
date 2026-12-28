@@ -3,7 +3,9 @@
  * renders nothing unless the Usage and cost setting is on and the thread's
  * server reports usage.
  */
-import type { RunId, ScopedThreadRef, ThreadTurnUsage } from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ThreadTurnUsage } from "@t3tools/contracts/threadUsage";
 import { formatTokens } from "@t3tools/shared/usageFormat";
 import { formatDuration } from "@t3tools/shared/orchestrationTiming";
 import { HexagonIcon, TimerIcon } from "lucide-react";

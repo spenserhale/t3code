@@ -4,28 +4,28 @@
  * mappings as the usage breakdown, so a price saved later reaches every past run too.
  * @module turnUsage
  */
+import type { RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
   OrchestrationV2AppThread,
   OrchestrationV2ProviderThread,
   OrchestrationV2ProviderTurn,
   OrchestrationV2Run,
   OrchestrationV2RunAttempt,
-  ProviderDriverKind,
-  RunId,
-  ThreadId,
+} from "@t3tools/contracts/orchestrationV2";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { TurnTokenUsage } from "@t3tools/contracts/providerRuntime";
+import type {
   ThreadTurnUsage,
   ThreadUsageModel,
-  TurnTokenUsage,
-  UsageSummaryInput,
   UsageThreadTotals,
-  UsageTokenTotals,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadUsage";
+import type { UsageSummaryInput, UsageTokenTotals } from "@t3tools/contracts/usage";
 import { normalizeModelSlug } from "@t3tools/shared/model";
 import * as DateTime from "effect/DateTime";
 
 import type { UsageRates } from "./UsageService.ts";
 import { makeUsageDayFormatter } from "./usageAggregation.ts";
-import { lookupRate, priceUsage } from "./usagePricing.ts";
+import { lookupRate, priceUsageWithCacheSavings } from "./usagePricing.ts";
 import { totalTokens } from "@t3tools/provider-core/server/usage";
 
 /** The parts of a thread's projection that decide its usage. */
@@ -222,7 +222,7 @@ export function priceTurn(turn: RecordedTurn, rates: UsageRates): ThreadTurnUsag
     }),
   );
   const models = rows.map((row): ThreadUsageModel => {
-    const priced = priceUsage(
+    const priced = priceUsageWithCacheSavings(
       rates.table,
       // Orchestration records neither a provider's own cost nor the speed a
       // turn billed at, so every turn is estimated at the standard rate.

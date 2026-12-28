@@ -5,15 +5,14 @@
 import { useAtomValue } from "@effect/atom-react";
 import { createEnvironmentRpcQueryAtomFamily } from "@t3tools/client-runtime/state/runtime";
 import { quietThreadShellList } from "@t3tools/client-runtime/state/threads";
-import {
-  WS_METHODS,
-  type ClientSettings,
-  type EnvironmentId,
-  type ScopedThreadRef,
-  type UsageSummaryInput,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import type { ClientSettings } from "@t3tools/contracts/settings";
+import type { UsageSummaryInput } from "@t3tools/contracts/usage";
 import * as Option from "effect/Option";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import { threadUsageView, type ThreadUsageView } from "../components/usage/threadUsageFormat";
 import {

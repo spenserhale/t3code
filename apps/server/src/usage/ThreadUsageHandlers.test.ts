@@ -1,5 +1,7 @@
 import { assert, it } from "@effect/vitest";
-import { ThreadId, UsageDay, WS_METHODS } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import { UsageDay } from "@t3tools/contracts/usage";
 import * as Effect from "effect/Effect";
 
 import * as ThreadUsageHandlers from "./ThreadUsageHandlers.ts";

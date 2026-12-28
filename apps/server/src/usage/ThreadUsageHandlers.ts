@@ -7,7 +7,9 @@
  *
  * @module ThreadUsageHandlers
  */
-import { WS_METHODS, type ThreadUsageInput, type UsageSummaryInput } from "@t3tools/contracts";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import type { ThreadUsageInput } from "@t3tools/contracts/threadUsage";
+import type { UsageSummaryInput } from "@t3tools/contracts/usage";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 

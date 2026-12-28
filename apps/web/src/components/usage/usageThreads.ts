@@ -1,4 +1,5 @@
-import type { EnvironmentId, UsageThreadTotals } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { UsageThreadTotals } from "@t3tools/contracts/threadUsage";
 
 /** One thread's usage, scoped by environment because thread ids are only unique within one. */
 export interface ThreadTotals extends UsageThreadTotals {
