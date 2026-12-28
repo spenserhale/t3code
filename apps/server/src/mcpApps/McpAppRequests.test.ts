@@ -212,6 +212,7 @@ describe("McpAppRequests", () => {
             inputSchema: { type: "object" },
             _meta: { ui: { visibility: ["model"] } },
           },
+          { name: "denied", inputSchema: { type: "object" }, callable: false },
         ]),
       callTool: (input) =>
         Effect.sync(() => {
@@ -223,7 +224,7 @@ describe("McpAppRequests", () => {
     return { calls, mcpApps };
   };
 
-  it.effect("calls tools on the app's own server and reports their read-only hint", () => {
+  it.effect("calls tools on the app's own server and reports what it may run", () => {
     const { calls, mcpApps } = makeMcpApps();
     return Effect.gen(function* () {
       yield* seedAppThread();
@@ -244,6 +245,11 @@ describe("McpAppRequests", () => {
           inputSchema: { type: "object" },
           annotations: { readOnlyHint: true },
         },
+      });
+      assert.deepEqual(yield* requests.toolInfo({ threadId, itemId, name: "denied" }), {
+        callable: false,
+        readOnly: false,
+        tool: { name: "denied", inputSchema: { type: "object" } },
       });
     }).pipe(Effect.provide(makeLayer({ mcpApps })));
   });
