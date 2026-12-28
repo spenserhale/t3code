@@ -17,17 +17,18 @@ import { isSelected, toggleSelection } from "@t3tools/client-runtime/pull-reques
 import { executeAtomQuery, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type {
-  IssueAssigneeCandidate,
-  IssueComment,
-  IssueDetail,
-  IssueEvent,
-  IssueEventReference,
-  IssueLabelCandidate,
-  IssueLinkedPullRequest,
-  IssueListEntry,
-  IssueReaction,
-  IssueRef,
+import {
+  issueDisplayBody,
+  type IssueAssigneeCandidate,
+  type IssueComment,
+  type IssueDetail,
+  type IssueEvent,
+  type IssueEventReference,
+  type IssueLabelCandidate,
+  type IssueLinkedPullRequest,
+  type IssueListEntry,
+  type IssueReaction,
+  type IssueRef,
 } from "@t3tools/contracts/issue";
 import type { PullRequestRef } from "@t3tools/contracts/pullRequest";
 import { formatCount } from "@t3tools/shared/usageFormat";
@@ -897,7 +898,9 @@ export function IssueDetailPanel({
               <PullRequestMarkdownContext value={markdownContext}>
                 <PullRequestMarkdown
                   text={
-                    detail.body.trim().length > 0 ? detail.body : gt`_No description provided._`
+                    issueDisplayBody(detail).trim().length > 0
+                      ? issueDisplayBody(detail)
+                      : gt`_No description provided._`
                   }
                   cwd={cwd}
                   environmentId={environmentId}
