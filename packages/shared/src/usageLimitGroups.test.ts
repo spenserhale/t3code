@@ -821,6 +821,7 @@ describe("manual account merges", () => {
       identity: `${linkPro}:antigravity`,
       driver: antigravity,
       displayName: "Antigravity",
+      namedBy: { environmentId: linkPro, instanceId: ProviderInstanceId.make("antigravity") },
       environments: [{ environmentId: linkPro, label: "LinkPro" }],
       limits: { checkedAt: "2026-12-21T13:12:00.000Z", windows: [session(60)] },
     });
@@ -829,6 +830,7 @@ describe("manual account merges", () => {
       identity: `${rw}:antigravity`,
       driver: antigravity,
       displayName: "Antigravity",
+      namedBy: { environmentId: rw, instanceId: ProviderInstanceId.make("antigravity") },
       email: "me@example.com",
       plan: "Google account",
       environments: [{ environmentId: rw, label: "RW" }],
@@ -849,6 +851,8 @@ describe("manual account merges", () => {
     expect(groups[0]?.account).toMatchObject({
       key: `${linkPro}:antigravity`,
       identity: `${linkPro}:antigravity`,
+      // The badge follows the instance the name came from, not the freshest reading's.
+      namedBy: { environmentId: linkPro },
       email: "me@example.com",
       plan: "Google account",
       environments: [

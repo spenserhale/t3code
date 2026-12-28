@@ -12995,17 +12995,7 @@
   "0ca627f8e754f475": "No group",
   "337befefcd3bc8a0": "Merge another",
   "ccdf30610f1aa3b0": "Merge with…",
-  "ae362b7e126051c6": [
-    "Merged from ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " account"],
-        "other": [["count"], " accounts"]
-      }
-    ]
-  ],
+  "ae362b7e126051c6": ["Merged from ", ["count", "plural", { "one": [["count"], " account"], "other": [["count"], " accounts"] }]],
   "079c7181d1d2c655": ["Unmerge ", ["account"]],
   "c59da18813afd645": "Unmerge",
   "44879b1d7d67c750": ["Offline or hidden account ", ["number"]],

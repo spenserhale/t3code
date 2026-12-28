@@ -4,7 +4,7 @@
  * was assigned, else under its email.
  * @module usageLimitGroups
  */
-import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts";
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 
 import type { LimitSchedule } from "./usageLimitSchedule.ts";
 import type { LimitAccount, LimitPresentations } from "./usageLimits.ts";
@@ -494,12 +494,12 @@ function mergeCompatibleAccounts<T extends LimitAccount>(
     }
   }
   const hubEmail = ordered.some((member) => member.environments.length === 0 && member.email);
-  const rawDisplayName = ordered.find((member) => member.displayName !== null)?.displayName ?? null;
+  const named = ordered.find((member) => member.displayName !== null) ?? anchor;
   const displayName =
     hubEmail &&
-    rawDisplayName?.toLowerCase() === PROVIDER_DISPLAY_NAMES[anchor.driver]?.toLowerCase()
+    named.displayName?.toLowerCase() === PROVIDER_DISPLAY_NAMES[anchor.driver]?.toLowerCase()
       ? null
-      : rawDisplayName;
+      : named.displayName;
   const hubRedeem = freshestFirst.find(
     (member) => member.redeem && "sourceId" in member.redeem.input,
   )?.redeem;
@@ -511,6 +511,7 @@ function mergeCompatibleAccounts<T extends LimitAccount>(
     identity: targetId,
     driver: anchor.driver,
     displayName,
+    namedBy: named.namedBy,
     email: ordered.find((member) => member.email)?.email,
     plan: freshestFirst.find((member) => member.plan)?.plan ?? anchor.plan,
     accentColor: ordered.find((member) => member.accentColor)?.accentColor,
