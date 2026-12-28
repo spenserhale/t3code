@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useId, useState } from "react";
-import type { EnvironmentId, UsageProviderKind } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 import {
   assignLimitGroup,
   labelLimitAccounts,
@@ -26,7 +27,7 @@ import {
 import { DraftInput } from "../ui/draft-input";
 import { Switch } from "../ui/switch";
 import { useCarriedLimitGroups } from "./UsageLimitGroupSections";
-import { AccountAvatar } from "./UsageLimitsPooled";
+import { AccountAvatar, pickerInitials } from "./UsageLimitsPooled";
 import { PROVIDER_PRESENTATION } from "./usageProviders";
 
 const GROUP_NAMES_ID = "usage-limit-group-names";
@@ -107,7 +108,10 @@ function UsageLimitGroupsDialog({
                 return (
                   <li key={id} className="flex items-center gap-3">
                     <span className="flex size-5 shrink-0 items-center justify-center">
-                      <AccountAvatar account={account} />
+                      <AccountAvatar
+                        account={account}
+                        badgeText={pickerInitials(account, selected)}
+                      />
                     </span>
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span id={labelId} className="truncate text-sm font-medium text-foreground">

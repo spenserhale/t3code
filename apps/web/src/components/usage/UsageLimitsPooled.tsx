@@ -85,7 +85,7 @@ export function AccountChip({ email }: { readonly email: string }) {
 type LimitPresentations = Parameters<typeof collectLimitAccounts>[0];
 
 /** The model picker's initials for the instance that names this account. */
-function pickerInitials(account: LimitAccount, presentations: LimitPresentations) {
+export function pickerInitials(account: LimitAccount, presentations: LimitPresentations) {
   if (!account.namedBy) return undefined;
   const { environmentId, instanceId } = account.namedBy;
   const entries = sortProviderInstanceEntries(
@@ -101,7 +101,7 @@ export function AccountAvatar({
   className,
 }: {
   readonly account: LimitAccount;
-  readonly badgeText: string | undefined;
+  readonly badgeText?: string | undefined;
   readonly className?: string;
 }) {
   if (account.redeem) {
