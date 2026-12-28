@@ -32,6 +32,8 @@ export interface LimitGlanceRow {
   /** As `nameOf` gave it, numbered when another row in the section shares it. */
   readonly name: string;
   readonly pools: readonly LimitGlanceConsumption[];
+  /** True when every usable quota on this row is exhausted (0% left). */
+  readonly exhausted: boolean;
   /**
    * True when every window the account reports has reset since it was read, so
    * there is no current figure to show; the other fields are then null.
@@ -63,6 +65,42 @@ export interface LimitGlanceConsumption {
 }
 
 const KIND_ORDER = { session: 0, weekly: 1, monthly: 2, other: 3 } as const;
+
+const PERIOD_HIERARCHY: Partial<Record<ServerProviderUsageWindow["kind"], number>> = {
+  session: 0,
+  weekly: 1,
+  monthly: 2,
+};
+
+/** Hides shorter periodic windows (e.g. 5h) blocked by an exhausted enclosing window (e.g. weekly). */
+function hideBlockedShorterWindows(
+  windows: readonly LimitGlanceWindow[],
+): readonly LimitGlanceWindow[] {
+  let blockingPeriod = -1;
+  for (const window of windows) {
+    const period = PERIOD_HIERARCHY[window.kind];
+    if (period !== undefined && window.remainingPercent === 0 && period > blockingPeriod) {
+      blockingPeriod = period;
+    }
+  }
+  if (blockingPeriod <= 0) return windows;
+  return windows.filter((window) => {
+    const period = PERIOD_HIERARCHY[window.kind];
+    return period === undefined || period >= blockingPeriod;
+  });
+}
+
+function isPoolExhausted(pool: LimitGlanceConsumption): boolean {
+  return pool.windows.some((window) => window.remainingPercent === 0);
+}
+
+function isRowExhausted(pools: readonly LimitGlanceConsumption[]): boolean {
+  return (
+    pools.length > 0 &&
+    (pools.every(isPoolExhausted) ||
+      pools.some((pool) => pool.key === "overall" && isPoolExhausted(pool)))
+  );
+}
 
 function showInQuickView(account: LimitAccount, window: ServerProviderUsageWindow): boolean {
   return (
@@ -192,7 +230,9 @@ function consumptionPools(
     .map((pool) => ({
       ...pool,
       label: pool.label ?? (pools.size > 1 ? "Overall" : null),
-      windows: pool.windows.sort((left, right) => KIND_ORDER[left.kind] - KIND_ORDER[right.kind]),
+      windows: hideBlockedShorterWindows(
+        pool.windows.sort((left, right) => KIND_ORDER[left.kind] - KIND_ORDER[right.kind]),
+      ),
     }));
 }
 
@@ -312,6 +352,7 @@ export function collectLimitGlance(
                 account,
                 name: label,
                 pools: [],
+                exhausted: false,
                 resetSinceChecked: true,
                 windowLabel: null,
                 remainingPercent: null,
@@ -327,6 +368,7 @@ export function collectLimitGlance(
               account,
               name: label,
               pools: nested,
+              exhausted: isRowExhausted(nested),
               resetSinceChecked: false,
               windowLabel: details?.label ?? window.label,
               remainingPercent: remainingPercent(window),
