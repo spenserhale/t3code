@@ -1,4 +1,5 @@
-import type { PendingDesktopSecretApproval, PreviewLoginChoice } from "@t3tools/contracts";
+import type { PendingDesktopSecretApproval } from "@t3tools/contracts/ipc";
+import type { PreviewLoginChoice } from "@t3tools/contracts/previewLogin";
 import { T, useGT } from "gt-react";
 
 import { useNowSecond } from "../../hooks/useNowSecond";

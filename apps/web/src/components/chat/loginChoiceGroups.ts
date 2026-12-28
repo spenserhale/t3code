@@ -1,4 +1,4 @@
-import type { PreviewLoginChoice } from "@t3tools/contracts";
+import type { PreviewLoginChoice } from "@t3tools/contracts/previewLogin";
 
 export interface LoginChoiceGroup {
   /** The website these logins are saved for; empty when none could be read. */
