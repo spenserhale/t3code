@@ -7,7 +7,7 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import { assert, expect, it } from "@effect/vitest";
-import { PreviewAutomationSnapshot } from "@t3tools/contracts";
+import { PreviewAutomationSnapshot } from "@t3tools/contracts/previewAutomation";
 
 import {
   answerToolCall,

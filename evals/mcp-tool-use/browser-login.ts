@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { PreviewAutomationFillLoginResult } from "@t3tools/contracts";
+import { PreviewAutomationFillLoginResult } from "@t3tools/contracts/previewLogin";
 import type { SampleRun } from "./run.ts";
 
 export const BrowserLoginScenario = Schema.Literals(["saved-totp", "no-mfa", "manual"]);
