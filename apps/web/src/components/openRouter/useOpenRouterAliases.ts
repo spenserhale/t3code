@@ -40,6 +40,7 @@ export function useOpenRouterAliases(
     aliases: query.data?.aliases ?? NO_ALIASES,
     configPath: query.data?.configPath ?? null,
     turnedOff: query.data?.turnedOff ?? false,
+    hidesModels: query.data?.hidesModels ?? null,
     loaded: query.data !== null,
     error: query.error,
     refresh: query.refresh,

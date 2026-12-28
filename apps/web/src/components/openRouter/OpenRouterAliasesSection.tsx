@@ -18,8 +18,17 @@ import { useAtomCommand } from "~/state/use-atom-command";
 
 import { RemoveSettingsItemDialog } from "../settings/SettingsItemRow";
 import { SettingsRow, SettingsSection } from "../settings/settingsLayout";
+import {
+  AlertDialog,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
+import { Switch } from "../ui/switch";
 import { toastManager } from "../ui/toast";
 import { OpenRouterRoutesDialog, type OpenRouterRoutesTarget } from "./OpenRouterRoutesDialog";
 import { useOpenRouterAliases, useOpenRouterSupport } from "./useOpenRouterAliases";
@@ -46,7 +55,7 @@ function OpenRouterAliases({
   const gt = useGT();
   const m = useMessages();
   const { instanceId } = provider;
-  const { aliases, configPath, turnedOff, loaded, error } = useOpenRouterAliases({
+  const { aliases, configPath, turnedOff, hidesModels, loaded, error } = useOpenRouterAliases({
     environmentId,
     instanceId,
   });
@@ -54,7 +63,10 @@ function OpenRouterAliases({
   const turnOn = useAtomCommand(openRouterEnvironment.turnOn, { reportFailure: false });
   const [target, setTarget] = useState<OpenRouterRoutesTarget | null>(null);
   const [removing, setRemoving] = useState<OpenRouterAlias | null>(null);
+  const hideModels = useAtomCommand(openRouterEnvironment.hideModels, { reportFailure: false });
+  const [askingToHide, setAskingToHide] = useState(false);
   const [turningOn, setTurningOn] = useState(false);
+  const [savingHide, setSavingHide] = useState<boolean | null>(null);
 
   const offersOpenRouter = provider.models.some((model) => openRouterModelId(model.slug) !== null);
   // Most OpenCodes have no OpenRouter key: nothing here is for them.
@@ -76,18 +88,34 @@ function OpenRouterAliases({
       gt`Could not remove ${{ name: `openrouter/${alias.id}` }}`,
       await removeAlias({ environmentId, input: { instanceId, id: alias.id } }),
     );
-  const turnOnOpenRouter = async () => {
+  const turnOnOpenRouter = async (hide?: boolean) => {
+    setAskingToHide(false);
     setTurningOn(true);
-    const result = await turnOn({ environmentId, input: { instanceId } });
+    const result = await turnOn({
+      environmentId,
+      input: { instanceId, ...(hide === undefined ? {} : { hideModels: hide }) },
+    });
     setTurningOn(false);
-    succeeded(gt`Could not turn on OpenRouter`, result);
+    if (succeeded(gt`Could not turn on OpenRouter`, result) && hide) {
+      toastManager.add({
+        type: "success",
+        title: gt`OpenRouter is on, with its models hidden`,
+        description: gt`Turn on the ones you want under Models.`,
+      });
+    }
+  };
+  const changeHidden = async (hide: boolean) => {
+    setSavingHide(hide);
+    const result = await hideModels({ environmentId, input: { instanceId, hide } });
+    setSavingHide(null);
+    succeeded(gt`Could not change which OpenRouter models show`, result);
   };
 
   return (
     <>
       <SettingsSection
-        title={gt`OpenRouter model names`}
-        description={gt`Names such as openrouter/deepseek-coding that only use the providers you choose.`}
+        title="OpenRouter"
+        description={gt`Choose which models show, and add names such as openrouter/deepseek-coding that only use the providers you pick.`}
         headerAction={
           readOnly || !loaded || turnedOff ? undefined : (
             <Button
@@ -111,7 +139,9 @@ function OpenRouterAliases({
                   variant="outline"
                   aria-busy={turningOn}
                   disabled={turningOn}
-                  onClick={() => void turnOnOpenRouter()}
+                  onClick={() =>
+                    hidesModels === null ? void turnOnOpenRouter() : setAskingToHide(true)
+                  }
                 >
                   {turningOn ? <Spinner /> : null}
                   <T>Turn on</T>
@@ -120,6 +150,21 @@ function OpenRouterAliases({
             }
           />
         ) : null}
+        {turnedOff || hidesModels === null ? null : (
+          <SettingsRow
+            title={gt`Hide models until you turn them on`}
+            description={gt`OpenRouter has hundreds, and adds more. Turn on the ones you want under Models. Favorites and names you add here still show.`}
+            control={
+              <Switch
+                aria-label={gt`Hide models until you turn them on`}
+                aria-busy={savingHide !== null}
+                checked={savingHide ?? hidesModels}
+                disabled={readOnly || savingHide !== null}
+                onCheckedChange={(hide) => void changeHidden(hide)}
+              />
+            }
+          />
+        )}
         {aliases.map((alias) => (
           <AliasRow
             key={alias.id}
@@ -137,6 +182,32 @@ function OpenRouterAliases({
           </p>
         ) : null}
       </SettingsSection>
+      <AlertDialog open={askingToHide} onOpenChange={setAskingToHide}>
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              <T>Hide OpenRouter’s models by default?</T>
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <T>
+                OpenRouter has hundreds of models, and they would crowd your model picker. We
+                recommend hiding them all, then turning on just the ones you want under Models.
+              </T>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button variant="ghost" onClick={() => setAskingToHide(false)}>
+              <T>Cancel</T>
+            </Button>
+            <Button variant="outline" onClick={() => void turnOnOpenRouter(false)}>
+              <T>Show all models</T>
+            </Button>
+            <Button onClick={() => void turnOnOpenRouter(true)}>
+              <T>Hide all models</T>
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
       {target === null ? null : (
         <OpenRouterRoutesDialog
           environmentId={environmentId}

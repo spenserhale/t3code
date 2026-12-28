@@ -71,8 +71,23 @@ export const OpenRouterAliasesResult = Schema.Struct({
   configPath: Schema.String,
   /** The config keeps OpenCode from using OpenRouter, so it offers none of these. */
   turnedOff: Schema.Boolean,
+  /** Whether OpenRouter's own models start out of the pickers. Absent where the server cannot. */
+  hidesModels: Schema.optionalKey(Schema.Boolean),
 });
 export type OpenRouterAliasesResult = typeof OpenRouterAliasesResult.Type;
+
+export const OpenRouterTurnOnInput = Schema.Struct({
+  instanceId: ProviderInstanceId,
+  /** Absent leaves which models show as it is. */
+  hideModels: Schema.optionalKey(Schema.Boolean),
+});
+export type OpenRouterTurnOnInput = typeof OpenRouterTurnOnInput.Type;
+
+export const OpenRouterHideModelsInput = Schema.Struct({
+  instanceId: ProviderInstanceId,
+  hide: Schema.Boolean,
+});
+export type OpenRouterHideModelsInput = typeof OpenRouterHideModelsInput.Type;
 
 /** Lowercase, so the name reads and types the same everywhere; `/` and `#` mean something else. */
 export const OPENROUTER_ALIAS_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;

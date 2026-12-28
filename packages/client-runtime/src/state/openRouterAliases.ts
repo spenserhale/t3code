@@ -66,6 +66,11 @@ export function createOpenRouterEnvironmentAtoms<R, E>(
       tag: WS_METHODS.openRouterTurnOn,
       ...edit,
     }),
+    hideModels: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:open-router:hide-models",
+      tag: WS_METHODS.openRouterHideModels,
+      ...edit,
+    }),
     removeAlias: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:open-router:remove-alias",
       tag: WS_METHODS.openRouterRemoveAlias,

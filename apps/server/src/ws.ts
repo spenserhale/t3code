@@ -4333,7 +4333,7 @@ const layerWsRpc = (
               );
               return { outcome };
             }),
-          ...openRouterAliasHandlers(providerInstances),
+          ...(yield* openRouterAliasHandlers(providerInstances)),
           [WS_METHODS.providerAuthStart]: (input) => providerAuth.start(input, currentSessionId),
           [WS_METHODS.providerAuthRespond]: (input) =>
             Effect.annotateCurrentSpan({ instanceId: input.instanceId }).pipe(

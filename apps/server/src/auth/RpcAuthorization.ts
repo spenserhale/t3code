@@ -84,6 +84,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.openRouterSaveAlias]: AuthProvidersManageScope,
   [WS_METHODS.openRouterRemoveAlias]: AuthProvidersManageScope,
   [WS_METHODS.openRouterTurnOn]: AuthProvidersManageScope,
+  [WS_METHODS.openRouterHideModels]: AuthProvidersManageScope,
   [WS_METHODS.providerAuthComplete]: AuthProvidersManageScope,
   [WS_METHODS.providerMcpSignInStart]: AuthProvidersManageScope,
   [WS_METHODS.mcpGatewaySignInStart]: AuthProvidersManageScope,

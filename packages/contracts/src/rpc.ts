@@ -12,6 +12,8 @@ import {
   OpenRouterAliasRemoveInput,
   OpenRouterAliasSaveInput,
   OpenRouterAliasSaveResult,
+  OpenRouterHideModelsInput,
+  OpenRouterTurnOnInput,
   OpenRouterRoutesInput,
   OpenRouterRoutesResult,
 } from "./openRouterRoutes.ts";
@@ -602,6 +604,7 @@ export const WS_METHODS = {
   openRouterSaveAlias: "provider.openRouter.saveAlias",
   openRouterRemoveAlias: "provider.openRouter.removeAlias",
   openRouterTurnOn: "provider.openRouter.turnOn",
+  openRouterHideModels: "provider.openRouter.hideModels",
   providerAuthComplete: "provider.auth.complete",
   chatGptReconnectProfile: "provider.chatgpt.reconnect-profile",
   chatGptImportProfile: "provider.chatgpt.import-profile",
@@ -960,7 +963,13 @@ const WsOpenRouterRemoveAliasRpc = Rpc.make(WS_METHODS.openRouterRemoveAlias, {
 });
 
 const WsOpenRouterTurnOnRpc = Rpc.make(WS_METHODS.openRouterTurnOn, {
-  payload: OpenRouterAliasesInput,
+  payload: OpenRouterTurnOnInput,
+  success: OpenRouterAliasesResult,
+  error: ProviderSetupRpcError,
+});
+
+const WsOpenRouterHideModelsRpc = Rpc.make(WS_METHODS.openRouterHideModels, {
+  payload: OpenRouterHideModelsInput,
   success: OpenRouterAliasesResult,
   error: ProviderSetupRpcError,
 });
@@ -2878,6 +2887,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsOpenRouterSaveAliasRpc,
   WsOpenRouterRemoveAliasRpc,
   WsOpenRouterTurnOnRpc,
+  WsOpenRouterHideModelsRpc,
   WsProviderAuthStartRpc,
   WsProviderAuthCompleteRpc,
   WsChatGptReconnectProfileRpc,

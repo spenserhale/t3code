@@ -52,6 +52,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.openRouterSaveAlias]: "provider",
   [WS_METHODS.openRouterRemoveAlias]: "provider",
   [WS_METHODS.openRouterTurnOn]: "provider",
+  [WS_METHODS.openRouterHideModels]: "provider",
   [WS_METHODS.providerAuthComplete]: "provider",
   [WS_METHODS.providerMcpSignInStart]: "provider",
   [WS_METHODS.providerMcpSignInComplete]: "provider",
