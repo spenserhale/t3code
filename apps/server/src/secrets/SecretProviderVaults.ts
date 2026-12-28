@@ -1,8 +1,8 @@
 import {
   type ListSecretProviderVaultsResult,
-  type SecretProviderId,
   SecretProviderVaultsError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/secretProviderVaults";
+import type { SecretProviderId } from "@t3tools/contracts/secretReference";
 import type {
   SecretProviderDriver,
   SecretProviderDriverServices,

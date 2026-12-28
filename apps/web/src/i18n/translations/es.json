@@ -300,26 +300,8 @@
   "157f65eb61ba8724": [["count", "plural", { "one": ["Intentó responder ", ["count"], " pregunta pendiente"], "other": ["Intentó responder ", ["count"], " preguntas pendientes"] }]],
   "f3b26c9b5a357a8a": [["count", "plural", { "one": ["Pidió ", ["count"], " secreto"], "other": ["Pidió ", ["count"], " secretos"] }]],
   "adf26ff82af9d40a": [["count", "plural", { "one": ["Intentó pedir ", ["count"], " secreto"], "other": ["Intentó pedir ", ["count"], " secretos"] }]],
-  "948d60c1f09e8661": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Se ejecutó ", ["count"], " comando con secretos"],
-        "other": ["Se ejecutaron ", ["count"], " comandos con secretos"]
-      }
-    ]
-  ],
-  "d715e733e1166244": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Intentó ejecutar ", ["count"], " comando con secretos"],
-        "other": ["Intentó ejecutar ", ["count"], " comandos con secretos"]
-      }
-    ]
-  ],
+  "948d60c1f09e8661": [["count", "plural", { "one": ["Se ejecutó ", ["count"], " comando con secretos"], "other": ["Se ejecutaron ", ["count"], " comandos con secretos"] }]],
+  "d715e733e1166244": [["count", "plural", { "one": ["Intentó ejecutar ", ["count"], " comando con secretos"], "other": ["Intentó ejecutar ", ["count"], " comandos con secretos"] }]],
   "f228a8b0988c3d29": [["count", "plural", { "one": ["Traspasó a ", ["count"], " worktree"], "other": ["Traspasó a ", ["count"], " worktrees"] }]],
   "c8b79ab24381d15e": [["count", "plural", { "one": ["Intentó traspasar a ", ["count"], " worktree"], "other": ["Intentó traspasar a ", ["count"], " worktrees"] }]],
   "2a9e02e3cc09dd32": [["count", "plural", { "one": ["Leyó ", ["count"], " proyecto"], "other": ["Leyó ", ["count"], " proyectos"] }]],
@@ -8923,11 +8905,7 @@
   "8546e55db85eb014": "Gestores de contraseñas para inicios de sesión",
   "67a4d6e413eae98e": "Desactivado",
   "52f4904de9768ec4": "En las bóvedas de una cuenta de servicio, los inicios de sesión, las identidades y los secretos para comandos se usan sin preguntar. Para todo lo demás se pregunta a la app de escritorio de T3 Code en tu Mac, donde 1Password pide Touch ID. «Rechazar» conviene en máquinas desatendidas.",
-  "83173f01b2dd607d": [
-    "Actualiza T3 Code en ",
-    ["servers"],
-    " para que este ajuste se aplique allí."
-  ],
+  "83173f01b2dd607d": ["Actualiza T3 Code en ", ["servers"], " para que este ajuste se aplique allí."],
   "8bca062a5023843d": "Restablecer «Fuera de las cuentas de servicio de esta máquina» al valor predeterminado",
   "35f668eedafbbc50": "Fuera de las cuentas de servicio de esta máquina",
   "e5fa56df1c88b3c3": "Los agentes que se registran en cuentas nuevas guardan aquí la contraseña generada antes de enviar el formulario. Una cuenta de servicio necesita acceso de escritura a esta bóveda; sus permisos no se pueden cambiar después de crearla.",
@@ -10152,38 +10130,13 @@
   "2b81ecb331ba1815": [["name"], " y ", ["count"], " más"],
   "29cd163682c56be1": ["Este proyecto: ", ["vaults"]],
   "2063af262568e49d": ["Heredado de ", ["environment"], ": ", ["vaults"]],
-  "f7d8d80ec5d82940": [
-    "Elige qué bóvedas lee ",
-    ["provider"],
-    " para ",
-    ["project"],
-    ". Las variables de proveedor y las solicitudes reenviadas a otro dispositivo usan las bóvedas de su entorno."
-  ],
-  "42c26c52c5d64991": [
-    "Elige qué bóvedas lee ",
-    ["provider"],
-    " en ",
-    ["environment"],
-    ". Recomendado: permite solo las bóvedas que necesitan los agentes, como una bóveda reservada para ellos."
-  ],
+  "f7d8d80ec5d82940": ["Elige qué bóvedas lee ", ["provider"], " para ", ["project"], ". Las variables de proveedor y las solicitudes reenviadas a otro dispositivo usan las bóvedas de su entorno."],
+  "42c26c52c5d64991": ["Elige qué bóvedas lee ", ["provider"], " en ", ["environment"], ". Recomendado: permite solo las bóvedas que necesitan los agentes, como una bóveda reservada para ellos."],
   "c989eb86033173da": "Bóvedas que se leen",
   "f54300d0a7c333f6": ["Igual que ", ["environment"]],
   "35066c5bc96d0a7d": "Solo estas bóvedas",
-  "da0c049bd45ee9c5": [
-    "Bóvedas de ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "68e058a73d5b42a8": [
-    "Listando bóvedas. Puede que 1Password en ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " pida desbloquearse."
-  ],
+  "da0c049bd45ee9c5": ["Bóvedas de ", { "i": 1, "v": "v" }],
+  "68e058a73d5b42a8": ["Listando bóvedas. Puede que 1Password en ", { "i": 1, "v": "v" }, " pida desbloquearse."],
   "a3bc1ed87d5875d8": "Esta cuenta no tiene bóvedas que listar.",
   "c54c401a3aef169a": "no encontrada",
   "dbefc831ba6cbe84": "Si no eliges ninguna, este proveedor no lee ninguna bóveda aquí.",

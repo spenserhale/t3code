@@ -300,26 +300,8 @@
   "157f65eb61ba8724": [["count", "plural", { "one": ["Versucht, ", ["count"], " offene Frage zu beantworten"], "other": ["Versucht, ", ["count"], " offene Fragen zu beantworten"] }]],
   "f3b26c9b5a357a8a": [["count", "plural", { "one": ["Nach ", ["count"], " Geheimnis gefragt"], "other": ["Nach ", ["count"], " Geheimnissen gefragt"] }]],
   "adf26ff82af9d40a": [["count", "plural", { "one": ["Versucht, nach ", ["count"], " Geheimnis zu fragen"], "other": ["Versucht, nach ", ["count"], " Geheimnissen zu fragen"] }]],
-  "948d60c1f09e8661": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " Befehl mit Geheimnissen ausgeführt"],
-        "other": [["count"], " Befehle mit Geheimnissen ausgeführt"]
-      }
-    ]
-  ],
-  "d715e733e1166244": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Versucht, ", ["count"], " Befehl mit Geheimnissen auszuführen"],
-        "other": ["Versucht, ", ["count"], " Befehle mit Geheimnissen auszuführen"]
-      }
-    ]
-  ],
+  "948d60c1f09e8661": [["count", "plural", { "one": [["count"], " Befehl mit Geheimnissen ausgeführt"], "other": [["count"], " Befehle mit Geheimnissen ausgeführt"] }]],
+  "d715e733e1166244": [["count", "plural", { "one": ["Versucht, ", ["count"], " Befehl mit Geheimnissen auszuführen"], "other": ["Versucht, ", ["count"], " Befehle mit Geheimnissen auszuführen"] }]],
   "f228a8b0988c3d29": [["count", "plural", { "one": ["An ", ["count"], " Worktree übergeben"], "other": ["An ", ["count"], " Worktrees übergeben"] }]],
   "c8b79ab24381d15e": [["count", "plural", { "one": ["Versucht, an ", ["count"], " Worktree zu übergeben"], "other": ["Versucht, an ", ["count"], " Worktrees zu übergeben"] }]],
   "2a9e02e3cc09dd32": [["count", "plural", { "one": [["count"], " Projekt gelesen"], "other": [["count"], " Projekte gelesen"] }]],
@@ -9164,11 +9146,7 @@
   "8546e55db85eb014": "Passwortmanager für Anmeldedaten",
   "67a4d6e413eae98e": "Aus",
   "52f4904de9768ec4": "In den Tresoren eines Dienstkontos werden Anmeldedaten, Identitäten und Geheimnisse für Befehle ohne Nachfrage verwendet. Für alles andere wird die T3-Code-Desktop-App auf deinem Mac gefragt, wo 1Password Touch ID verlangt. „Ablehnen“ eignet sich für unbeaufsichtigte Rechner.",
-  "83173f01b2dd607d": [
-    "Aktualisiere T3 Code auf ",
-    ["servers"],
-    ", bevor diese Einstellung dort gilt."
-  ],
+  "83173f01b2dd607d": ["Aktualisiere T3 Code auf ", ["servers"], ", bevor diese Einstellung dort gilt."],
   "8bca062a5023843d": "„Außerhalb der Dienstkonten dieses Rechners“ auf Standard zurücksetzen",
   "35f668eedafbbc50": "Außerhalb der Dienstkonten dieses Rechners",
   "e5fa56df1c88b3c3": "Agenten, die sich für neue Konten registrieren, speichern das generierte Passwort hier, bevor sie das Formular absenden. Ein Dienstkonto braucht Schreibzugriff auf diesen Tresor; seine Berechtigungen lassen sich nach dem Erstellen nicht mehr ändern.",
@@ -10399,38 +10377,13 @@
   "2b81ecb331ba1815": [["name"], " und ", ["count"], " weitere"],
   "29cd163682c56be1": ["Dieses Projekt: ", ["vaults"]],
   "2063af262568e49d": ["Von ", ["environment"], " übernommen: ", ["vaults"]],
-  "f7d8d80ec5d82940": [
-    "Wähle, welche Tresore ",
-    ["provider"],
-    " für ",
-    ["project"],
-    " liest. Anbietervariablen und an ein anderes Gerät weitergeleitete Anfragen verwenden die Tresore ihrer Umgebung."
-  ],
-  "42c26c52c5d64991": [
-    "Wähle, welche Tresore ",
-    ["provider"],
-    " auf ",
-    ["environment"],
-    " liest. Empfohlen: Erlaube nur die Tresore, die Agenten brauchen, etwa einen eigens für sie angelegten Tresor."
-  ],
+  "f7d8d80ec5d82940": ["Wähle, welche Tresore ", ["provider"], " für ", ["project"], " liest. Anbietervariablen und an ein anderes Gerät weitergeleitete Anfragen verwenden die Tresore ihrer Umgebung."],
+  "42c26c52c5d64991": ["Wähle, welche Tresore ", ["provider"], " auf ", ["environment"], " liest. Empfohlen: Erlaube nur die Tresore, die Agenten brauchen, etwa einen eigens für sie angelegten Tresor."],
   "c989eb86033173da": "Zu lesende Tresore",
   "f54300d0a7c333f6": ["Wie ", ["environment"]],
   "35066c5bc96d0a7d": "Nur diese Tresore",
-  "da0c049bd45ee9c5": [
-    "Tresore für ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "68e058a73d5b42a8": [
-    "Tresore werden aufgelistet. 1Password auf ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " fordert eventuell zum Entsperren auf."
-  ],
+  "da0c049bd45ee9c5": ["Tresore für ", { "i": 1, "v": "v" }],
+  "68e058a73d5b42a8": ["Tresore werden aufgelistet. 1Password auf ", { "i": 1, "v": "v" }, " fordert eventuell zum Entsperren auf."],
   "a3bc1ed87d5875d8": "Dieses Konto hat keine Tresore zum Auflisten.",
   "c54c401a3aef169a": "nicht gefunden",
   "dbefc831ba6cbe84": "Ohne Auswahl liest dieser Anbieter hier keinen Tresor.",

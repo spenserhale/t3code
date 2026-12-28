@@ -294,26 +294,8 @@
   "157f65eb61ba8724": [["count", "plural", { "one": ["Försökte besvara ", ["count"], " väntande frågebegäran"], "other": ["Försökte besvara ", ["count"], " väntande frågebegäranden"] }]],
   "f3b26c9b5a357a8a": [["count", "plural", { "one": ["Bad om ", ["count"], " hemlighet"], "other": ["Bad om ", ["count"], " hemligheter"] }]],
   "adf26ff82af9d40a": [["count", "plural", { "one": ["Försökte be om ", ["count"], " hemlighet"], "other": ["Försökte be om ", ["count"], " hemligheter"] }]],
-  "948d60c1f09e8661": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Körde ", ["count"], " kommando med hemligheter"],
-        "other": ["Körde ", ["count"], " kommandon med hemligheter"]
-      }
-    ]
-  ],
-  "d715e733e1166244": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Försökte köra ", ["count"], " kommando med hemligheter"],
-        "other": ["Försökte köra ", ["count"], " kommandon med hemligheter"]
-      }
-    ]
-  ],
+  "948d60c1f09e8661": [["count", "plural", { "one": ["Körde ", ["count"], " kommando med hemligheter"], "other": ["Körde ", ["count"], " kommandon med hemligheter"] }]],
+  "d715e733e1166244": [["count", "plural", { "one": ["Försökte köra ", ["count"], " kommando med hemligheter"], "other": ["Försökte köra ", ["count"], " kommandon med hemligheter"] }]],
   "f228a8b0988c3d29": [["count", "plural", { "one": ["Lämnade över till ", ["count"], " worktree"], "other": ["Lämnade över till ", ["count"], " worktrees"] }]],
   "c8b79ab24381d15e": [["count", "plural", { "one": ["Försökte lämna över till ", ["count"], " worktree"], "other": ["Försökte lämna över till ", ["count"], " worktrees"] }]],
   "2a9e02e3cc09dd32": [["count", "plural", { "one": ["Läste ", ["count"], " projekt"], "other": ["Läste ", ["count"], " projekt"] }]],
@@ -8664,11 +8646,7 @@
   "8546e55db85eb014": "Lösenordshanterare för inloggningar",
   "67a4d6e413eae98e": "Av",
   "52f4904de9768ec4": "I ett tjänstekontos valv används inloggningar, identiteter och hemligheter för kommandon utan att fråga. För allt annat frågar skrivbordsappen T3 Code på din Mac, där 1Password kräver Touch ID. ”Neka” passar datorer som lämnas obevakade.",
-  "83173f01b2dd607d": [
-    "Uppdatera T3 Code på ",
-    ["servers"],
-    " innan den här inställningen gäller där."
-  ],
+  "83173f01b2dd607d": ["Uppdatera T3 Code på ", ["servers"], " innan den här inställningen gäller där."],
   "8bca062a5023843d": "Återställ ”Utanför den här datorns tjänstekonton” till standard",
   "35f668eedafbbc50": "Utanför den här datorns tjänstekonton",
   "e5fa56df1c88b3c3": "Agenter som registrerar nya konton sparar det genererade lösenordet här innan de skickar formuläret. Ett tjänstekonto behöver skrivbehörighet till det här valvet; dess behörigheter kan inte ändras när det har skapats.",
@@ -9893,38 +9871,13 @@
   "2b81ecb331ba1815": [["name"], " och ", ["count"], " till"],
   "29cd163682c56be1": ["Det här projektet: ", ["vaults"]],
   "2063af262568e49d": ["Ärvt från ", ["environment"], ": ", ["vaults"]],
-  "f7d8d80ec5d82940": [
-    "Välj vilka valv ",
-    ["provider"],
-    " läser för ",
-    ["project"],
-    ". Leverantörsvariabler och förfrågningar som vidarebefordras till en annan enhet använder sin miljös valv."
-  ],
-  "42c26c52c5d64991": [
-    "Välj vilka valv ",
-    ["provider"],
-    " läser på ",
-    ["environment"],
-    ". Rekommenderat: tillåt bara de valv som agenterna behöver, till exempel ett valv avsatt för dem."
-  ],
+  "f7d8d80ec5d82940": ["Välj vilka valv ", ["provider"], " läser för ", ["project"], ". Leverantörsvariabler och förfrågningar som vidarebefordras till en annan enhet använder sin miljös valv."],
+  "42c26c52c5d64991": ["Välj vilka valv ", ["provider"], " läser på ", ["environment"], ". Rekommenderat: tillåt bara de valv som agenterna behöver, till exempel ett valv avsatt för dem."],
   "c989eb86033173da": "Valv att läsa",
   "f54300d0a7c333f6": ["Samma som ", ["environment"]],
   "35066c5bc96d0a7d": "Bara de här valven",
-  "da0c049bd45ee9c5": [
-    "Valv för ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "68e058a73d5b42a8": [
-    "Listar valv. 1Password på ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " kan be om att låsas upp."
-  ],
+  "da0c049bd45ee9c5": ["Valv för ", { "i": 1, "v": "v" }],
+  "68e058a73d5b42a8": ["Listar valv. 1Password på ", { "i": 1, "v": "v" }, " kan be om att låsas upp."],
   "a3bc1ed87d5875d8": "Kontot har inga valv att lista.",
   "c54c401a3aef169a": "hittades inte",
   "dbefc831ba6cbe84": "Utan något valt läser leverantören inget valv här.",
