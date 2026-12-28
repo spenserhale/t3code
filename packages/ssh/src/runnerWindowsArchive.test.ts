@@ -4,16 +4,16 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Stream from "effect/Stream";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as SshTunnel from "./tunnel.ts";
 
 const archiveVersion = "1.2.3-preview.20260911.4";
 
-// A Windows remote reached through Git Bash: `uname` reports MINGW, the archive is
-// a zip, and only the bsdtar in System32 can open one, not the GNU tar on PATH.
-// Shims stand in for that host. The "zip" is a gzip tarball: this pins which
-// archive is asked for and which tar opens it.
+// Shims stand in for a Windows host behind Git Bash. The "zip" is a gzip tarball that
+// only the System32 tar opens, and `mv` fails once, as it does on Windows right after
+// t3.exe ran from the folder.
 describe("archive runner script", () => {
   it.live.skipIf(HostProcess.Platform.defaultValue() === "win32")(
     "installs the zip archive with the system tar on a Git Bash Windows host",
@@ -36,6 +36,10 @@ describe("archive runner script", () => {
           [
             `${root}/bin/cygpath`,
             `case "$1" in -S) echo '${root}/System32' ;; -w) printf '%s\\n' "$2" ;; esac`,
+          ],
+          [
+            `${root}/bin/mv`,
+            `if [ ! -e '${root}/locked' ]; then : > '${root}/locked'; echo 'Permission denied' >&2; exit 1; fi; PATH='${hostPath.replaceAll("'", "'\\''")}' exec mv "$@"`,
           ],
           [`${root}/bin/tar`, "echo 'tar: This does not look like a tar archive' >&2; exit 2"],
           [

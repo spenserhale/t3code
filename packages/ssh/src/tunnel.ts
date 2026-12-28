@@ -770,7 +770,15 @@ if ! t3_runtime_ready; then
   fi
   printf '%s\\n' "$T3_ARCHIVE_VERSION" > "$T3_STAGING/.install-complete"
   rm -rf "$T3_RUNTIME_DIR"
-  mv "$T3_STAGING" "$T3_RUNTIME_DIR"
+  # Windows refuses to move the folder for a second or two after t3.exe ran from it.
+  T3_MOVE_TRIES=0
+  while ! T3_MOVE_ERROR="$(mv "$T3_STAGING" "$T3_RUNTIME_DIR" 2>&1)"; do
+    if [ "\${T3_PLATFORM_KEY%%-*}" != "win32" ] || [ "$T3_MOVE_TRIES" -ge 30 ]; then
+      printf '%s\\n' "$T3_MOVE_ERROR" >&2; exit 1
+    fi
+    T3_MOVE_TRIES=$((T3_MOVE_TRIES + 1))
+    sleep 1
+  done
 fi
 t3_release_lock "$T3_LOCK"
 trap - EXIT HUP INT PIPE TERM
