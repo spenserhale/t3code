@@ -4656,19 +4656,7 @@
   "ec28c82e750bcdc8": "Coût par tâche (USD, échelle logarithmique)",
   "bc499918cca1335c": [["label"], " : ", ["index"], " ", ["score"], ", ", ["cost"], " par tâche"],
   "512bd7589d201b9e": "Coût par tâche",
-  "fc1ef4e1345a2609": [
-    "Mesuré dans ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ", pas dans",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
+  "fc1ef4e1345a2609": ["Mesuré dans ", { "i": 1, "v": "v" }, ", pas dans", " ", { "i": 2, "v": "v" }],
   "0cece270b896afd3": ["Vérifié ", ["when"], ", la dernière actualisation a échoué"],
   "a2887f5eb60e3a71": ["Vérifié ", ["when"]],
   "20177c4ea8ee00ae": "Benchmark",
@@ -4677,39 +4665,10 @@
   "45ae46f029a2dc73": ["Aucun score pour les modèles de ", ["provider"]],
   "b103c52201ce7869": "Chargement des scores",
   "b35763a5aa0c107f": "Scores des modèles",
-  "f027a4cf8ebd10f4": [
-    "Ajoutez une clé API ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " dans ",
-    {
-      "t": "Link",
-      "i": 2,
-      "c": "Paramètres"
-    },
-    " pour charger ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "."
-  ],
+  "f027a4cf8ebd10f4": ["Ajoutez une clé API ", { "i": 1, "v": "v" }, " dans ", { "t": "Link", "i": 2, "c": "Paramètres" }, " pour charger ", { "i": 3, "v": "v" }, "."],
   "ee71fc24341cd6e2": "Impossible de charger les scores. Ils sont récupérés de nouveau à la prochaine ouverture, après 15 minutes.",
   "445cfb4c2c0da4be": "Aucun score à afficher pour le moment.",
-  "1da9e7749701d642": [
-    "Données :",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
+  "1da9e7749701d642": ["Données :", " ", { "t": "a", "i": 1, "c": { "i": 2, "v": "v" } }],
   "e4d9f506302c5374": "Harness propre",
   "24315307689666b3": "Harness emprunté",
   "18b16febe6a9ffdc": "Affichage des scores",

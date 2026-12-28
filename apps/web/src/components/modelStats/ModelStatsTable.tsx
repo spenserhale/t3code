@@ -1,4 +1,4 @@
-import type { ModelStatsMetric } from "@t3tools/contracts";
+import type { ModelStatsMetric } from "@t3tools/contracts/modelStats";
 import { formatModelStatCost } from "@t3tools/shared/modelStats";
 import { T, useGT, Var } from "gt-react";
 

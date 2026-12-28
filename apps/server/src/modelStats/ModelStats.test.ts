@@ -1,13 +1,14 @@
 // oxlint-disable effecttsgo/node-builtin-import -- fixtures are read once at module load, outside any Effect.
 import { expect, it } from "@effect/vitest";
-import type { ServerSettings as ServerSettingsValue } from "@t3tools/contracts";
+import type { ServerSettings as ServerSettingsValue } from "@t3tools/contracts/settings";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as NodeFS from "node:fs";
 
 import * as ServerSettings from "../serverSettings.ts";

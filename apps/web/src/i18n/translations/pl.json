@@ -5134,19 +5134,7 @@
   "ec28c82e750bcdc8": "Koszt na zadanie (USD, skala logarytmiczna)",
   "bc499918cca1335c": [["label"], ": ", ["index"], " ", ["score"], ", ", ["cost"], " na zadanie"],
   "512bd7589d201b9e": "Koszt na zadanie",
-  "fc1ef4e1345a2609": [
-    "Zmierzono w ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ", nie w",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
+  "fc1ef4e1345a2609": ["Zmierzono w ", { "i": 1, "v": "v" }, ", nie w", " ", { "i": 2, "v": "v" }],
   "0cece270b896afd3": ["Sprawdzono ", ["when"], ", ostatnie odświeżenie nie powiodło się"],
   "a2887f5eb60e3a71": ["Sprawdzono ", ["when"]],
   "20177c4ea8ee00ae": "Benchmark",
@@ -5155,39 +5143,10 @@
   "45ae46f029a2dc73": ["Brak wyników dla modeli dostawcy ", ["provider"]],
   "b103c52201ce7869": "Wczytywanie wyników",
   "b35763a5aa0c107f": "Wyniki modeli",
-  "f027a4cf8ebd10f4": [
-    "Dodaj klucz API ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " w ",
-    {
-      "t": "Link",
-      "i": 2,
-      "c": "Ustawieniach"
-    },
-    ", aby wczytać ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "."
-  ],
+  "f027a4cf8ebd10f4": ["Dodaj klucz API ", { "i": 1, "v": "v" }, " w ", { "t": "Link", "i": 2, "c": "Ustawieniach" }, ", aby wczytać ", { "i": 3, "v": "v" }, "."],
   "ee71fc24341cd6e2": "Nie udało się wczytać wyników. Zostaną pobrane ponownie przy następnym otwarciu, po 15 minutach.",
   "445cfb4c2c0da4be": "Brak wyników do wyświetlenia.",
-  "1da9e7749701d642": [
-    "Dane:",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
+  "1da9e7749701d642": ["Dane:", " ", { "t": "a", "i": 1, "c": { "i": 2, "v": "v" } }],
   "e4d9f506302c5374": "Własny harness",
   "24315307689666b3": "Obcy harness",
   "18b16febe6a9ffdc": "Widok wyników",

@@ -1,10 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  AuthDiagnosticsReadScope,
-  type EnvironmentId,
-  type ModelStatsSnapshot,
-} from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { AuthDiagnosticsReadScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelStatsSnapshot } from "@t3tools/contracts/modelStats";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { serverEnvironment } from "~/state/server";

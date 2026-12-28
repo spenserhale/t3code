@@ -1,4 +1,4 @@
-import type { ServerProvider } from "@t3tools/contracts";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { useGT } from "gt-react";
 import { BrainIcon } from "lucide-react";
 import { useState } from "react";

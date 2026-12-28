@@ -1,4 +1,4 @@
-import type { ModelStatRow } from "@t3tools/contracts";
+import type { ModelStatRow } from "@t3tools/contracts/modelStats";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";

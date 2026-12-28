@@ -1,4 +1,4 @@
-import type { ModelStatRow } from "@t3tools/contracts";
+import type { ModelStatRow } from "@t3tools/contracts/modelStats";
 
 /** Normalized harness names a benchmark source uses for each provider driver. */
 const AGENT_KEYS_BY_DRIVER: Readonly<Record<string, ReadonlyArray<string>>> = {

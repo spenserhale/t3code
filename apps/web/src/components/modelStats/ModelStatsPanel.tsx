@@ -1,4 +1,5 @@
-import type { ModelStatsMetric, ModelStatsSnapshot } from "@t3tools/contracts";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
+import type { ModelStatsMetric, ModelStatsSnapshot } from "@t3tools/contracts/modelStats";
 import type { ClientSettings } from "@t3tools/contracts/settings";
 import { Link } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
@@ -9,7 +10,6 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import type { ModelStatsState } from "../../hooks/useModelStats";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import type { ProviderInstanceEntry } from "../../providerInstances";
-import { formatRelativeTimeLabel } from "../../timestampFormat";
 import { providerLogoColor } from "../chat/ProviderInstanceIcon";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import {
@@ -96,7 +96,7 @@ export function ModelStatsPanel({
 
   const when =
     content === "scores" && source?.fetchedAt !== undefined && nowMs !== null
-      ? formatRelativeTimeLabel(source.fetchedAt, nowMs, messages)
+      ? formatRelativeTimeLabel(source.fetchedAt, messages, nowMs)
       : "";
   const stamp =
     when === ""

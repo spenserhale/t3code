@@ -1,4 +1,5 @@
-import type { ModelStatRow, ServerProviderModel } from "@t3tools/contracts";
+import type { ModelStatRow } from "@t3tools/contracts/modelStats";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import { describe, expect, it } from "vite-plus/test";
 

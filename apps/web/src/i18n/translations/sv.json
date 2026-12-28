@@ -4383,19 +4383,7 @@
   "ec28c82e750bcdc8": "Kostnad per uppgift (USD, logaritmisk skala)",
   "bc499918cca1335c": [["label"], ": ", ["index"], " ", ["score"], ", ", ["cost"], " per uppgift"],
   "512bd7589d201b9e": "Kostnad per uppgift",
-  "fc1ef4e1345a2609": [
-    "Mätt i ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ", inte i",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
+  "fc1ef4e1345a2609": ["Mätt i ", { "i": 1, "v": "v" }, ", inte i", " ", { "i": 2, "v": "v" }],
   "0cece270b896afd3": ["Kontrollerad ", ["when"], ", senaste uppdateringen misslyckades"],
   "a2887f5eb60e3a71": ["Kontrollerad ", ["when"]],
   "20177c4ea8ee00ae": "Benchmark",
@@ -4404,39 +4392,10 @@
   "45ae46f029a2dc73": ["Inga poäng för modellerna från ", ["provider"]],
   "b103c52201ce7869": "Läser in poäng",
   "b35763a5aa0c107f": "Modellpoäng",
-  "f027a4cf8ebd10f4": [
-    "Lägg till en ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "-API-nyckel i ",
-    {
-      "t": "Link",
-      "i": 2,
-      "c": "Inställningar"
-    },
-    " för att läsa in ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "."
-  ],
+  "f027a4cf8ebd10f4": ["Lägg till en ", { "i": 1, "v": "v" }, "-API-nyckel i ", { "t": "Link", "i": 2, "c": "Inställningar" }, " för att läsa in ", { "i": 3, "v": "v" }, "."],
   "ee71fc24341cd6e2": "Det gick inte att läsa in poängen. De hämtas igen nästa gång du öppnar, efter 15 minuter.",
   "445cfb4c2c0da4be": "Inga poäng att visa än.",
-  "1da9e7749701d642": [
-    "Data:",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
+  "1da9e7749701d642": ["Data:", " ", { "t": "a", "i": 1, "c": { "i": 2, "v": "v" } }],
   "e4d9f506302c5374": "Egen harness",
   "24315307689666b3": "Lånad harness",
   "18b16febe6a9ffdc": "Poängvy",

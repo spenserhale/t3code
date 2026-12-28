@@ -1,13 +1,7 @@
-import {
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ModelFavorite,
-  type ModelStatRow,
-  type ModelStatsSnapshot,
-  type ServerProvider,
-  type ServerProviderModel,
-} from "@t3tools/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import type { ModelStatRow, ModelStatsSnapshot } from "@t3tools/contracts/modelStats";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
+import { DEFAULT_CLIENT_SETTINGS, type ModelFavorite } from "@t3tools/contracts/settings";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";

@@ -1,4 +1,4 @@
-import type { ModelStatRow, ModelStatsMetric } from "@t3tools/contracts";
+import type { ModelStatRow, ModelStatsMetric } from "@t3tools/contracts/modelStats";
 import {
   formatModelStatCost,
   formatModelStatScore,

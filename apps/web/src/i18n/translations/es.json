@@ -4625,19 +4625,7 @@
   "ec28c82e750bcdc8": "Coste por tarea (USD, escala logarítmica)",
   "bc499918cca1335c": [["label"], ": ", ["index"], " ", ["score"], ", ", ["cost"], " por tarea"],
   "512bd7589d201b9e": "Coste por tarea",
-  "fc1ef4e1345a2609": [
-    "Medido en ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ", no en",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
+  "fc1ef4e1345a2609": ["Medido en ", { "i": 1, "v": "v" }, ", no en", " ", { "i": 2, "v": "v" }],
   "0cece270b896afd3": ["Comprobado ", ["when"], ", la última actualización falló"],
   "a2887f5eb60e3a71": ["Comprobado ", ["when"]],
   "20177c4ea8ee00ae": "Benchmark",
@@ -4646,39 +4634,10 @@
   "45ae46f029a2dc73": ["Sin puntuaciones para los modelos de ", ["provider"]],
   "b103c52201ce7869": "Cargando puntuaciones",
   "b35763a5aa0c107f": "Puntuaciones de modelos",
-  "f027a4cf8ebd10f4": [
-    "Añade una clave de API de ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " en ",
-    {
-      "t": "Link",
-      "i": 2,
-      "c": "Ajustes"
-    },
-    " para cargar ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "."
-  ],
+  "f027a4cf8ebd10f4": ["Añade una clave de API de ", { "i": 1, "v": "v" }, " en ", { "t": "Link", "i": 2, "c": "Ajustes" }, " para cargar ", { "i": 3, "v": "v" }, "."],
   "ee71fc24341cd6e2": "No se pudieron cargar las puntuaciones. Se volverán a obtener la próxima vez que se abra, pasados 15 minutos.",
   "445cfb4c2c0da4be": "Aún no hay puntuaciones que mostrar.",
-  "1da9e7749701d642": [
-    "Datos:",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
+  "1da9e7749701d642": ["Datos:", " ", { "t": "a", "i": 1, "c": { "i": 2, "v": "v" } }],
   "e4d9f506302c5374": "Harness propio",
   "24315307689666b3": "Harness prestado",
   "18b16febe6a9ffdc": "Vista de puntuaciones",

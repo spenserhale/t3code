@@ -1,5 +1,6 @@
 import { effortChoices, selectedEffort } from "@t3tools/client-runtime/effort-slider";
-import type { ModelStatRow, ModelStatsMetric, ServerProviderModel } from "@t3tools/contracts";
+import type { ModelStatRow, ModelStatsMetric } from "@t3tools/contracts/modelStats";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 import {
   formatModelStatRange,
   formatModelStatScore,

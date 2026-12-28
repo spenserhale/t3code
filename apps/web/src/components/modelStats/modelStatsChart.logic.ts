@@ -1,4 +1,4 @@
-import type { ModelStatRow } from "@t3tools/contracts";
+import type { ModelStatRow } from "@t3tools/contracts/modelStats";
 import {
   indexModelStats,
   matchModelStats,

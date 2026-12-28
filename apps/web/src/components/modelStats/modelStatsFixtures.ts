@@ -1,10 +1,6 @@
-import {
-  type ModelStatRow,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ServerProvider,
-  type ServerProviderModel,
-} from "@t3tools/contracts";
+import type { ModelStatRow } from "@t3tools/contracts/modelStats";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
 
 const row = (
   agent: string,

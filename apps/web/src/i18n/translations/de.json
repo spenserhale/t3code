@@ -4795,19 +4795,7 @@
   "ec28c82e750bcdc8": "Kosten pro Aufgabe (USD, logarithmische Skala)",
   "bc499918cca1335c": [["label"], ": ", ["index"], " ", ["score"], ", ", ["cost"], " pro Aufgabe"],
   "512bd7589d201b9e": "Kosten pro Aufgabe",
-  "fc1ef4e1345a2609": [
-    "Gemessen in ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ", nicht in",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
+  "fc1ef4e1345a2609": ["Gemessen in ", { "i": 1, "v": "v" }, ", nicht in", " ", { "i": 2, "v": "v" }],
   "0cece270b896afd3": ["Geprüft ", ["when"], ", letzte Aktualisierung fehlgeschlagen"],
   "a2887f5eb60e3a71": ["Geprüft ", ["when"]],
   "20177c4ea8ee00ae": "Benchmark",
@@ -4816,39 +4804,10 @@
   "45ae46f029a2dc73": ["Keine Ergebnisse für die Modelle von ", ["provider"]],
   "b103c52201ce7869": "Ergebnisse werden geladen",
   "b35763a5aa0c107f": "Modellergebnisse",
-  "f027a4cf8ebd10f4": [
-    "Füge in den ",
-    {
-      "t": "Link",
-      "i": 2,
-      "c": "Einstellungen"
-    },
-    " einen ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "-API-Schlüssel hinzu, um ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    " zu laden."
-  ],
+  "f027a4cf8ebd10f4": ["Füge in den ", { "t": "Link", "i": 2, "c": "Einstellungen" }, " einen ", { "i": 1, "v": "v" }, "-API-Schlüssel hinzu, um ", { "i": 3, "v": "v" }, " zu laden."],
   "ee71fc24341cd6e2": "Ergebnisse konnten nicht geladen werden. Sie werden beim nächsten Öffnen nach 15 Minuten erneut abgerufen.",
   "445cfb4c2c0da4be": "Noch keine Ergebnisse vorhanden.",
-  "1da9e7749701d642": [
-    "Daten:",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
+  "1da9e7749701d642": ["Daten:", " ", { "t": "a", "i": 1, "c": { "i": 2, "v": "v" } }],
   "e4d9f506302c5374": "Eigener Harness",
   "24315307689666b3": "Fremder Harness",
   "18b16febe6a9ffdc": "Punktzahlansicht",

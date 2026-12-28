@@ -1,4 +1,4 @@
-import { ModelStatRow } from "@t3tools/contracts";
+import { ModelStatRow } from "@t3tools/contracts/modelStats";
 import * as Schema from "effect/Schema";
 
 const EFFORTS: ReadonlySet<string> = new Set([

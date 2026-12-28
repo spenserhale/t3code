@@ -1,5 +1,5 @@
 import type { EffortSliderStepView } from "@t3tools/client-runtime/effort-slider";
-import type { ProviderInstanceId } from "@t3tools/contracts";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { createContext, use, type ReactNode } from "react";
 
 import { useModelStats } from "~/hooks/useModelStats";
