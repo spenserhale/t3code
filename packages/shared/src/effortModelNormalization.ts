@@ -2,7 +2,7 @@ import type {
   ModelCapabilities,
   ProviderOptionDescriptor,
   ProviderOptionSelection,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/model";
 
 /**
  * UI-only option id presenting effort-in-name variants as an effort selector.
