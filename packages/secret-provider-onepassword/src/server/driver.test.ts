@@ -224,6 +224,7 @@ describe("1Password logins", () => {
       title: "Grafana",
       vault: { id: "v1", name: "Work" },
       urls: [{ primary: true, href: "https://grafana.example.com/login" }],
+      additional_information: "ops@example.com",
     },
     { id: "nourl", title: "Wi-Fi", vault: { id: "v1", name: "Work" } },
   ]);
@@ -362,6 +363,7 @@ describe("1Password logins", () => {
         {
           id: "abc123",
           title: "Grafana",
+          username: "ops@example.com",
           vault: "Work",
           urls: ["https://grafana.example.com/login"],
         },
@@ -422,6 +424,7 @@ describe("1Password logins", () => {
           {
             id: "abc123",
             title: "Grafana",
+            username: "ops@example.com",
             vault: "Work",
             vaultId: "v1",
             urls: ["https://grafana.example.com/login"],
@@ -631,7 +634,10 @@ describe("1Password logins", () => {
         category,
         vault: { id: "v2", name: "Agents Vault" },
         urls: [{ primary: true, href: "https://grafana.example.com/login" }],
-        fields: [{ id: "password", type: "CONCEALED", purpose: "PASSWORD" }],
+        fields: [
+          { id: "username", type: "STRING", purpose: "USERNAME", value: "ops@example.com" },
+          { id: "password", type: "CONCEALED", purpose: "PASSWORD" },
+        ],
       });
     const op = fakeOp((args) =>
       args.includes("Me") ? { stdout: referenced("IDENTITY") } : { stdout: referenced("LOGIN") },
@@ -643,6 +649,7 @@ describe("1Password logins", () => {
         title: "Grafana",
         vault: "Agents Vault",
         vaultId: "v2",
+        username: "ops@example.com",
         urls: ["https://grafana.example.com/login"],
       };
       assert.deepStrictEqual(
