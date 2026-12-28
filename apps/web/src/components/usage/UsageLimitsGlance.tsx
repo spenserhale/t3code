@@ -1,3 +1,4 @@
+import { applyLimitAccountMerges } from "@t3tools/shared/usageLimitGroups";
 import type { LimitAccount, LimitPresentations } from "@t3tools/shared/usageLimits";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import {
@@ -152,10 +153,11 @@ export function UsageLimitsGlance({
   const gt = useGT();
   const [now] = useState(() => Date.now());
   const [groups] = useCarriedLimitGroups(accounts, presentations);
+  const merged = applyLimitAccountMerges(accounts, groups.merges);
   const history = useUsageLimitHistory();
   const dailyTokens = useDailyTokens(now);
   const { sections, checkedAt } = collectLimitGlance(
-    accounts,
+    merged,
     groups,
     now,
     (account) =>
