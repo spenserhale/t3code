@@ -594,6 +594,16 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("streaming screen sharing privacy secrets")],
   },
   {
+    id: "model-picker-subprovider-display",
+    title: msg("Model picker provider display"),
+    to: "/settings/labs",
+    searchTerms: [
+      msg(
+        "beta model picker wider two line multiline short provider tag subprovider opencode pi unlid ollama openrouter",
+      ),
+    ],
+  },
+  {
     id: "thread-popout-windows",
     title: msg("Thread pop-out windows"),
     to: "/settings/labs",

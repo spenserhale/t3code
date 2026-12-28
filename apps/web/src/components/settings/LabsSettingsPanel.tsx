@@ -8,8 +8,9 @@ import { TriangleAlertIcon, XIcon } from "lucide-react";
 import {
   DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT,
   MAX_WORKFLOW_SKIPPED_RUNS_KEPT,
+  ModelPickerSubProviderDisplay,
 } from "@t3tools/contracts/settings";
-import { T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages } from "gt-react";
 
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { isElectron } from "~/env";
@@ -23,6 +24,7 @@ import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
 import { ScopedSwitch } from "./ScopedSwitch";
@@ -53,6 +55,7 @@ export function LabsSettingsPanel() {
         <ThreadGroupsRow />
         <ThreadGroupTintRow />
         <BroadcastModeRow />
+        <ModelPickerSubProviderDisplayRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
@@ -476,6 +479,73 @@ function FastWorktreeCheckoutRow() {
           onCheckedChange={(checked) => updateSettings({ fastWorktreeCheckout: Boolean(checked) })}
           aria-label={gt`Fast worktree checkout`}
         />
+      }
+    />
+  );
+}
+
+const MODEL_PICKER_SUB_PROVIDER_DISPLAY_MODES = ModelPickerSubProviderDisplay.literals;
+const MODEL_PICKER_SUB_PROVIDER_DISPLAY_LABELS: Record<ModelPickerSubProviderDisplay, string> = {
+  default: msg("Default"),
+  wider: msg("Wider picker"),
+  "two-line": msg("Two lines when crowded"),
+  "compact-provider": msg("Short provider tag"),
+};
+const MODEL_PICKER_SUB_PROVIDER_DISPLAY_DESCRIPTIONS: Record<
+  ModelPickerSubProviderDisplay,
+  string
+> = {
+  default: msg("Standard width and single-line rows in the model picker."),
+  wider: msg(
+    "Widen the model picker so long model names and upstream providers fit on one line without clipping the provider.",
+  ),
+  "two-line": msg(
+    "For harnesses with multiple upstream providers (like OpenCode or Pi), move the provider onto a second line whenever one line is too narrow.",
+  ),
+  "compact-provider": msg(
+    "Pin a short provider tag from before the slash (like Unlid, Ollama, OpenRouter, or OpenCode) so the model name truncates before the provider does.",
+  ),
+};
+
+function ModelPickerSubProviderDisplayRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  const m = useMessages();
+  return (
+    <SettingsRow
+      {...searchableSetting("model-picker-subprovider-display")}
+      devicePreference
+      description={m(
+        MODEL_PICKER_SUB_PROVIDER_DISPLAY_DESCRIPTIONS[settings.modelPickerSubProviderDisplay],
+      )}
+      control={
+        <Select
+          value={settings.modelPickerSubProviderDisplay}
+          onValueChange={(mode) => {
+            if (mode !== null) updateSettings({ modelPickerSubProviderDisplay: mode });
+          }}
+        >
+          <SelectTrigger
+            size="sm"
+            className="w-full sm:w-48"
+            aria-label={gt`Model picker provider display`}
+          >
+            <SelectValue>
+              {(mode: ModelPickerSubProviderDisplay | null) =>
+                mode === null ? "" : m(MODEL_PICKER_SUB_PROVIDER_DISPLAY_LABELS[mode])
+              }
+            </SelectValue>
+          </SelectTrigger>
+          <SelectPopup align="end" alignItemWithTrigger={false}>
+            {MODEL_PICKER_SUB_PROVIDER_DISPLAY_MODES.map((mode) => (
+              <SelectItem key={mode} hideIndicator value={mode}>
+                {m(MODEL_PICKER_SUB_PROVIDER_DISPLAY_LABELS[mode])}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
       }
     />
   );
