@@ -3333,6 +3333,26 @@
   "157f65eb61ba8724": [["count", "plural", { "one": ["Försökte besvara ", ["count"], " väntande frågebegäran"], "other": ["Försökte besvara ", ["count"], " väntande frågebegäranden"] }]],
   "f3b26c9b5a357a8a": [["count", "plural", { "one": ["Bad om ", ["count"], " hemlighet"], "other": ["Bad om ", ["count"], " hemligheter"] }]],
   "adf26ff82af9d40a": [["count", "plural", { "one": ["Försökte be om ", ["count"], " hemlighet"], "other": ["Försökte be om ", ["count"], " hemligheter"] }]],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Körde ", ["count"], " kommando med hemligheter"],
+        "other": ["Körde ", ["count"], " kommandon med hemligheter"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte köra ", ["count"], " kommando med hemligheter"],
+        "other": ["Försökte köra ", ["count"], " kommandon med hemligheter"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [["count", "plural", { "one": ["Lämnade över till ", ["count"], " worktree"], "other": ["Lämnade över till ", ["count"], " worktrees"] }]],
   "c8b79ab24381d15e": [["count", "plural", { "one": ["Försökte lämna över till ", ["count"], " worktree"], "other": ["Försökte lämna över till ", ["count"], " worktrees"] }]],
   "2a9e02e3cc09dd32": [["count", "plural", { "one": ["Läste ", ["count"], " projekt"], "other": ["Läste ", ["count"], " projekt"] }]],

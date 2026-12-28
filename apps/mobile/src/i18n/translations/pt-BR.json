@@ -3339,6 +3339,26 @@
   "157f65eb61ba8724": [["count", "plural", { "one": ["Tentou responder ", ["count"], " pergunta pendente"], "other": ["Tentou responder ", ["count"], " perguntas pendentes"] }]],
   "f3b26c9b5a357a8a": [["count", "plural", { "one": ["Pediu ", ["count"], " segredo"], "other": ["Pediu ", ["count"], " segredos"] }]],
   "adf26ff82af9d40a": [["count", "plural", { "one": ["Tentou pedir ", ["count"], " segredo"], "other": ["Tentou pedir ", ["count"], " segredos"] }]],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Executou ", ["count"], " comando com segredos"],
+        "other": ["Executou ", ["count"], " comandos com segredos"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou executar ", ["count"], " comando com segredos"],
+        "other": ["Tentou executar ", ["count"], " comandos com segredos"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [["count", "plural", { "one": ["Transferiu para ", ["count"], " worktree"], "other": ["Transferiu para ", ["count"], " worktrees"] }]],
   "c8b79ab24381d15e": [["count", "plural", { "one": ["Tentou transferir para ", ["count"], " worktree"], "other": ["Tentou transferir para ", ["count"], " worktrees"] }]],
   "2a9e02e3cc09dd32": [["count", "plural", { "one": ["Leu ", ["count"], " projeto"], "other": ["Leu ", ["count"], " projetos"] }]],
