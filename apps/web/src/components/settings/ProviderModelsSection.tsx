@@ -1,6 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon, MoreVertical, PlusIcon, StarIcon } from "lucide-react";
 import { part, plural, T, useGT, useMessages } from "gt-react";
-import { memo, useEffect, useId, useRef, useState } from "react";
+import { memo, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProviderModel } from "@t3tools/contracts/server";
 import {
@@ -45,6 +45,7 @@ interface ProviderModelsSectionProps {
   readonly hiddenModels: ReadonlyArray<string>;
   readonly favoriteModels: ReadonlyArray<string>;
   readonly modelOrder: ReadonlyArray<string>;
+  readonly defaultModelControl?: ReactNode;
   /** Resolves true once the custom models are saved. */
   readonly onChange: (next: ReadonlyArray<CustomModelDefinition>) => Promise<boolean>;
   /** May resolve false when the change was not saved, so no success is announced. */
@@ -67,6 +68,7 @@ export function ProviderModelsSection({
   hiddenModels,
   favoriteModels,
   modelOrder,
+  defaultModelControl,
   onChange,
   onHiddenModelsChange,
   onFavoriteModelsChange,
@@ -348,6 +350,7 @@ export function ProviderModelsSection({
         </div>
       }
     >
+      {defaultModelControl}
       <div className="@container/models flex flex-col gap-2 px-3 pb-3 sm:px-4">
         {canAddModels && isAdding ? (
           <div
