@@ -9,7 +9,7 @@ import { useMessages } from "../../i18n/messages.ts";
 import { GroupedSection } from "../../ui/Grouped.tsx";
 import { ToggleRow } from "./controls.tsx";
 
-/** Whether T3 Code may read an agent's usage, and what it reads. */
+/** Whether SECode may read an agent's usage, and what it reads. */
 export function ProviderUsageAccess(props: {
   readonly instance: ProviderInstanceConfig;
   readonly disabled: boolean;

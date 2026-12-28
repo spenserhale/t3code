@@ -487,7 +487,7 @@ describe("ProcessRunner.layer", () => {
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
-  // An editor opened from T3 Code is unreferenced, and may hold unsaved work.
+  // An editor opened from SECode is unreferenced, and may hold unsaved work.
   it.live.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
     "leaves an unreferenced command running when the server's whole process group is killed",
     () =>

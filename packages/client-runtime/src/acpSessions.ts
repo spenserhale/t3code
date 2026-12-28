@@ -21,7 +21,7 @@ import {
   squashAtomCommandFailure,
 } from "./state/runtime.ts";
 
-/** Whether an agent that T3 Code can't sign in to can still be signed out of. */
+/** Whether an agent that SECode can't sign in to can still be signed out of. */
 export const canSignOutOfAcpAgent = ({
   auth,
   driver,
