@@ -3333,6 +3333,26 @@
   "157f65eb61ba8724": [["count", "plural", { "one": ["Tried to answer ", ["count"], " pending question request"], "other": ["Tried to answer ", ["count"], " pending question requests"] }]],
   "f3b26c9b5a357a8a": [["count", "plural", { "one": ["Asked for ", ["count"], " secret"], "other": ["Asked for ", ["count"], " secrets"] }]],
   "adf26ff82af9d40a": [["count", "plural", { "one": ["Tried to ask for ", ["count"], " secret"], "other": ["Tried to ask for ", ["count"], " secrets"] }]],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Ran ", ["count"], " command with secrets"],
+        "other": ["Ran ", ["count"], " commands with secrets"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to run ", ["count"], " command with secrets"],
+        "other": ["Tried to run ", ["count"], " commands with secrets"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [["count", "plural", { "one": ["Handed off to ", ["count"], " worktree"], "other": ["Handed off to ", ["count"], " worktrees"] }]],
   "c8b79ab24381d15e": [["count", "plural", { "one": ["Tried to hand off to ", ["count"], " worktree"], "other": ["Tried to hand off to ", ["count"], " worktrees"] }]],
   "2a9e02e3cc09dd32": [["count", "plural", { "one": ["Read ", ["count"], " project"], "other": ["Read ", ["count"], " projects"] }]],

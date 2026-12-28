@@ -3367,6 +3367,26 @@
   "157f65eb61ba8724": [["count", "plural", { "one": ["Versucht, ", ["count"], " offene Frage zu beantworten"], "other": ["Versucht, ", ["count"], " offene Fragen zu beantworten"] }]],
   "f3b26c9b5a357a8a": [["count", "plural", { "one": ["Nach ", ["count"], " Geheimnis gefragt"], "other": ["Nach ", ["count"], " Geheimnissen gefragt"] }]],
   "adf26ff82af9d40a": [["count", "plural", { "one": ["Versucht, nach ", ["count"], " Geheimnis zu fragen"], "other": ["Versucht, nach ", ["count"], " Geheimnissen zu fragen"] }]],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Befehl mit Geheimnissen ausgeführt"],
+        "other": [["count"], " Befehle mit Geheimnissen ausgeführt"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Befehl mit Geheimnissen auszuführen"],
+        "other": ["Versucht, ", ["count"], " Befehle mit Geheimnissen auszuführen"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [["count", "plural", { "one": ["An ", ["count"], " Worktree übergeben"], "other": ["An ", ["count"], " Worktrees übergeben"] }]],
   "c8b79ab24381d15e": [["count", "plural", { "one": ["Versucht, an ", ["count"], " Worktree zu übergeben"], "other": ["Versucht, an ", ["count"], " Worktrees zu übergeben"] }]],
   "2a9e02e3cc09dd32": [["count", "plural", { "one": [["count"], " Projekt gelesen"], "other": [["count"], " Projekte gelesen"] }]],

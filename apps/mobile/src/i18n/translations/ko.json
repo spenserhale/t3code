@@ -3328,6 +3328,24 @@
   "157f65eb61ba8724": [["count", "plural", { "other": ["대기 중인 질문 요청 ", ["count"], "개 답변 시도함"] }]],
   "f3b26c9b5a357a8a": [["count", "plural", { "other": ["시크릿 ", ["count"], "개를 요청함"] }]],
   "adf26ff82af9d40a": [["count", "plural", { "other": ["시크릿 ", ["count"], "개 요청 시도함"] }]],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["시크릿을 사용해 명령 ", ["count"], "개 실행함"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["시크릿을 사용해 명령 ", ["count"], "개 실행 시도함"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [["count", "plural", { "other": ["워크트리 ", ["count"], "개로 넘김"] }]],
   "c8b79ab24381d15e": [["count", "plural", { "other": ["워크트리 ", ["count"], "개로 넘기기 시도함"] }]],
   "2a9e02e3cc09dd32": [["count", "plural", { "other": ["프로젝트 ", ["count"], "개를 읽음"] }]],
