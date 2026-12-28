@@ -1,6 +1,7 @@
 import { CENTRAL_WS_METHODS } from "@t3tools/contracts/central";
 import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
 import { WS_METHODS, WsRpcGroup } from "@t3tools/contracts/rpc";
+import { THREAD_WAIT_WS_METHODS } from "@t3tools/contracts/threadWait";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -151,6 +152,9 @@ const RPC_AGGREGATES = {
   [WS_METHODS.homeWidgetsSubscribe]: "homeWidgets",
   [WS_METHODS.homeWidgetsDelete]: "homeWidgets",
   [WS_METHODS.homeWidgetsApplyEdits]: "homeWidgets",
+  [THREAD_WAIT_WS_METHODS.subscribe]: "threadWaits",
+  [THREAD_WAIT_WS_METHODS.set]: "threadWaits",
+  [THREAD_WAIT_WS_METHODS.clear]: "threadWaits",
   [WS_METHODS.scheduledTasksUpsert]: "scheduledTasks",
   [WS_METHODS.scheduledTasksSetEnabled]: "scheduledTasks",
   [WS_METHODS.scheduledTasksDelete]: "scheduledTasks",
