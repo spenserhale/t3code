@@ -1,4 +1,4 @@
-import type { ServerProvider } from "@t3tools/contracts";
+import type { ServerProvider } from "@t3tools/contracts/server";
 
 /**
  * Drop each provider's `usageLimits.subscriptions`, which only a client that
