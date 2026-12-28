@@ -1,11 +1,11 @@
 import { assert, it } from "@effect/vitest";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   CENTRAL_WS_METHODS,
   EMPTY_CENTRAL_STATE,
-  EnvironmentId,
   type CentralState,
-  WS_METHODS,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/central";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";

@@ -1,5 +1,9 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import { CENTRAL_LINK_ROUTE, type CentralState, EMPTY_CENTRAL_STATE } from "@t3tools/contracts";
+import {
+  CENTRAL_LINK_ROUTE,
+  type CentralState,
+  EMPTY_CENTRAL_STATE,
+} from "@t3tools/contracts/central";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -7,11 +11,11 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
-import { HttpRouter } from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as PeerLinks from "../peer/PeerLinks.ts";

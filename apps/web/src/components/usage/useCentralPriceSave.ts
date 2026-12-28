@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { CENTRAL_DEFAULTS_NAMESPACE, type EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { CENTRAL_DEFAULTS_NAMESPACE } from "@t3tools/contracts/central";
 import { useGT, useMessages } from "gt-react";
 
 import { centralEnvironment, useCentralView, useWriteCentral } from "../../state/central";

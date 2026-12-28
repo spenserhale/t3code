@@ -1,5 +1,6 @@
 import type { CentralView, EnvironmentCentral } from "@t3tools/client-runtime/state/central";
-import type { CentralRef, CentralValue, EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { CentralRef, CentralValue } from "@t3tools/contracts/central";
 
 /** The central server this app knows of, under the name this app gives it when it has one. */
 export function knownCentral(

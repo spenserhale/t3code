@@ -99,7 +99,6 @@ const encodeServerSettings = Schema.encodeEffect(ServerSettings);
 const encodeSparseServerSettings = Schema.encodeUnknownEffect(ServerSettings);
 const encodeServerSettingsJson = Schema.encodeUnknownEffect(fromJsonStringPretty(ServerSettings));
 const encodeUnknownJson = Schema.encodeUnknownEffect(fromJsonStringPretty(Schema.Unknown));
-const encodeSettingsFileJson = Schema.encodeUnknownEffect(fromJsonStringPretty(Schema.Unknown));
 const decodeServerSettings = Schema.decodeUnknownEffect(ServerSettings);
 
 const textEncoder = new TextEncoder();
@@ -1786,8 +1785,12 @@ const make = Effect.gen(function* () {
   ): Effect.Effect<ServerSettings, ServerSettingsError> =>
     writeSemaphore.withPermits(1)(
       Effect.gen(function* () {
-        const { settings: current, parseFailure, skippedProviderInstances, defaults } =
-          yield* reloadSettings;
+        const {
+          settings: current,
+          parseFailure,
+          skippedProviderInstances,
+          defaults,
+        } = yield* reloadSettings;
         if (Option.isSome(parseFailure)) {
           return yield* new ServerSettingsError({
             settingsPath,
@@ -1886,7 +1889,7 @@ const make = Effect.gen(function* () {
     function* (defaults: CentralDefaults) {
       const stored = yield* readStoredSettings;
       const own = withoutCentralDefaults(stored, defaults);
-      if (own !== stored) yield* writeSettingsFile(yield* encodeSettingsFileJson(own));
+      if (own !== stored) yield* writeSettingsFile(yield* encodeUnknownJson(own));
     },
     Effect.ignoreCause({ log: true }),
   );

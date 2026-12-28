@@ -1,18 +1,18 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   CENTRAL_MAX_NAMESPACES,
   CENTRAL_MAX_VALUE_BYTES,
   EMPTY_CENTRAL_STATE,
-  EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/central";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as ServerConfig from "../config.ts";
 import * as CentralStore from "./CentralStore.ts";

@@ -3,15 +3,12 @@
  * reach only connected environments that serve `central.*`; the commands check neither, so send
  * them only to an environment in `environmentsAtom`.
  */
-import {
-  CENTRAL_WS_METHODS,
-  type CentralRef,
-  type CentralState,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { CENTRAL_WS_METHODS, type CentralRef, type CentralState } from "@t3tools/contracts/central";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import {

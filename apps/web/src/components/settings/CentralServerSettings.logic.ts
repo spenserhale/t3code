@@ -1,9 +1,5 @@
-import type {
-  CentralConfigureInput,
-  CentralRef,
-  CentralState,
-  EnvironmentId,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { CentralConfigureInput, CentralRef, CentralState } from "@t3tools/contracts/central";
 
 export interface CentralRowInput {
   readonly environmentId: EnvironmentId;

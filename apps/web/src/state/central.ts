@@ -7,8 +7,8 @@ import {
 } from "@t3tools/client-runtime/state/central";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { CentralValue } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { CentralValue } from "@t3tools/contracts/central";
+import * as Atom from "effect/reactivity/Atom";
 import { msg, useMessages } from "gt-react";
 
 import { connectionAtomRuntime } from "../connection/runtime";

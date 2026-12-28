@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RegistryProvider } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import appCss from "../../index.css?inline";
@@ -431,6 +431,8 @@ describe("UsagePriceOverrides with a central server", () => {
     });
     await using _screen = await renderPrices();
     await editInputPrice();
+    // A missing price is only flagged once focus leaves its row.
+    await page.getByRole("heading", { name: "Custom model prices" }).click();
     await expect.element(page.getByText("Output is required on Studio defaults.")).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });

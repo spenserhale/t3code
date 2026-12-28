@@ -1,11 +1,11 @@
 import type { CentralView } from "@t3tools/client-runtime/state/central";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   CENTRAL_DEFAULTS_NAMESPACE,
   CentralDefaults,
   type CentralRef,
   type CentralValue,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/central";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { mSource, msg } from "gt-react";
@@ -15,6 +15,7 @@ import type { MessageResolver } from "~/i18n/messages";
 import { parseUsagePriceForm, USAGE_PRICE_FIELDS, usagePriceForm } from "./usagePriceForm";
 import {
   isEmptyUsagePriceDraft,
+  usagePriceIssueMessage,
   usagePriceTableChanges,
   usagePriceTableErrors,
   type UsagePriceDraft,
@@ -24,6 +25,8 @@ import type {
   UsagePriceTarget,
   UsagePriceWriteResult,
 } from "./usagePriceTargets";
+
+type UsagePriceIssues = ReturnType<typeof usagePriceTableChanges>["errors"];
 
 const decodeDefaults = Schema.decodeUnknownOption(CentralDefaults);
 
@@ -136,9 +139,8 @@ export function centralPriceChanges(
   central: UsagePriceTarget,
   machines: readonly UsagePriceTarget[],
   drafts: readonly UsagePriceDraft[],
-  resolve: MessageResolver = mSource,
 ) {
-  return diffCentral(central, centralPlanTarget(central, machines), machines, drafts, resolve);
+  return diffCentral(central, centralPlanTarget(central, machines), machines, drafts);
 }
 
 /**
@@ -150,7 +152,6 @@ function diffCentral(
   base: UsagePriceTarget,
   machines: readonly UsagePriceTarget[],
   drafts: readonly UsagePriceDraft[],
-  resolve: MessageResolver,
 ) {
   const readable = readableMachines(machines);
   const filled = drafts.map((draft) => {
@@ -170,7 +171,7 @@ function diffCentral(
       if (values[key] === undefined && form[key] !== "") values[key] = form[key];
     return { ...draft, values };
   });
-  return usagePriceTableChanges(base, filled, resolve);
+  return usagePriceTableChanges(base, filled);
 }
 
 function own<T>(record: Readonly<Record<string, T>> | null, key: string): T | undefined {
@@ -196,13 +197,15 @@ export function planUsagePriceSave(
     readonly inherited: readonly UsagePriceChange[] | null;
     readonly drafts: readonly UsagePriceDraft[];
   },
+  locale: string,
   resolve: MessageResolver = mSource,
 ) {
   const { save, machines, targets = machines, inheritors, drafts } = input;
-  const planned = save?.kind === "central" ? planCentral(save, machines, drafts, resolve) : null;
+  const planned =
+    save?.kind === "central" ? planCentral(save, machines, drafts, locale, resolve) : null;
   const central = planned?.central ?? null;
   const inherited = planned?.inherited ?? input.inherited;
-  const errors = usagePriceTableErrors(targets, drafts, resolve);
+  const errors = usagePriceTableErrors(targets, drafts, locale, resolve);
   // A machine's error for the same row reads better, so central only adds the rows it alone rejects.
   for (const [id, error] of central?.errors ?? []) if (!errors.has(id)) errors.set(id, error);
   return {
@@ -212,8 +215,8 @@ export function planUsagePriceSave(
       targets.map((target) => [
         target.environmentId,
         inherited !== null && inheritors.has(target.environmentId)
-          ? { changes: inheritedBy(target, inherited), errors: new Map<string, string>() }
-          : usagePriceTableChanges(target, drafts, resolve),
+          ? { changes: inheritedBy(target, inherited), errors: new Map() as UsagePriceIssues }
+          : usagePriceTableChanges(target, drafts),
       ]),
     ),
     errors,
@@ -237,16 +240,26 @@ function planCentral(
   save: Extract<AllEnvironmentsSave, { readonly kind: "central" }>,
   machines: readonly UsagePriceTarget[],
   drafts: readonly UsagePriceDraft[],
+  locale: string,
   resolve: MessageResolver,
 ) {
   const base = centralPlanTarget(save.target, machines);
-  const { changes, errors } = diffCentral(save.target, base, machines, drafts, resolve);
+  const { changes, errors: issues } = diffCentral(save.target, base, machines, drafts);
+  const errors = new Map(
+    [...issues].map(([id, issue]) => [
+      id,
+      {
+        message: usagePriceIssueMessage(issue, [save.target.label], locale, resolve),
+        incomplete: issue.kind === "required",
+      },
+    ]),
+  );
   return {
     central: {
       label: save.central.label,
       changes,
       errors,
-      error: save.target.unavailable ?? [...errors.values()][0] ?? null,
+      error: save.target.unavailable ?? [...errors.values()][0]?.message ?? null,
       value: applyUsagePriceChanges(save.value, changes),
     },
     inherited: inheritedChanges(base, changes, drafts),

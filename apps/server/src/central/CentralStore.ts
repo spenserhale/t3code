@@ -1,3 +1,4 @@
+import { type EnvironmentId, IsoDateTime } from "@t3tools/contracts/baseSchemas";
 import {
   CENTRAL_DEFAULTS_NAMESPACE,
   CENTRAL_MAX_NAMESPACES,
@@ -12,9 +13,7 @@ import {
   type CentralState,
   CentralValue,
   EMPTY_CENTRAL_STATE,
-  type EnvironmentId,
-  IsoDateTime,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/central";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import { fromJsonStringPretty } from "@t3tools/shared/schemaJson";
 import * as Context from "effect/Context";

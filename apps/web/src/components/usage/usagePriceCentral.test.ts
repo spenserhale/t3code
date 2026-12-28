@@ -1,4 +1,5 @@
-import { type CentralState, EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { CentralState } from "@t3tools/contracts/central";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -238,7 +239,9 @@ describe("central's base for the dialog's diff", () => {
     expect(base.aliases).toEqual({});
     expect(base.prices).toEqual({});
     const plan = usagePriceTableChanges(base, [typeInput("model:m", { alias: "" })]);
-    expect([...plan.errors.values()]).toEqual(["Output is required on Studio defaults."]);
+    expect([...plan.errors.values()]).toEqual([
+      { kind: "required", field: "outputCostPerMillionTokens" },
+    ]);
   });
 
   it("reads a model named like an object member only from own keys", () => {
@@ -311,14 +314,17 @@ describe("planning a price save", () => {
 
   it("plans central's document from every machine, then each target's own merge", () => {
     const machines = [machine("studio", { m: p(1, 4) }), machine("desk", { m: p(1, 3) })];
-    const plan = planUsagePriceSave({
-      save: throughCentral({ usagePriceOverrides: { m: p(1, 4) }, effortSlider: ["low"] }),
-      machines,
-      targets: [machines[1]!],
-      inheritors: new Set(),
-      inherited: null,
-      drafts: [typeInput],
-    });
+    const plan = planUsagePriceSave(
+      {
+        save: throughCentral({ usagePriceOverrides: { m: p(1, 4) }, effortSlider: ["low"] }),
+        machines,
+        targets: [machines[1]!],
+        inheritors: new Set(),
+        inherited: null,
+        drafts: [typeInput],
+      },
+      "en",
+    );
     expect(plan.central).toMatchObject({
       label: "Studio",
       changes: [{ model: "m", price: p(2, 4) }],
@@ -328,25 +334,33 @@ describe("planning a price save", () => {
     expect([...plan.targets.keys()]).toEqual([DESK]);
     expect(plan.targets.get(DESK)?.changes).toEqual([{ model: "m", price: p(2, 3) }]);
     expect(plan.errors.size).toBe(0);
-    const machinesOnly = planUsagePriceSave({
-      save: { kind: "machines" },
-      machines,
-      inheritors: new Set(),
-      inherited: null,
-      drafts: [],
-    });
+    const machinesOnly = planUsagePriceSave(
+      {
+        save: { kind: "machines" },
+        machines,
+        inheritors: new Set(),
+        inherited: null,
+        drafts: [],
+      },
+      "en",
+    );
     expect(machinesOnly.central).toBeNull();
   });
 
   it("flags a row with a machine's error before central's, and central's error stops its save", () => {
-    const plan = planUsagePriceSave({
-      save: throughCentral({}),
-      machines: [machine("a", {}, { m: "y" }), machine("b", { m: p(1, 4) })],
-      inheritors: new Set(),
-      inherited: null,
-      drafts: [{ ...typeInput, alias: "" }],
-    });
-    expect([...plan.errors.values()]).toEqual(["Output is required on a."]);
+    const plan = planUsagePriceSave(
+      {
+        save: throughCentral({}),
+        machines: [machine("a", {}, { m: "y" }), machine("b", { m: p(1, 4) })],
+        inheritors: new Set(),
+        inherited: null,
+        drafts: [{ ...typeInput, alias: "" }],
+      },
+      "en",
+    );
+    expect([...plan.errors.values()]).toEqual([
+      { message: "Output is required on a.", incomplete: true },
+    ]);
     expect(plan.central?.error).toBe("Output is required on Studio defaults.");
   });
 
@@ -359,53 +373,65 @@ describe("planning a price save", () => {
       machine("desk", { m: p(1, 3) }),
     ];
     const inheritors = new Set([STUDIO, LAPTOP]);
-    const plan = planUsagePriceSave({
-      save: throughCentral({ usagePriceOverrides: { m: p(1, 4) } }),
-      machines,
-      inheritors,
-      inherited: null,
-      drafts: [typeInput],
-    });
+    const plan = planUsagePriceSave(
+      {
+        save: throughCentral({ usagePriceOverrides: { m: p(1, 4) } }),
+        machines,
+        inheritors,
+        inherited: null,
+        drafts: [typeInput],
+      },
+      "en",
+    );
     expect(plan.central?.changes).toEqual([{ model: "m", price: p(2, 4) }]);
     expect(plan.targets.get(LAPTOP)?.changes).toEqual([{ model: "m", price: p(2, 4) }]);
     expect(plan.targets.get(DESK)?.changes).toEqual([{ model: "m", price: p(2, 3) }]);
-    const retryOnceCentralSaved = planUsagePriceSave({
-      save: null,
-      machines,
-      targets: [machines[1]!],
-      inheritors,
-      inherited: plan.inherited,
-      drafts: [typeInput],
-    });
+    const retryOnceCentralSaved = planUsagePriceSave(
+      {
+        save: null,
+        machines,
+        targets: [machines[1]!],
+        inheritors,
+        inherited: plan.inherited,
+        drafts: [typeInput],
+      },
+      "en",
+    );
     expect(retryOnceCentralSaved.targets.get(LAPTOP)?.changes).toEqual([
       { model: "m", price: p(2, 4) },
     ]);
   });
 
   it("gives an inheritor central's price for a field typed to the value central holds", () => {
-    const plan = planUsagePriceSave({
-      save: throughCentral({ usagePriceOverrides: { m: p(1, 4) } }),
-      machines: [machine("studio", { m: p(1, 4) }), machine("laptop", { m: p(1, 3) })],
-      inheritors: new Set([STUDIO, LAPTOP]),
-      inherited: null,
-      drafts: [{ ...typeInput, values: { outputCostPerMillionTokens: "4" } }],
-    });
+    const plan = planUsagePriceSave(
+      {
+        save: throughCentral({ usagePriceOverrides: { m: p(1, 4) } }),
+        machines: [machine("studio", { m: p(1, 4) }), machine("laptop", { m: p(1, 3) })],
+        inheritors: new Set([STUDIO, LAPTOP]),
+        inherited: null,
+        drafts: [{ ...typeInput, values: { outputCostPerMillionTokens: "4" } }],
+      },
+      "en",
+    );
     expect(plan.central?.changes).toEqual([]);
     expect(plan.targets.get(LAPTOP)?.changes).toEqual([{ model: "m", price: p(1, 4) }]);
   });
 
   it("clears a reset model on an inheritor even where central's base has no entry", () => {
-    const plan = planUsagePriceSave({
-      save: throughCentral({}),
-      machines: [
-        machine("studio", {}),
-        machine("laptop", { m: p(1, 3) }),
-        machine("desk", {}, { m: "y" }),
-      ],
-      inheritors: new Set([LAPTOP, DESK]),
-      inherited: null,
-      drafts: [{ id: "model:m", model: "m", isNew: false, values: {}, removed: true }],
-    });
+    const plan = planUsagePriceSave(
+      {
+        save: throughCentral({}),
+        machines: [
+          machine("studio", {}),
+          machine("laptop", { m: p(1, 3) }),
+          machine("desk", {}, { m: "y" }),
+        ],
+        inheritors: new Set([LAPTOP, DESK]),
+        inherited: null,
+        drafts: [{ id: "model:m", model: "m", isNew: false, values: {}, removed: true }],
+      },
+      "en",
+    );
     expect(plan.central?.changes).toEqual([]);
     expect(plan.targets.get(LAPTOP)?.changes).toEqual([{ model: "m", price: null }]);
     expect(plan.targets.get(DESK)?.changes).toEqual([{ model: "m", alias: null }]);
@@ -416,23 +442,32 @@ describe("planning a price save", () => {
     const save = throughCentral({ usagePriceOverrides: { m: p(1, 4) } });
     const drafts = [typeInput];
     const mapped = [
-      ["model:m", 'laptop maps this model. Remove it from "Apply to" or clear its mapping first.'],
+      [
+        "model:m",
+        {
+          message: 'laptop maps this model. Remove it from "Apply to" or clear its mapping first.',
+          incomplete: false,
+        },
+      ],
     ];
     const errors = (inheritors: ReadonlySet<EnvironmentId>) => [
-      ...planUsagePriceSave({ save, machines, inheritors, inherited: null, drafts }).errors,
+      ...planUsagePriceSave({ save, machines, inheritors, inherited: null, drafts }, "en").errors,
     ];
     expect(errors(new Set([LAPTOP]))).toEqual(mapped);
     expect(errors(new Set())).toEqual(mapped);
   });
 
   it("clears an inheritor's own price under a new mapping when central's base has none", () => {
-    const plan = planUsagePriceSave({
-      save: throughCentral({}),
-      machines: [machine("studio", {}), machine("laptop", { m: p(1, 3) })],
-      inheritors: new Set([LAPTOP]),
-      inherited: null,
-      drafts: [{ id: "model:m", model: "m", isNew: false, values: {}, alias: "y" }],
-    });
+    const plan = planUsagePriceSave(
+      {
+        save: throughCentral({}),
+        machines: [machine("studio", {}), machine("laptop", { m: p(1, 3) })],
+        inheritors: new Set([LAPTOP]),
+        inherited: null,
+        drafts: [{ id: "model:m", model: "m", isNew: false, values: {}, alias: "y" }],
+      },
+      "en",
+    );
     expect(plan.central?.changes).toEqual([{ model: "m", alias: "y" }]);
     expect(plan.targets.get(LAPTOP)?.changes).toEqual([
       { model: "m", alias: "y" },

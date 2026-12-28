@@ -1,4 +1,5 @@
-import { type CentralState, EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { CentralState } from "@t3tools/contracts/central";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

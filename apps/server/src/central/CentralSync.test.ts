@@ -1,15 +1,17 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   CENTRAL_LINK_ROUTE,
   CENTRAL_MAX_NAMESPACES,
   CENTRAL_MAX_VALUE_BYTES,
   EMPTY_CENTRAL_STATE,
-  EnvironmentId,
+} from "@t3tools/contracts/central";
+import {
   managedPolicyDeniedMessage,
   type ManagedPolicySummary,
-  PeerLinkError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/managedPolicy";
+import { PeerLinkError } from "@t3tools/contracts/peerLink";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -21,10 +23,11 @@ import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
-import { HttpRouter, HttpServerResponse } from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as ServerConfig from "../config.ts";
 import * as PeerLinks from "../peer/PeerLinks.ts";

@@ -1,3 +1,4 @@
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   CENTRAL_LINK_ROUTE,
   CENTRAL_MAX_NAMESPACES,
@@ -6,8 +7,7 @@ import {
   CentralError,
   type CentralRef,
   CentralRevisions,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/central";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";

@@ -4,7 +4,7 @@ import {
   type CentralConfigureInput,
   type CentralWriteInput,
   EMPTY_CENTRAL_STATE,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/central";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";

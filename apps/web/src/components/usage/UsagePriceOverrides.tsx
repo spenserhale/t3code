@@ -178,6 +178,7 @@ export function UsagePriceOverrides({
   const stagedDrafts = drafts.filter((draft) => !isEmptyUsagePriceDraft(draft));
   const { errors } = planUsagePriceSave(
     { save: allSave, machines: selected, inheritors, inherited: null, drafts: stagedDrafts },
+    locale,
     messages,
   );
   // New rows still block Save, but show a price error only once a price or mapping is typed.
@@ -309,6 +310,7 @@ export function UsagePriceOverrides({
         inherited: kept?.inherited ?? null,
         drafts: edits,
       },
+      locale,
       messages,
     );
     setPending(true);

@@ -4,7 +4,9 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { CentralRef, EnvironmentId } from "@t3tools/contracts";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { CentralRef } from "@t3tools/contracts/central";
 import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
@@ -18,7 +20,6 @@ import {
   useLinkedEnvironments,
 } from "~/state/peerLinks";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { formatRelativeTimeLabel } from "~/timestampFormat";
 import { Button } from "../ui/button";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import {
@@ -167,7 +168,7 @@ export function CentralServerRow({
 }) {
   const gt = useGT();
   const m = useMessages();
-  const status = statusText(row.status, gt, (iso) => formatRelativeTimeLabel(iso, nowMs, m));
+  const status = statusText(row.status, gt, (iso) => formatRelativeTimeLabel(iso, m, nowMs));
   return (
     <div className={ITEM_ROW_CLASSNAME}>
       <div className={ITEM_ROW_INNER_CLASSNAME}>
