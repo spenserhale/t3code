@@ -9,6 +9,7 @@
     "./server/driver": "./src/server/driver.ts",
     "./testing": "./src/testing.ts",
     "./server/OpenCodeRuntime": "./src/server/OpenCodeRuntime.ts",
+    "./server/ollamaCloudMarket": "./src/server/ollamaCloudMarket.ts",
     "./server/OpenCodeServerLedger": "./src/server/OpenCodeServerLedger.ts",
     "./server/v2/adapter": "./src/server/v2/adapter.ts",
     "./server/v2/OpenCode2Client": "./src/server/v2/OpenCode2Client.ts",
