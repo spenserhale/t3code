@@ -1,4 +1,4 @@
-import type { PendingDesktopSecretApproval } from "@t3tools/contracts";
+import type { PendingDesktopSecretApproval } from "@t3tools/contracts/ipc";
 import { T, useGT } from "gt-react";
 import { ShieldCheckIcon } from "lucide-react";
 import { useEffect, useState } from "react";

@@ -1,7 +1,7 @@
 import * as NodeEvents from "node:events";
 import { assert, it } from "@effect/vitest";
 import { vi } from "vite-plus/test";
-import type { DesktopSecretApproval } from "@t3tools/contracts";
+import type { DesktopSecretApproval } from "@t3tools/contracts/ipc";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
