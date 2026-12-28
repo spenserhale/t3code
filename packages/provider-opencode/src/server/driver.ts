@@ -1,12 +1,15 @@
 import { resolveProviderProbeTimeoutMs } from "@t3tools/provider-core/server/snapshotProbe";
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ServerProviderModel } from "@t3tools/contracts/server";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { settingsSecretLiteral } from "@t3tools/contracts/settingsSecretValue";
 import { OpenCodeSettings } from "../settings.ts";
 import * as Cause from "effect/Cause";
+import * as Clock from "effect/Clock";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
@@ -15,6 +18,7 @@ import * as Option from "effect/Option";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
+import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
@@ -42,7 +46,10 @@ import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
 import { openCodeUsageReader, type OpenCodeUsageReaderEnv } from "./usage.ts";
 import { withUsageAccess, workspaceUsage } from "@t3tools/provider-core/server/usageLimits";
 import { readOpenCodeGoUsageLimits } from "./usageLimits.ts";
-import { makeSubscriptionUsageLimits } from "./subscriptionUsageLimits.ts";
+import {
+  makeSubscriptionUsageLimits,
+  resolveOpenCodeSubscriptionRefreshInterval,
+} from "./subscriptionUsageLimits.ts";
 import { loadOpenCode2Catalog, loadOpenCode2DirectoryCatalog } from "./openCode2Catalog.ts";
 import {
   checkOpenCodeProviderStatus,
@@ -657,10 +664,32 @@ export const OpenCodeDriver: ProviderDriver<
       serverUrl: effectiveConfig.serverUrl,
       environment: processEnv,
       openCodeLimits: checkUsageLimits,
+      httpOnlyOpenCodeLimits: legacyUsageLimits,
       trackOpenRouterFreeLimits,
     });
+    const lastSubscriptionUsageReadAt = yield* Ref.make<number | undefined>(undefined);
+    const markSubscriptionUsageRead = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+      Clock.currentTimeMillis.pipe(
+        Effect.tap((now) => Ref.set(lastSubscriptionUsageReadAt, now)),
+        Effect.andThen(effect),
+      );
+    const subscriptionRefreshDue = Effect.gen(function* () {
+      const settings = yield* host.settings.get.pipe(
+        Effect.orElseSucceed(() => DEFAULT_SERVER_SETTINGS),
+      );
+      const { interval, customized } = resolveOpenCodeSubscriptionRefreshInterval(settings);
+      // Customized Settings intervals already drive ManagedServerProvider's timer directly.
+      if (customized) return true;
+      const lastReadAt = yield* Ref.get(lastSubscriptionUsageReadAt);
+      if (lastReadAt === undefined) return true;
+      const now = yield* Clock.currentTimeMillis;
+      const targetMs = Duration.toMillis(interval);
+      const skewAllowanceMs = Math.min(30_000, Math.floor(targetMs / 10));
+      const elapsedMs = now - lastReadAt;
+      return elapsedMs < 0 || elapsedMs >= targetMs - skewAllowanceMs;
+    });
     const permittedUsageLimits = Effect.flatMap(usageAccess, (allowed) =>
-      allowed ? subscriptionLimits.usageLimits : checkUsageLimits,
+      allowed ? markSubscriptionUsageRead(subscriptionLimits.usageLimits) : checkUsageLimits,
     );
     const checkProvider = Effect.all(
       {
@@ -824,15 +853,22 @@ export const OpenCodeDriver: ProviderDriver<
       checkProvider,
       checkUsageLimits: permittedUsageLimits,
       recoverUsageOnInterval: true,
-      // Starts no OpenCode 2 server only to reread limits: they refresh while a session keeps
-      // one up, and whenever the Usage page asks.
+      // Starts no OpenCode 2 server only to reread limits: HTTP-only subscriptions (Z.ai, Ollama,
+      // Unlid, OpenRouter, Copilot, Go) still refresh while idle, reusing any cached Console read.
+      // Defaults to 15 minutes when Settings' provider health interval is untouched.
       refreshUsageOnInterval: Effect.gen(function* () {
+        const allowed = yield* usageAccess;
+        if (allowed && !(yield* subscriptionRefreshDue)) return undefined;
         const runtime = yield* runtimeProbe.lastSuccess;
         const server =
           Option.isSome(runtime) &&
           runtime.value.generation === "v2" &&
           runtime.value.version !== unsupportedUsageVersion;
-        if (server && !(yield* openCode2Server.isRunning)) return undefined;
+        if (server && !(yield* openCode2Server.isRunning)) {
+          return allowed
+            ? yield* markSubscriptionUsageRead(subscriptionLimits.httpOnlyUsageLimits)
+            : undefined;
+        }
         return yield* permittedUsageLimits;
       }),
       awaitEnrichmentOnRefresh: true,
