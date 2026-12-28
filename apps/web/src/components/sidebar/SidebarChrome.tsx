@@ -297,7 +297,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 
   return (
     // Keep room for undo and updates at the minimum sidebar width.
-    <SidebarMenu className="flex-row items-center [&>li:has([data-size=icon])]:min-w-6 [&>li:has([data-size=icon])]:shrink [&_[data-size=icon]]:max-w-full">
+    <SidebarMenu className="flex-row items-center [&>li:has([data-size=icon])]:min-w-0 [&>li:has([data-size=icon])]:shrink [&_[data-size=icon]]:max-w-full">
       {isOnUtilityPage ? (
         <SidebarMenuItem className="min-w-0 flex-1">
           <SidebarMenuButton onClick={handleBackClick}>
