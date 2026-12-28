@@ -6,7 +6,7 @@ import * as OnePassword from "@t3tools/secret-provider-onepassword/server/driver
 import { OnePasswordAccount } from "@t3tools/secret-provider-onepassword/shared/definition";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { ChildProcessSpawner } from "effect/process";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";

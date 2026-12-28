@@ -7,7 +7,7 @@ import type {
   PreviewIdentityValue,
   PreviewIdentityValues,
   PreviewLoginRequester,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/previewLogin";
 import type { SecretProviderIdentityValues } from "@t3tools/secret-provider-core/server/driver";
 import * as Effect from "effect/Effect";
 import type { CDPSession, ElementHandle, Locator, Page } from "playwright-core";
