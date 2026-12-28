@@ -1,3 +1,4 @@
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
@@ -13,8 +14,9 @@ import {
   type UnifiedSettings,
 } from "@t3tools/contracts/settings";
 import * as Equal from "effect/Equal";
-import { useGT } from "gt-react";
+import { mSource, msg, useGT } from "gt-react";
 
+import type { MessageResolver } from "../../i18n/messages";
 import { getClientSettings, mergeEnvironmentSettings } from "../../hooks/useSettings";
 import {
   getCustomModelOptionsByInstance,
@@ -28,9 +30,11 @@ import {
 import {
   readEnvironmentProviders,
   useEnvironmentProvidersIgnoringCheckedAt,
+  useEnvironments,
 } from "../../state/environments";
 import type { ScopedSettingsTarget } from "./scopedSettings";
 import { useSettingsScope } from "./SettingsScopeContext";
+import { settingsScopeEnvironmentLabel } from "./settingsScopeAxis";
 
 type ModelSettingKey = Extract<keyof ServerSettings, `${string}ModelSelection`>;
 
@@ -145,4 +149,50 @@ export function useScopedModelDisabledReason(
       ? gt`This model is unavailable on ${{ environment: first.label }}. Select that environment to choose its model separately.`
       : null;
   };
+}
+
+/** The selected environments that cannot run a model, with the labels the scope menu shows. */
+export function useScopedModelUnavailableEnvironments(
+  settings: UnifiedSettings,
+  entries: readonly ProviderInstanceEntry[],
+) {
+  const { targets } = useSettingsScope();
+  const { environments } = useEnvironments();
+  const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
+  const labels = new Map(
+    environments.map((environment) => [
+      environment.environmentId,
+      settingsScopeEnvironmentLabel(environment, environments),
+    ]),
+  );
+  return (instanceId: ProviderInstanceId, model: string): ReadonlyMap<EnvironmentId, string> => {
+    const driver = entries.find((entry) => entry.instanceId === instanceId)?.driverKind;
+    const lacking = targets.filter((target) =>
+      lacksModel(
+        target,
+        providersByEnvironment.get(target.environmentId),
+        "defaultModelSelection",
+        { instanceId, model },
+        { settings, driver },
+        settings,
+      ),
+    );
+    return new Map(
+      lacking.map(({ environmentId, label }) => [
+        environmentId,
+        labels.get(environmentId) ?? label,
+      ]),
+    );
+  };
+}
+
+export function scopedModelDisabledReason(
+  unavailable: ReadonlyMap<EnvironmentId, string>,
+  resolve: MessageResolver = mSource,
+) {
+  return unavailable.size > 0
+    ? resolve(
+        msg`This model is unavailable on ${{ environment: [...unavailable.values()].join(", ") }}.`,
+      )
+    : null;
 }

@@ -9,6 +9,7 @@ import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/provi
 import { SecretProviderId } from "@t3tools/contracts/secretReference";
 import {
   DEFAULT_SERVER_SETTINGS,
+  MAX_EFFORT_SLIDER_STEPS,
   ServerSettings,
   ServerSettingsPatch,
   UsageLimitSourceConfig,
@@ -199,6 +200,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       const removed = ProviderInstanceId.make("pi_work");
       const kept = ProviderInstanceId.make("codex");
       const projectId = ProjectId.make("project-a");
+      const removedStep = createModelSelection(removed, "anthropic/claude-fable-5-2");
+      const keptStep = createModelSelection(kept, "sol");
       yield* service.updateProviderInstance({
         operation: "create",
         instanceId: removed,
@@ -216,8 +219,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         projectSettingsOverrides: {
           [projectId]: {
             defaultModelSelection: createModelSelection(removed, "anthropic/claude-fable-5-2"),
+            effortSlider: [removedStep],
           },
         },
+        effortSlider: [removedStep, keptStep],
+      });
+      yield* service.updateSettings({
+        setProviderEffortSliders: [
+          { driver: ProviderDriverKind.make("pi"), steps: [removedStep] },
+          { driver: ProviderDriverKind.make("pi"), projectId, steps: [removedStep] },
+          { driver: ProviderDriverKind.make("codex"), projectId, steps: [] },
+        ],
       });
 
       const settings = yield* service.updateProviderInstance({
@@ -230,7 +242,15 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       assert.deepEqual(settings.providerModelPreferences, {
         [kept]: { hiddenModels: ["astra"], modelOrder: [] },
       });
-      assert.isUndefined(settings.projectSettingsOverrides[projectId]?.defaultModelSelection);
+      const project = settings.projectSettingsOverrides[projectId];
+      assert.isUndefined(project?.defaultModelSelection);
+      assert.deepEqual(settings.effortSlider, [keptStep]);
+      // A slider the removal empties goes back to its fallback; one saved empty stays "None".
+      assert.isUndefined(settings.providerEffortSliders);
+      assert.isUndefined(project?.effortSlider);
+      assert.deepEqual(project?.providerEffortSliders, {
+        [ProviderDriverKind.make("codex")]: [],
+      });
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
@@ -262,6 +282,76 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     ),
   );
 
+  it.effect("persists favorite efforts, the effort slider and a project's own copies of both", () =>
+    Effect.gen(function* () {
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const provider = ProviderInstanceId.make("codex_work");
+      const projectId = ProjectId.make("project-a");
+      const high = [{ id: "reasoningEffort", value: "high" }];
+      const steps = [
+        createModelSelection(provider, "luna", [{ id: "reasoningEffort", value: "low" }]),
+        createModelSelection(provider, "sol", high),
+      ];
+      yield* service.updateSettings({
+        favorites: [{ provider, model: "sol", options: high }],
+        effortSlider: steps,
+        projectSettingsOverrides: {
+          [projectId]: { favorites: [{ provider, model: "luna" }], effortSlider: [steps[1]!] },
+        },
+      });
+      const toggled = yield* service.updateSettings({
+        setModelFavorites: [{ provider, model: "luna", favorite: true }],
+      });
+      assert.deepEqual(toggled.favorites, [
+        { provider, model: "sol", options: high },
+        { provider, model: "luna" },
+      ]);
+      const saved = yield* decodeServerSettingsJson(yield* fs.readFileString(config.settingsPath));
+      assert.deepEqual(saved.favorites, toggled.favorites);
+      assert.deepEqual(saved.effortSlider, steps);
+      assert.deepEqual(saved.projectSettingsOverrides[projectId], {
+        favorites: [{ provider, model: "luna" }],
+        effortSlider: [steps[1]!],
+      });
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+  it.effect("persists independent provider sliders in the environment and project settings", () =>
+    Effect.gen(function* () {
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const driver = ProviderDriverKind.make("codex");
+      const provider = ProviderInstanceId.make("codex_work");
+      const projectId = ProjectId.make("project-a");
+      const steps = [createModelSelection(provider, "luna"), createModelSelection(provider, "sol")];
+      yield* service.updateSettings({
+        effortSlider: [steps[0]!],
+        projectSettingsOverrides: { [projectId]: { defaultAutoPull: true } },
+        setProviderEffortSliders: [
+          { driver, steps },
+          { driver, projectId, steps: [...steps].reverse() },
+        ],
+      });
+      const saved = yield* decodeServerSettingsJson(yield* fs.readFileString(config.settingsPath));
+      assert.deepEqual(saved.effortSlider, [steps[0]!]);
+      assert.deepEqual(saved.providerEffortSliders, { [driver]: steps });
+      assert.deepEqual(saved.projectSettingsOverrides[projectId], {
+        defaultAutoPull: true,
+        providerEffortSliders: { [driver]: [...steps].reverse() },
+      });
+
+      yield* service.updateSettings({
+        setProviderEffortSliders: [{ driver, projectId, steps: null }],
+      });
+      const afterReset = yield* decodeServerSettingsJson(
+        yield* fs.readFileString(config.settingsPath),
+      );
+      assert.deepEqual(afterReset.providerEffortSliders, { [driver]: steps });
+      assert.deepEqual(afterReset.projectSettingsOverrides[projectId], { defaultAutoPull: true });
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
   it.effect("migrates saved token delivery to paragraph buffering without resetting settings", () =>
     Effect.gen(function* () {
       const config = yield* ServerConfig.ServerConfig;
@@ -295,6 +385,39 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       );
       assert.equal(persisted.responseStreamingMode, "turn");
       assert.deepEqual(persisted.projectSettingsOverrides, settings.projectSettingsOverrides);
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
+  it.effect("loads a settings file whose slider has more steps than a write may hold", () =>
+    Effect.gen(function* () {
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const steps = Array.from({ length: MAX_EFFORT_SLIDER_STEPS + 1 }, (_, index) => ({
+        instanceId: "codex",
+        model: `model-${index}`,
+      }));
+      yield* fs.writeFileString(
+        config.settingsPath,
+        JSON.stringify({
+          enableAgentBrowserAccess: false,
+          effortSlider: steps,
+          projectSettingsOverrides: { hand: { effortSlider: steps } },
+        }),
+      );
+
+      const settings = yield* service.getSettings;
+      assert.isFalse(settings.enableAgentBrowserAccess);
+      assert.lengthOf(settings.effortSlider, steps.length);
+      assert.lengthOf(settings.projectSettingsOverrides[ProjectId.make("hand")]!.effortSlider!, 7);
+
+      // The file is still trusted, so ordinary writes go through instead of being refused.
+      yield* service.updateSettings({ responseStreamingMode: "turn" });
+      const persisted = yield* decodeServerSettingsJson(
+        yield* fs.readFileString(config.settingsPath),
+      );
+      assert.equal(persisted.responseStreamingMode, "turn");
+      assert.isFalse(persisted.enableAgentBrowserAccess);
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
