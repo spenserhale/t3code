@@ -98,6 +98,7 @@ import {
   selectableProviderOptionChoices,
   withLegacyUltracodeEffort,
 } from "@t3tools/shared/model";
+import { resolveModelFamilyDefault } from "@t3tools/shared/modelFamilyDefault";
 import { foldSearchText } from "@t3tools/shared/path";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { runRanAfter } from "@t3tools/shared/orchestrationV2ThreadError";
@@ -617,13 +618,17 @@ const selectsModel = (selection: ModelSelection, provider: ServerProvider, model
  * model. An agent's own mode is left out: a saved one must not widen what the task may do.
  */
 export function savedModelOptions(
-  settings: Pick<ServerSettingsValues, "defaultModelSelection" | "fallbackModelSelection">,
+  settings: Pick<
+    ServerSettingsValues,
+    "defaultModelSelection" | "fallbackModelSelection" | "providerModelPreferences"
+  >,
   provider: ServerProvider,
   model: string,
 ): ReadonlyArray<ProviderOptionSelection> | undefined {
-  const saved = [settings.defaultModelSelection, settings.fallbackModelSelection].find(
-    (selection) => selection !== null && selectsModel(selection, provider, model),
-  );
+  const saved = [
+    resolveModelFamilyDefault(settings.defaultModelSelection, [provider], settings),
+    settings.fallbackModelSelection,
+  ].find((selection) => selection !== null && selectsModel(selection, provider, model));
   const descriptors = advertisedModel(provider, model)?.capabilities?.optionDescriptors;
   return withoutAgentModePicks(
     knownOptions(withLegacyUltracodeEffort(descriptors, saved?.options), descriptors),
@@ -1814,7 +1819,7 @@ const make = Effect.gen(function* () {
         "invalid_request",
         `Project ${project.id} has no default model, so this caller cannot pick one for it.`,
       );
-    return selection;
+    return resolveModelFamilyDefault(selection, yield* providerRegistry.getProviders, settings);
   });
   const secretRequests = yield* SecretRequests.SecretRequests;
 
