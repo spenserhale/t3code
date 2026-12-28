@@ -6,7 +6,7 @@ import { Fragment, useState } from "react";
 import { providerClients } from "../settings/providerDriverMeta";
 import { InlineButton } from "../ui/button";
 import { LimitGroupName, useCarriedLimitGroups } from "./UsageLimitGroupSections";
-import { AccountAvatar } from "./UsageLimitsPooled";
+import { AccountAvatar, pickerInitials } from "./UsageLimitsPooled";
 
 /**
  * What is left on each subscription, sized for a popover: one row per account
@@ -52,7 +52,10 @@ export function UsageLimitsGlance({
             {rows.map((row) => (
               <Fragment key={row.account.key}>
                 <span className="flex size-5 items-center justify-center">
-                  <AccountAvatar account={row.account} />
+                  <AccountAvatar
+                    account={row.account}
+                    badgeText={pickerInitials(row.account, presentations)}
+                  />
                 </span>
                 <span className="truncate font-medium text-foreground">{row.name}</span>
                 {row.resetSinceChecked ? (

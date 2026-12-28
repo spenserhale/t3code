@@ -69,7 +69,7 @@ export function SidebarUsageItem({ onClick }: { readonly onClick: () => void }) 
   );
 
   return (
-    <SidebarMenuItem className="shrink-0">
+    <SidebarMenuItem className="min-w-0 *:max-w-full">
       <Popover
         handle={glanceHandle}
         onOpenChange={(open, details) => {
