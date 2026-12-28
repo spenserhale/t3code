@@ -610,12 +610,32 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("streaming screen sharing privacy secrets")],
   },
   {
-    id: "model-picker-subprovider-display",
-    title: msg("Model picker provider display"),
+    id: "model-picker-wide",
+    title: msg("Wider model picker"),
     to: "/settings/labs",
     searchTerms: [
       msg(
-        "beta model picker wider two line multiline short provider tag subprovider opencode pi unlid ollama openrouter",
+        "beta model picker provider name label width two line multiline tag subprovider opencode pi unlid ollama openrouter",
+      ),
+    ],
+  },
+  {
+    id: "model-picker-second-line",
+    title: msg("Second line in the model picker"),
+    to: "/settings/labs",
+    searchTerms: [
+      msg(
+        "beta model picker provider name label width two line multiline tag subprovider opencode pi unlid ollama openrouter",
+      ),
+    ],
+  },
+  {
+    id: "model-picker-provider-short-tag",
+    title: msg("Short provider tag"),
+    to: "/settings/labs",
+    searchTerms: [
+      msg(
+        "beta model picker provider name label width two line multiline tag subprovider opencode pi unlid ollama openrouter",
       ),
     ],
   },

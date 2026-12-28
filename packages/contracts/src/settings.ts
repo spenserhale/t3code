@@ -487,14 +487,13 @@ const SavedTelemetryTier = Schema.Unknown.pipe(
   Schema.withDecodingDefault(Effect.succeed(DEFAULT_TELEMETRY_TIER)),
 );
 
-export const ModelPickerSubProviderDisplay = Schema.Literals([
-  "default",
-  "wider",
-  "two-line",
-  "compact-provider",
-]);
-export type ModelPickerSubProviderDisplay = typeof ModelPickerSubProviderDisplay.Type;
-export const DEFAULT_MODEL_PICKER_SUB_PROVIDER_DISPLAY: ModelPickerSubProviderDisplay = "default";
+/** How the model picker names a model's provider. The options combine. */
+const ModelPickerProviderDisplay = Schema.Struct({
+  wide: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  secondLine: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  shortTag: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+});
+export type ModelPickerProviderDisplay = typeof ModelPickerProviderDisplay.Type;
 
 export const ClientSettingsSchema = Schema.Struct({
   notificationMode: NotificationMode.pipe(
@@ -740,8 +739,8 @@ export const ClientSettingsSchema = Schema.Struct({
   telemetryTier: SavedTelemetryTier,
   /** When the user made the choice, so a newer choice on a host is not lowered by an older one. */
   telemetryTierUpdatedAt: Schema.optionalKey(IsoDateTime),
-  modelPickerSubProviderDisplay: ModelPickerSubProviderDisplay.pipe(
-    Schema.withDecodingDefault(Effect.succeed(DEFAULT_MODEL_PICKER_SUB_PROVIDER_DISPLAY)),
+  modelPickerProviderDisplay: ModelPickerProviderDisplay.pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
   ),
 });
 export type ClientSettings = typeof ClientSettingsSchema.Type;

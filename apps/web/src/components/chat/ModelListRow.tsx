@@ -1,6 +1,6 @@
 import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ModelPickerSubProviderDisplay } from "@t3tools/contracts/settings";
+import type { ModelPickerProviderDisplay } from "@t3tools/contracts/settings";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
 import { CheckIcon, StarIcon } from "lucide-react";
@@ -27,7 +27,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
   name: string;
   subProvider?: string | undefined;
   subProviderShortLabel?: string | undefined;
-  subProviderDisplay?: ModelPickerSubProviderDisplay | undefined;
+  subProviderDisplay?: ModelPickerProviderDisplay | undefined;
   isMultiSubProviderInstance?: boolean | undefined;
   hideSubProviderLabel?: boolean | undefined;
   instanceId: ProviderInstanceId;
@@ -64,17 +64,13 @@ export const ModelListRow = memo(function ModelListRow(props: {
   const displayName = getDisplayModelName(model, {
     harnessName: props.hideHarnessBranding ? PROVIDER_DISPLAY_NAMES[props.driverKind] : undefined,
   });
-  const subProviderDisplay = props.subProviderDisplay ?? "default";
   const effectiveSubProvider = props.hideSubProviderLabel ? undefined : props.subProvider;
-  const useTwoLineLayout =
-    subProviderDisplay === "two-line" &&
-    props.isMultiSubProviderInstance === true &&
-    Boolean(effectiveSubProvider);
+  const useTwoLineLayout = props.subProviderDisplay?.secondLine === true;
   const useCompactProviderTag =
-    subProviderDisplay === "compact-provider" &&
+    props.subProviderDisplay?.shortTag === true &&
     props.isMultiSubProviderInstance === true &&
     Boolean(effectiveSubProvider);
-  const useWiderLayout = subProviderDisplay === "wider" && Boolean(effectiveSubProvider);
+  const useWiderLayout = props.subProviderDisplay?.wide === true && Boolean(effectiveSubProvider);
   const compactProviderLabel = props.subProviderShortLabel ?? effectiveSubProvider;
 
   const row = (
@@ -109,18 +105,29 @@ export const ModelListRow = memo(function ModelListRow(props: {
       <div className="min-w-0 flex-1 text-left">
         <div
           className={cn(
-            "flex min-w-0 items-center",
-            useTwoLineLayout ? "flex-wrap gap-x-2 gap-y-0.5 py-0.5" : "gap-2",
+            "min-w-0",
+            // Inline, so a provider that does not fit follows the end of a wrapped name.
+            useTwoLineLayout
+              ? "space-x-2 text-sm leading-snug wrap-break-word"
+              : "flex items-center gap-2",
           )}
         >
           <div
             className={cn(
-              "flex min-w-0 items-center gap-1.5",
-              useTwoLineLayout ? "max-w-full" : useCompactProviderTag ? "flex-1" : "shrink",
+              useTwoLineLayout
+                ? "inline space-x-1.5"
+                : cn(
+                    "flex min-w-0 items-center gap-1.5",
+                    useCompactProviderTag ? "flex-1" : "shrink",
+                  ),
             )}
           >
             <div
-              className="min-w-0 truncate text-sm font-normal leading-snug"
+              data-model-row-name
+              className={cn(
+                "text-sm font-normal leading-snug",
+                useTwoLineLayout ? "inline" : "min-w-0 truncate",
+              )}
               // Names the row in full on hover only when it is cut off.
               onPointerEnter={(event) => {
                 const name = event.currentTarget;
@@ -134,7 +141,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
               )}
             </div>
             {props.isSelected ? (
-              <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              <CheckIcon className="inline size-3.5 shrink-0" aria-hidden="true" />
             ) : null}
           </div>
           {effectiveSubProvider ? (
@@ -144,7 +151,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
                   render={
                     <span
                       data-model-row-subprovider="compact"
-                      className="max-w-28 shrink-0 truncate rounded bg-foreground/[0.07] px-1.5 py-0.5 text-2xs font-medium leading-none text-muted-foreground"
+                      className="inline-block max-w-28 shrink-0 truncate align-middle rounded bg-foreground/[0.07] px-1.5 py-0.5 text-2xs font-medium leading-none text-muted-foreground"
                     />
                   }
                   label={effectiveSubProvider}
@@ -155,7 +162,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
               ) : (
                 <span
                   data-model-row-subprovider="compact"
-                  className="max-w-28 shrink-0 truncate rounded bg-foreground/[0.07] px-1.5 py-0.5 text-2xs font-medium leading-none text-muted-foreground"
+                  className="inline-block max-w-28 shrink-0 truncate align-middle rounded bg-foreground/[0.07] px-1.5 py-0.5 text-2xs font-medium leading-none text-muted-foreground"
                 >
                   {compactProviderLabel}
                 </span>
@@ -166,12 +173,12 @@ export const ModelListRow = memo(function ModelListRow(props: {
                   useTwoLineLayout ? "two-line" : useWiderLayout ? "wider" : "default"
                 }
                 className={cn(
-                  "truncate text-xs",
+                  "text-xs",
                   useTwoLineLayout
-                    ? "max-w-full shrink-0 leading-tight text-muted-foreground/80"
+                    ? "inline-block text-muted-foreground/80"
                     : useWiderLayout
-                      ? "max-w-36 shrink-0 text-muted-foreground/75"
-                      : "min-w-0 shrink text-muted-foreground/70",
+                      ? "max-w-36 shrink-0 truncate text-muted-foreground/75"
+                      : "min-w-0 shrink truncate text-muted-foreground/70",
                 )}
               >
                 {effectiveSubProvider}

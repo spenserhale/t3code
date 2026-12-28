@@ -1,4 +1,9 @@
 import type { ServerProviderSubProvider } from "@t3tools/contracts/server";
+import type { ModelPickerProviderDisplay } from "@t3tools/contracts/settings";
+
+/** Whether any of the options is on, so providers are also named outside the row's default label. */
+export const hasProviderDisplay = (display: ModelPickerProviderDisplay): boolean =>
+  display.wide || display.secondLine || display.shortTag;
 
 export interface ResolvedModelSubProvider {
   /** Canonical lowercase key for grouping and icon matching (e.g. "ollama-cloud", "unlid"). */

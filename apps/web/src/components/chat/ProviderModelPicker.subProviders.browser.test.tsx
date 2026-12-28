@@ -2,7 +2,7 @@ import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/provi
 import type { ServerProviderModel } from "@t3tools/contracts/server";
 import {
   DEFAULT_CLIENT_SETTINGS,
-  type ModelPickerSubProviderDisplay,
+  type ModelPickerProviderDisplay,
 } from "@t3tools/contracts/settings";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -31,6 +31,11 @@ const openCodeModels: ReadonlyArray<ServerProviderModel> = [
   model("openrouter/deepseek/deepseek-v4.1", "DeepSeek V4.1 Flash 1214 OpenRouter", "OpenRouter"),
   model("opencode/deepseek-v4.1-flash-free", "DeepSeek V4.1 Flash 1214 Free"),
   model("opencode-go/glm-5", "GLM-5", "OpenCode Go"),
+  model(
+    "ollama-cloud/even-longer",
+    "Abliterated Model Large Flash (DeepSeek V4.1 Flash 1214 base)",
+    "Ollama Cloud",
+  ),
 ];
 
 const claudeModels: ReadonlyArray<ServerProviderModel> = [
@@ -75,13 +80,16 @@ const optionsByInstance = new Map([
 ]);
 
 async function openPicker(
-  mode: ModelPickerSubProviderDisplay,
+  display: Partial<ModelPickerProviderDisplay>,
   activeInstanceId: ProviderInstanceId = openCodeId,
   activeModel = "unlid/deepseek-v4.1-flash-abliterated",
 ) {
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
-    modelPickerSubProviderDisplay: mode,
+    modelPickerProviderDisplay: {
+      ...DEFAULT_CLIENT_SETTINGS.modelPickerProviderDisplay,
+      ...display,
+    },
   });
   const screen = await render(
     <ProviderModelPicker
@@ -114,13 +122,13 @@ it("widens the model picker and preserves sub-provider labels in wider mode", as
   await page.viewport(960, 720);
   let defaultWidth = 0;
   {
-    await using _defaultScreen = await openPicker("default");
+    await using _defaultScreen = await openPicker({});
     const content = document.querySelector<HTMLElement>("[data-model-picker-content]");
     expect(content).not.toBeNull();
     defaultWidth = content!.offsetWidth;
   }
 
-  await using _widerScreen = await openPicker("wider");
+  await using _widerScreen = await openPicker({ wide: true });
   const content = document.querySelector<HTMLElement>("[data-model-picker-content]");
   expect(content).not.toBeNull();
   const widerWidth = content!.offsetWidth;
@@ -139,14 +147,17 @@ it("widens the model picker and preserves sub-provider labels in wider mode", as
 
 it("wraps crowded multi-provider rows onto two lines while keeping short rows and single-provider harnesses on one line", async () => {
   await page.viewport(960, 720);
-  await using _screen = await openPicker("two-line");
+  await using _screen = await openPicker({ secondLine: true });
 
   const longRow = page.getByRole("option", { name: /DeepSeek V4\.1 Flash 1214 Abliterated/ });
   const shortRow = page.getByRole("option", { name: /GLM-5/ });
   await expect.element(longRow).toBeVisible();
   await expect.element(shortRow).toBeVisible();
 
-  const longNameRect = longRow.element().querySelector(".truncate")!.getBoundingClientRect();
+  const longNameRect = longRow
+    .element()
+    .querySelector("[data-model-row-name]")!
+    .getBoundingClientRect();
   const longProviderEl = longRow
     .element()
     .querySelector<HTMLElement>('[data-model-row-subprovider="two-line"]')!;
@@ -155,7 +166,10 @@ it("wraps crowded multi-provider rows onto two lines while keeping short rows an
   expect(longProviderRect.top).toBeGreaterThan(longNameRect.top + 8);
   expect(longProviderEl.scrollWidth).toBeLessThanOrEqual(longProviderEl.clientWidth + 1);
 
-  const shortNameRect = shortRow.element().querySelector(".truncate")!.getBoundingClientRect();
+  const shortNameRect = shortRow
+    .element()
+    .querySelector("[data-model-row-name]")!
+    .getBoundingClientRect();
   const shortProviderEl = shortRow
     .element()
     .querySelector<HTMLElement>('[data-model-row-subprovider="two-line"]')!;
@@ -170,9 +184,45 @@ it("wraps crowded multi-provider rows onto two lines while keeping short rows an
   expect(claudeRow.element().querySelector("[data-model-row-subprovider]")).toBeNull();
 });
 
+it("combines the wider picker, the second line, and the short tag", async () => {
+  await page.viewport(960, 720);
+  const layoutOf = async (row: RegExp) => {
+    const option = page.getByRole("option", { name: row });
+    await expect.element(option).toBeVisible();
+    const name = option.element().querySelector<HTMLElement>("[data-model-row-name]")!;
+    const text = name.parentElement!.parentElement!;
+    const provider = option.element().querySelector<HTMLElement>("[data-model-row-subprovider]")!;
+    return {
+      cutOff: [name, provider, text].some((node) => node.scrollWidth > node.clientWidth + 1),
+      lines: Math.round(text.offsetHeight / 19),
+      label: provider.textContent,
+    };
+  };
+  {
+    await using _screen = await openPicker({ wide: true, secondLine: true });
+    // The width alone is enough here; only a name longer than the row wraps.
+    expect(await layoutOf(/1214 Abliterated/)).toEqual({
+      cutOff: false,
+      lines: 1,
+      label: "Unlid",
+    });
+    expect(await layoutOf(/1214 base/)).toEqual({
+      cutOff: false,
+      lines: 2,
+      label: "Ollama Cloud",
+    });
+  }
+  await using _screen = await openPicker({ wide: true, secondLine: true, shortTag: true });
+  expect(await layoutOf(/1214 base/)).toEqual({
+    cutOff: false,
+    lines: 2,
+    label: "Ollama",
+  });
+});
+
 it("pins non-truncating short provider tags in compact-provider mode without widening the picker", async () => {
   await page.viewport(960, 720);
-  await using _screen = await openPicker("compact-provider");
+  await using _screen = await openPicker({ shortTag: true });
   const content = document.querySelector<HTMLElement>("[data-model-picker-content]")!;
   expect(content.offsetWidth).toBeLessThanOrEqual(370);
 
@@ -189,7 +239,7 @@ it("pins non-truncating short provider tags in compact-provider mode without wid
 
 it("shows the full model name and upstream provider in the composer trigger when a display mode is enabled", async () => {
   await page.viewport(960, 720);
-  await using _screen = await openPicker("wider");
+  await using _screen = await openPicker({ wide: true });
   const triggerLabel = document.querySelector<HTMLElement>(
     '[data-chat-provider-model-picker-label="true"]',
   )!;

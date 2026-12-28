@@ -22,7 +22,7 @@ import { cn } from "~/lib/utils";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useClientSettings } from "~/hooks/useSettings";
 import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
-import { analyzeInstanceSubProviders } from "./modelPickerSubProviders";
+import { analyzeInstanceSubProviders, hasProviderDisplay } from "./modelPickerSubProviders";
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
 import { EffortSlider, type ModelPickerEffortSlider } from "./EffortSlider";
@@ -222,9 +222,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     activeEntry !== null && showInstanceBadge
       ? resolveProviderInstanceInitials(activeEntry, props.instanceEntries)
       : undefined;
-  const subProviderDisplay = useClientSettings(
-    (settings) => settings.modelPickerSubProviderDisplay,
-  );
+  const subProviderDisplay = useClientSettings((settings) => settings.modelPickerProviderDisplay);
+  const showsTriggerSubProvider = hasProviderDisplay(subProviderDisplay);
   const activeSubProviderSummary =
     activeEntry !== null
       ? analyzeInstanceSubProviders({
@@ -238,8 +237,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
       ? activeSubProviderSummary.bySlug.get(selectedModel.slug)
       : undefined;
   const triggerSubProviderLabel =
-    subProviderDisplay !== "default" && !props.selectedModels && props.triggerLabel === undefined
-      ? subProviderDisplay === "compact-provider"
+    showsTriggerSubProvider && !props.selectedModels && props.triggerLabel === undefined
+      ? subProviderDisplay.shortTag
         ? activeResolvedSubProvider?.shortLabel
         : activeResolvedSubProvider?.label
       : undefined;
@@ -359,7 +358,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     className: cn(
       "min-w-0 flex-1 overflow-hidden truncate",
       // Long names such as "Fusion (Claude Opus 5.5 Medium + SWE-2 High)" would push the composer.
-      props.isComposerOwned && (subProviderDisplay !== "default" ? "max-w-96" : "max-w-56"),
+      props.isComposerOwned && (showsTriggerSubProvider ? "max-w-96" : "max-w-56"),
     ),
     "data-chat-provider-model-picker-label": "true",
   } as const;
@@ -502,9 +501,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               props.compact
                 ? "max-w-42 shrink-0"
                 : !props.isComposerOwned &&
-                    (subProviderDisplay !== "default"
-                      ? "max-w-64 sm:max-w-88"
-                      : "max-w-48 sm:max-w-56"),
+                    (showsTriggerSubProvider ? "max-w-64 sm:max-w-88" : "max-w-48 sm:max-w-56"),
               props.triggerClassName,
             )}
             disabled={props.disabled}
@@ -576,7 +573,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               data-chat-provider-model-picker-subprovider
               className={cn(
                 "shrink-0 truncate",
-                subProviderDisplay === "compact-provider"
+                subProviderDisplay.shortTag
                   ? "max-w-24 rounded bg-foreground/[0.07] px-1.5 py-0.5 text-2xs font-medium leading-none text-muted-foreground"
                   : "max-w-28 text-xs text-muted-foreground/75",
               )}
