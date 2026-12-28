@@ -1,6 +1,6 @@
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import type { EnvironmentUsageStatus } from "@t3tools/client-runtime/state/usage-selection";
-import type { UsageProviderKind } from "@t3tools/contracts";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 import type { EnvironmentUsage } from "@t3tools/shared/usageMerge";
 import type { SubscriptionTotals, UsageSubscription } from "@t3tools/shared/usageSubscriptions";
 import { mSource, msg } from "gt-react";

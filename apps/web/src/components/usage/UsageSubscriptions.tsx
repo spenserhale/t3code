@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentUsageStatus } from "@t3tools/client-runtime/state/usage-selection";
-import { USAGE_CONTRACT_VERSION, type UsageProviderKind } from "@t3tools/contracts";
+import { USAGE_CONTRACT_VERSION, type UsageProviderKind } from "@t3tools/contracts/usage";
 import { formatPercent, formatTokens, formatUsd } from "@t3tools/shared/usageFormat";
 import { subscriptionUsage } from "@t3tools/shared/usageSubscriptions";
 import * as Schema from "effect/Schema";

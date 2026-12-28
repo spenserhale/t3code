@@ -273,9 +273,9 @@ describe("readOpenCodeUsage", () => {
             .map((record) => [record.model, record.reportedCostUsd]),
         );
         assert.deepStrictEqual(costs, {
-          "big-pickle": 0,
-          "beam-contributor": 0,
-          "deepseek-v4.1-flash": null,
+          "opencode/big-pickle": 0,
+          "opencode-go/beam-contributor": 0,
+          "opencode-go/deepseek-v4.1-flash": null,
         });
       }).pipe(Effect.provide(NodeServices.layer)),
   );
@@ -759,7 +759,7 @@ describe("openCodeUsageReader", () => {
       const records = yield* scanWithFreshModule(60_000);
       assert.deepStrictEqual(
         records.map((record) => [record.model, record.reportedCostUsd]),
-        [["big-pickle", 0]],
+        [["opencode/big-pickle", 0]],
       );
     }).pipe(Effect.provide(NodeServices.layer)),
   );

@@ -1,4 +1,5 @@
-import type { ServerProvider, UsageBucket, UsageProviderKind } from "@t3tools/contracts";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import type { UsageBucket, UsageProviderKind } from "@t3tools/contracts/usage";
 
 import type { LimitPresentations } from "./usageLimits.ts";
 import {
