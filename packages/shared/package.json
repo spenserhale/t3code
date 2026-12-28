@@ -36,6 +36,7 @@
     "./mobileSourceMaps": "./src/mobileSourceMaps.ts",
     "./model": "./src/model.ts",
     "./modelFamilyDefault": "./src/modelFamilyDefault.ts",
+    "./effortModelNormalization": "./src/effortModelNormalization.ts",
     "./advertisedEndpoint": "./src/advertisedEndpoint.ts",
     "./agentAwareness": "./src/agentAwareness.ts",
     "./git": "./src/git.ts",
