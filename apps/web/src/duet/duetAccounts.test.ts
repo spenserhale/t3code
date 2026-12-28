@@ -1,5 +1,6 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { BROWSER_PROFILE_MAX_COUNT, EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { BROWSER_PROFILE_MAX_COUNT } from "@t3tools/contracts/browserProfile";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {

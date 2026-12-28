@@ -23,7 +23,7 @@ vi.mock("~/browser/previewWebviewConfigState", () => ({
 }));
 vi.mock(import("~/state/primaryEnvironment"), async (original) => {
   const { Atom } = await import("effect/reactivity");
-  const { EnvironmentId } = await import("@t3tools/contracts");
+  const { EnvironmentId } = await import("@t3tools/contracts/baseSchemas");
   return {
     ...(await original()),
     primaryEnvironmentIdAtom: Atom.make<typeof EnvironmentId.Type | null>(

@@ -2,7 +2,7 @@ import {
   BROWSER_PROFILE_MAX_COUNT,
   BROWSER_PROFILE_NAME_MAX_LENGTH,
   type BrowserProfile,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/browserProfile";
 
 export const DUET_URL = "https://claude.ai/duet";
 /** claude.ai sends a signed-out /duet here itself; a new account starts on it directly. */
