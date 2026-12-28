@@ -185,6 +185,7 @@
   "apps/server/src/central/CentralHandlers.test.ts",
   "apps/server/src/central/centralHttp.test.ts",
   "apps/server/src/central/serverSettingsCentral.test.ts",
+  "apps/server/src/preview/BrowserLogins.test.ts",
   "apps/server/src/secrets/SecretCommands.test.ts",
   "apps/web/src/bootstrap.test.ts",
   "apps/web/src/browser/ElectronBrowserHost.browser.test.tsx",
