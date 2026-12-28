@@ -1,4 +1,4 @@
-import type { ServerProviderUsageBalance } from "@t3tools/contracts";
+import type { ServerProviderUsageBalance } from "@t3tools/contracts/providerUsageLimits";
 import { formatUsd } from "@t3tools/shared/usageFormat";
 import type { LimitAccount } from "@t3tools/shared/usageLimits";
 import { T, useGT, Var } from "gt-react-native";
