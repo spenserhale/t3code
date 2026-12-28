@@ -4,8 +4,11 @@ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { createModelSelection } from "@t3tools/shared/model";
 import { resolveProviderEffortSlider } from "@t3tools/shared/modelShortcuts";
+import { exhaustedUsageResetDeadlines } from "@t3tools/shared/usageLimits";
 
+import { useNowAfterDeadlines } from "~/hooks/useDeadline";
 import { useEnvironmentModelShortcuts } from "~/hooks/useModelShortcuts";
+import { useClientSettings } from "~/hooks/useSettings";
 import { announce } from "~/lib/announce";
 import type { ModelPickerEffortSlider } from "./EffortSlider";
 import {
@@ -37,6 +40,8 @@ function describeEffort(modelLabel: string, effortLabel: string | null) {
   return effortLabel === null ? modelLabel : `${modelLabel}, ${effortLabel.toLowerCase()} effort`;
 }
 
+const EMPTY_DEADLINES: ReadonlyArray<number> = [];
+
 /**
  * The slider the composer's model picker shows for the configured steps, and the shortcuts that
  * build it. Both are null where the environment does not keep a slider, and while several models
@@ -59,6 +64,12 @@ export function useComposerEffortSlider(
 ): ComposerEffortSliderForTab {
   const { environmentId, projectId, selectedModelSelection } = input;
   const shortcuts = useEnvironmentModelShortcuts(environmentId, projectId);
+  const hideExhaustedModelShortcuts = useClientSettings((s) => s.hideExhaustedModelShortcuts);
+  const limitClockMs = useNowAfterDeadlines(
+    hideExhaustedModelShortcuts
+      ? exhaustedUsageResetDeadlines(input.instanceEntries.map((entry) => entry.snapshot))
+      : EMPTY_DEADLINES,
+  );
   return (tabDriver) => {
     if (!shortcuts.effortSliderSupported || input.suspended) return null;
 
@@ -69,7 +80,12 @@ export function useComposerEffortSlider(
         : null;
     const sliderDriver = providerSlider ? driver : null;
     const configured = providerSlider?.steps ?? shortcuts.effortSlider;
-    const steps = resolveComposerEffortSteps(configured, input, sliderDriver);
+    const steps = resolveComposerEffortSteps(
+      configured,
+      input,
+      sliderDriver,
+      hideExhaustedModelShortcuts ? limitClockMs : null,
+    );
     const activeIndex = findActiveComposerEffortStep(
       steps,
       selectedModelSelection,

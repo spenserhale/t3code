@@ -714,6 +714,9 @@ export const ClientSettingsSchema = Schema.Struct({
   sidebarSearchFiltersEnabled: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
+  hideExhaustedModelShortcuts: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
   sidebarProjectGroupingMode: SidebarProjectGroupingMode.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_PROJECT_GROUPING_MODE)),
   ),
@@ -794,6 +797,7 @@ export const CLIENT_LABS_SETTING_KEYS = [
   "boringSidebarMultilineRows",
   "sidebarWorkingShelfOnTop",
   "sidebarThreadGroupTint",
+  "hideExhaustedModelShortcuts",
   "threadPopoutWindowsEnabled",
   "keepRunningInTray",
 ] as const satisfies ReadonlyArray<keyof ClientSettings>;

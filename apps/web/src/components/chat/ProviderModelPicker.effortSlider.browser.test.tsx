@@ -3,6 +3,7 @@ import type { ProviderOptionSelection } from "@t3tools/contracts/model";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
+  DEFAULT_CLIENT_SETTINGS,
   DEFAULT_SERVER_SETTINGS,
   type ModelFavorite,
   type ServerSettings,
@@ -13,6 +14,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 
+import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { render } from "../../../test/render";
 import { deriveProviderInstanceEntries } from "../../providerInstances";
 import type { EffortSliderStop } from "./EffortSlider";
@@ -43,6 +45,7 @@ function setup() {
   state.favorites = [];
   state.effortSliderSupported = true;
   state.settings = null;
+  __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
 }
 
 const instanceId = ProviderInstanceId.make("codex");
@@ -407,4 +410,117 @@ it("opens a favorite the way it always did on a server that keeps no efforts", a
   await row.click();
   expect(onFavoritePick).not.toHaveBeenCalled();
   await expect.element(page.getByRole("radio", { name: "Medium" })).toHaveFocus();
+});
+
+it("hides exhausted models from Favorites and effort sliders when the Labs toggle is enabled", async () => {
+  setup();
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    hideExhaustedModelShortcuts: true,
+  });
+  const futureReset = "2099-12-30T12:00:00.000Z";
+  const zaiSlug = "zai-coding-plan/glm-5";
+  const ollamaSlug = "ollama-cloud/qwen";
+  const exhaustedOpenCodeEntries = deriveProviderInstanceEntries([
+    entries[0]!.snapshot,
+    {
+      ...entries[0]!.snapshot,
+      instanceId: openCodeId,
+      driver: openCodeDriver,
+      models: [
+        withLevels(zaiSlug, "GLM-5", ["low", "high"]),
+        withLevels(ollamaSlug, "Qwen", ["low", "high"]),
+      ],
+      usageLimits: {
+        checkedAt: "2026-01-01T00:00:00.000Z",
+        windows: [
+          {
+            id: "zai_weekly",
+            kind: "weekly",
+            label: "Z.ai · Weekly",
+            providerIds: ["zai-coding-plan"],
+            usedPercent: 100,
+            resetsAt: futureReset,
+          },
+        ],
+      },
+    },
+  ]);
+  const exhaustedOptions = new Map([
+    ...options,
+    [
+      openCodeId,
+      [
+        { slug: zaiSlug, name: "GLM-5" },
+        { slug: ollamaSlug, name: "Qwen" },
+      ],
+    ],
+  ]);
+  state.favorites = [
+    { provider: openCodeId, model: zaiSlug },
+    { provider: openCodeId, model: ollamaSlug },
+    { provider: instanceId, model: "luna" },
+  ];
+  state.settings = {
+    ...DEFAULT_SERVER_SETTINGS,
+    effortSlider: [
+      selection(openCodeId, zaiSlug, "high"),
+      selection(openCodeId, ollamaSlug, "low"),
+      selection(instanceId, "luna", "high"),
+    ],
+  };
+
+  function ExhaustedPicker() {
+    const [current, setCurrent] = useState(() => selection(instanceId, "luna", "high"));
+    const onProviderModelSelect: Parameters<
+      typeof useComposerEffortSlider
+    >[0]["onProviderModelSelect"] = (inst, model, opts) =>
+      setCurrent({
+        instanceId: inst,
+        model,
+        ...(opts?.modelOptions ? { options: opts.modelOptions } : {}),
+      });
+    const effortSliderForTab = useComposerEffortSlider({
+      environmentId: EnvironmentId.make("local"),
+      projectId: null,
+      instanceEntries: exhaustedOpenCodeEntries,
+      modelOptionsByInstance: exhaustedOptions,
+      lockedProvider: null,
+      lockedContinuationGroupKey: null,
+      suspended: false,
+      selectedModelSelection: current,
+      reportedModelSelection: null,
+      getModelDisabledReason: () => null,
+      onProviderModelSelect,
+    });
+    return (
+      <ProviderModelPicker
+        environmentId={null}
+        activeInstanceId={current.instanceId}
+        model={current.model}
+        lockedProvider={null}
+        instanceEntries={exhaustedOpenCodeEntries}
+        modelOptionsByInstance={exhaustedOptions}
+        triggerAriaLabel="Choose model"
+        effortSliderForTab={effortSliderForTab}
+        effortColumn={<ComposerEffortColumn traits={null} />}
+        onInstanceModelChange={(inst, model) => onProviderModelSelect(inst, model)}
+      />
+    );
+  }
+
+  await using screen = await render(<ExhaustedPicker />);
+  await screen.getByRole("button", { name: "Choose model" }).click();
+  // Favorites tab hides GLM-5 while keeping Qwen and Luna, and shows the hidden count notice.
+  await expect.element(page.getByRole("option", { name: /Qwen/ })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: /Luna model/ })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: /GLM-5/ })).not.toBeInTheDocument();
+  await expect.element(page.getByTestId("hidden-exhausted-favorites-notice")).toBeVisible();
+  // Effort slider also omits the exhausted Z.ai stop and keeps the 2 usable stops.
+  await expect.element(slider().getByText("Qwen")).toBeVisible();
+  await expect.element(slider().getByText("Luna model")).toBeVisible();
+  await expect.element(slider().getByText("GLM-5")).not.toBeInTheDocument();
+  // Provider tab still shows GLM-5 so the user can always reach it directly.
+  await page.getByRole("button", { name: "OpenCode", exact: true }).click();
+  await expect.element(page.getByRole("option", { name: /GLM-5/ })).toBeVisible();
 });

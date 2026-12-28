@@ -14,6 +14,7 @@ import {
   buildEffortModelIndex,
   type EffortModelIndex,
 } from "@t3tools/shared/effortModelNormalization";
+import { exhaustedUsageResetDeadlines, isModelUsageExhausted } from "@t3tools/shared/usageLimits";
 import { useAtomValue } from "@effect/atom-react";
 import {
   formatProviderUpdateRequiredNotice,
@@ -74,6 +75,7 @@ import {
   resolveShortcutCommand,
   shortcutLabelForCommand,
 } from "../../keybindings";
+import { useNowAfterDeadlines } from "~/hooks/useDeadline";
 import { useEnvironmentModelShortcuts, useToggleModelFavorite } from "~/hooks/useModelShortcuts";
 import { useClientSettings, useEnvironmentModelPreferences } from "~/hooks/useSettings";
 import { analyzeInstanceSubProviders, hasProviderDisplay } from "./modelPickerSubProviders";
@@ -368,6 +370,8 @@ function WindowKeyDownListener({ onKeyDown }: { onKeyDown: (event: KeyboardEvent
   return null;
 }
 
+const EMPTY_DEADLINES: ReadonlyArray<number> = [];
+
 export const ModelPickerContent = memo(function ModelPickerContent(props: {
   environmentId: EnvironmentId | null;
   /** Keeps the open provider tab's catalog fresh for this directory. */
@@ -443,6 +447,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     props.projectId ?? null,
   );
   const { providerModelPreferences } = useEnvironmentModelPreferences(props.environmentId);
+  const hideExhaustedModelShortcuts = useClientSettings((s) => s.hideExhaustedModelShortcuts);
+  const limitClockMs = useNowAfterDeadlines(
+    hideExhaustedModelShortcuts
+      ? exhaustedUsageResetDeadlines(instanceEntries.map((entry) => entry.snapshot))
+      : EMPTY_DEADLINES,
+  );
   // Bumped when a provider default is applied so the list remounts and highlights that model.
   const [highlightEpoch, setHighlightEpoch] = useState(0);
   const entryByInstanceId = new Map(instanceEntries.map((entry) => [entry.instanceId, entry]));
@@ -544,6 +554,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       const entry = entryByInstanceId.get(favorite.provider);
       return (
         entry !== undefined &&
+        !(
+          hideExhaustedModelShortcuts &&
+          isModelUsageExhausted(entry.snapshot, favorite.model, limitClockMs)
+        ) &&
         (modelOptionsByInstance.get(favorite.provider) ?? []).some(
           (option) =>
             option.slug === favorite.model &&
@@ -888,6 +902,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     return out;
   })();
 
+  const isFavoriteHiddenByLimit = (instanceId: ProviderInstanceId, slug: string) =>
+    hideExhaustedModelShortcuts &&
+    isModelUsageExhausted(entryByInstanceId.get(instanceId)?.snapshot, slug, limitClockMs);
+
   const subProvidersByInstance = new Map(
     instanceEntries.flatMap((entry) =>
       entry.snapshot.subProviders?.length
@@ -932,7 +950,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     for (const model of flatModels) {
       if (!matchesLockedProvider(model)) continue;
       const isFavorite = favoritesSet.has(providerModelKey(model.instanceId, model.slug));
-      if (isFavorite) addRow("favorites");
+      if (isFavorite && !isFavoriteHiddenByLimit(model.instanceId, model.slug)) addRow("favorites");
       const splitSubProvider = splitInstanceIds.has(model.instanceId)
         ? subProviderSummaryByInstance.get(model.instanceId)?.bySlug.get(model.slug)
         : undefined;
@@ -1058,7 +1076,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     }
 
     if (effectiveSelectedTabKey === "favorites") {
-      result = result.filter((m) => favoritesSet.has(providerModelKey(m.instanceId, m.slug)));
+      result = result.filter(
+        (m) =>
+          favoritesSet.has(providerModelKey(m.instanceId, m.slug)) &&
+          !isFavoriteHiddenByLimit(m.instanceId, m.slug),
+      );
     } else if (selectedSubProviderTab) {
       result = result.filter(isInSelectedSubProvider);
     } else {
@@ -1075,6 +1097,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       instanceOrder: effectiveSelectedTabKey === "favorites" ? instanceOrder : [],
     });
   })();
+
+  const hiddenExhaustedFavoritesCount =
+    effectiveSelectedTabKey === "favorites" && !isSearching && hideExhaustedModelShortcuts
+      ? flatModels.filter(
+          (m) =>
+            matchesLockedProvider(m) &&
+            favoritesSet.has(providerModelKey(m.instanceId, m.slug)) &&
+            isFavoriteHiddenByLimit(m.instanceId, m.slug),
+        ).length
+      : 0;
 
   const legacySection = (() => {
     if (isSearching || effectiveSelectedTabKey === "favorites") {
@@ -1705,7 +1737,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               updateRequiredNotices={updateRequiredNotices}
               emptyLabel={
                 effectiveSelectedTabKey === "favorites" && !isSearching ? (
-                  gt`No favorites yet`
+                  hiddenExhaustedFavoritesCount > 0 ? (
+                    gt`All favorites are at their usage limit`
+                  ) : (
+                    gt`No favorites yet`
+                  )
                 ) : workspaceModelsScanning ? (
                   gt`Searching project models...`
                 ) : isSearching && selectedSubProviderTab !== null ? (
@@ -1724,6 +1760,20 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onRequestClose={onRequestClose}
               onOpenProviderSetup={onOpenProviderSetup}
             />
+            {hiddenExhaustedFavoritesCount > 0 && visibleModels.length > 0 ? (
+              <div
+                data-testid="hidden-exhausted-favorites-notice"
+                className="shrink-0 border-t border-border/50 px-3 py-1.5 text-xs text-muted-foreground"
+              >
+                {gt`${plural(
+                  { count: hiddenExhaustedFavoritesCount },
+                  {
+                    one: part`${{ count: hiddenExhaustedFavoritesCount }} favorite hidden (at usage limit)`,
+                    other: part`${{ count: hiddenExhaustedFavoritesCount }} favorites hidden (at usage limit)`,
+                  },
+                )}`}
+              </div>
+            ) : null}
             {props.listFooter}
           </div>
         </Combobox>
