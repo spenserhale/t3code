@@ -212,6 +212,7 @@ export function ProviderInstanceDetail({
   onFavoriteModelsChange,
   onToggleFavorite,
   onModelOrderChange,
+  defaultModelControl,
 }: {
   readonly environmentId: EnvironmentId;
   readonly instanceId: ProviderInstanceId;
@@ -252,6 +253,7 @@ export function ProviderInstanceDetail({
   readonly onFavoriteModelsChange: (next: ReadonlyArray<string>) => void;
   readonly onToggleFavorite: (model: string) => void;
   readonly onModelOrderChange: (next: ReadonlyArray<string>) => void;
+  readonly defaultModelControl?: ReactNode;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -752,6 +754,7 @@ export function ProviderInstanceDetail({
           hiddenModels={hiddenModels}
           favoriteModels={favoriteModels}
           modelOrder={modelOrder}
+          defaultModelControl={defaultModelControl}
           onChange={updateCustomModels}
           onHiddenModelsChange={onHiddenModelsChange}
           onFavoriteModelsChange={onFavoriteModelsChange}
