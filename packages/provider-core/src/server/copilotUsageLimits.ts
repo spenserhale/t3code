@@ -1,10 +1,9 @@
-import {
-  ForwardCompatibleArray,
-  ForwardCompatibleOptional,
-  type ServerProviderUsageCredit,
-  type ServerProviderUsageLimits,
-  type ServerProviderUsageWindow,
-} from "@t3tools/contracts";
+import { ForwardCompatibleArray, ForwardCompatibleOptional } from "@t3tools/contracts/baseSchemas";
+import type {
+  ServerProviderUsageCredit,
+  ServerProviderUsageLimits,
+  ServerProviderUsageWindow,
+} from "@t3tools/contracts/providerUsageLimits";
 import * as Arr from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";

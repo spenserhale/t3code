@@ -1,7 +1,7 @@
 import type {
   ServerProviderUsageLimits,
   ServerProviderUsageSubscription,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerUsageLimits";
 import {
   makeGitHubCopilotUsageLimitsReader,
   resolveGitHubEndpoints,
