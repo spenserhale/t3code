@@ -6112,6 +6112,7 @@ it.live("a desktop that draws the tab is told of a new password before it is wri
       attached: Stream.empty,
       isAttached: () => Effect.succeed(true),
       isShown: () => true,
+      isRecording: () => false,
       awaitShown: () => Effect.succeed(true),
       loadFailure: () => undefined,
       endpoint: () => Effect.succeed("ws://desktop/tab"),

@@ -3,7 +3,7 @@ import type {
   PreviewAutomationFillNewLoginRequest,
   PreviewAutomationFillNewLoginResult,
   PreviewNewPasswordField,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/previewLogin";
 import type * as Effect from "effect/Effect";
 import type { CDPSession, Page } from "playwright-core";
 
