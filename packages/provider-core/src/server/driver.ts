@@ -6,6 +6,13 @@ import type {
   AcpRegistrySetProviderInput,
 } from "@t3tools/contracts/acpRegistry";
 import type {
+  LiveVoiceAccountVoices,
+  LiveVoiceCallEvent,
+  LiveVoiceCallInput,
+  LiveVoiceError,
+  LiveVoiceReply,
+} from "@t3tools/contracts/liveVoice";
+import type {
   ProviderDriverKind,
   ResolvedProviderInstanceEnvironment,
   ProviderInstanceId,
@@ -45,6 +52,14 @@ export type ProviderWorkspaceSnapshot = ServerProvider &
     readonly workspaceModelsPending?: boolean;
   };
 
+export type LiveVoiceStartInput = Omit<LiveVoiceCallInput, "callId" | "openAiVoice">;
+
+export interface LiveVoiceSession {
+  /** Ends when the provider closes the call. */
+  readonly events: Stream.Stream<LiveVoiceCallEvent, LiveVoiceError>;
+  readonly reply: (reply: LiveVoiceReply) => Effect.Effect<void, LiveVoiceError>;
+}
+
 export interface ProviderInstance {
   readonly instanceId: ProviderInstanceId;
   readonly driverKind: ProviderDriverKind;
@@ -79,6 +94,14 @@ export interface ProviderInstance {
   readonly consumeResetCredit?: (
     creditId: string | undefined,
   ) => Effect.Effect<ProviderConsumeResetCreditOutcome, ProviderDriverError>;
+  readonly liveVoice?: {
+    /** Starts a live voice call that ends with the scope. */
+    readonly start: (
+      input: LiveVoiceStartInput,
+    ) => Effect.Effect<LiveVoiceSession, LiveVoiceError, Scope.Scope>;
+    readonly accountVoices: Effect.Effect<LiveVoiceAccountVoices, LiveVoiceError>;
+    readonly setAccountVoice: (voice: string) => Effect.Effect<void, LiveVoiceError>;
+  };
   readonly orchestrationAdapter: ProviderAdapter.ProviderAdapter["Service"];
   readonly textGeneration: ProviderTextGeneration;
   /** Its text generation can investigate a checkout read-only, which review guides need. */

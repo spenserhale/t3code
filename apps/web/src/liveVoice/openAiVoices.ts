@@ -1,0 +1,48 @@
+/** The Live API's voices with the accent each was made for. It has no endpoint that lists them. */
+export const OPENAI_LIVE_VOICES: ReadonlyArray<{
+  readonly id: string;
+  readonly name: string;
+  /** Missing for the general voices. */
+  readonly locale?: string;
+}> = [
+  { id: "marin", name: "Marin" },
+  { id: "cedar", name: "Cedar" },
+  { id: "gleam", name: "Gleam", locale: "en-US" },
+  { id: "meridian", name: "Meridian", locale: "en-US" },
+  { id: "delta", name: "Delta", locale: "en-US" },
+  { id: "cinder", name: "Cinder", locale: "en-US" },
+  { id: "halo", name: "Halo", locale: "en-GB" },
+  { id: "vesper", name: "Vesper", locale: "en-GB" },
+  { id: "pearl", name: "Pearl", locale: "en-AU" },
+  { id: "quartz", name: "Quartz", locale: "en-AU" },
+  { id: "ripple", name: "Ripple", locale: "en-AU" },
+  { id: "willow", name: "Willow", locale: "en-IE" },
+  { id: "stone", name: "Stone", locale: "en-IE" },
+  { id: "aabha", name: "Aabha", locale: "en-IN" },
+  { id: "beacon", name: "Beacon", locale: "en-PH" },
+  { id: "nuri", name: "Nuri", locale: "de" },
+  { id: "juni", name: "Juni", locale: "de" },
+  { id: "flitz", name: "Flitz", locale: "de" },
+  { id: "calandria", name: "Calandria", locale: "es-AR" },
+  { id: "compas", name: "Compás", locale: "es-AR" },
+  { id: "hornero", name: "Hornero", locale: "es-AR" },
+  { id: "luciernaga", name: "Luciérnaga", locale: "es-MX" },
+  { id: "destello", name: "Destello", locale: "es-MX" },
+  { id: "senda", name: "Senda", locale: "es-ES" },
+  { id: "lino", name: "Lino", locale: "es-ES" },
+  { id: "brise", name: "Brise", locale: "fr" },
+  { id: "sillage", name: "Sillage", locale: "fr" },
+  { id: "bossa", name: "Bossa", locale: "pt-BR" },
+  { id: "tempo", name: "Tempo", locale: "pt-BR" },
+  { id: "yomna", name: "Yomna", locale: "ar-EG" },
+  { id: "nader", name: "Nader", locale: "ar-EG" },
+  { id: "nira", name: "Nira", locale: "hi" },
+  { id: "harema", name: "Harema", locale: "ja" },
+  { id: "shida", name: "Shida", locale: "ja" },
+  { id: "noeul", name: "Noeul", locale: "ko" },
+  { id: "sandeul", name: "Sandeul", locale: "ko" },
+  { id: "bailin", name: "Bailin", locale: "zh" },
+  { id: "tanyang", name: "Tanyang", locale: "zh" },
+  { id: "yaz", name: "Yaz", locale: "tr" },
+  { id: "orkun", name: "Orkun", locale: "tr" },
+];
