@@ -9,8 +9,9 @@ import {
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
 import { createThreadWaitEnvironmentAtoms } from "@t3tools/client-runtime/state/threadWaits";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import * as Atom from "effect/reactivity/Atom";
 
 import { threadWaitLabel } from "../components/threadWait.logic";
 import { connectionAtomRuntime } from "../connection/runtime";

@@ -1,4 +1,5 @@
-import { EnvironmentId, ThreadId, ThreadWaitError } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ThreadWaitError } from "@t3tools/contracts/threadWait";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

@@ -3,15 +3,15 @@
  * `supportsThreadWaits`; `index(environmentId)` already does. Writes are
  * `setThreadWait` / `clearThreadWait` commands, run with a `{ environmentId, input }` target.
  */
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  type EnvironmentId,
   THREAD_WAIT_WS_METHODS,
-  type ThreadId,
   type ThreadWait,
   wouldCreateThreadWaitCycle,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadWait";
 import * as Option from "effect/Option";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import {

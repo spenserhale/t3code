@@ -1,11 +1,7 @@
 import { wouldCreateCycle } from "@t3tools/client-runtime/state/threadWaits";
-import {
-  type EnvironmentId,
-  isListedThreadLineage,
-  type ThreadId,
-  type ThreadWait,
-  type ThreadWaitErrorReason,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
+import type { ThreadWait, ThreadWaitErrorReason } from "@t3tools/contracts/threadWait";
 
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 

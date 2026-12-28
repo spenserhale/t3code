@@ -6,18 +6,19 @@
  */
 import type * as NodeSqlite from "node:sqlite";
 
+import { CommandId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2Command,
+  OrchestrationV2ThreadShell,
+} from "@t3tools/contracts/orchestrationV2";
 import {
-  CommandId,
-  type OrchestrationV2Command,
-  type OrchestrationV2ThreadShell,
-  type ThreadId,
   type ThreadWait,
   ThreadWaitError,
   type ThreadWaitClearInput,
   type ThreadWaitList,
   type ThreadWaitSetInput,
   wouldCreateThreadWaitCycle,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadWait";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

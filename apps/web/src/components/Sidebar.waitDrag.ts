@@ -1,5 +1,7 @@
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef, ThreadId, ThreadWait } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ThreadWait } from "@t3tools/contracts/threadWait";
 import { useSyncExternalStore } from "react";
 
 import {

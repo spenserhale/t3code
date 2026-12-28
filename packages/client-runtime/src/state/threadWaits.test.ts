@@ -1,4 +1,5 @@
-import { ThreadId, type ThreadWait } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadWait } from "@t3tools/contracts/threadWait";
 import { describe, expect, it } from "vite-plus/test";
 
 import { blockingCount, indexThreadWaits, waitingOn, wouldCreateCycle } from "./threadWaits.ts";
