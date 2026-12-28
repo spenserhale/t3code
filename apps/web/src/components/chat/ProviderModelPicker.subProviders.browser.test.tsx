@@ -1,10 +1,9 @@
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 import {
   DEFAULT_CLIENT_SETTINGS,
-  ProviderDriverKind,
-  ProviderInstanceId,
   type ModelPickerSubProviderDisplay,
-  type ServerProviderModel,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
