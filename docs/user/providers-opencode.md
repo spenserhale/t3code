@@ -16,6 +16,19 @@ T3 Code detects your installed version automatically. OpenCode 1.x has **Limited
 - **External server**: Set **Server URL** and password in provider settings (does not forward local `OPENCODE_SERVER_PASSWORD`).
 - **Updating a local service**: When **Server URL** points to a local OpenCode background service (using its exact host/port—`127.0.0.1` for `0.0.0.0`, `[::1]` for `[::]`, not `localhost`), T3 Code upgrades the CLI and restarts the service (interrupting active turns; configure service env vars with `opencode service set env <name> <value>`). Other external servers must be restarted manually.
 
+## Choose which OpenRouter providers a model uses
+
+Many providers serve the same model on OpenRouter, at different prices. On OpenCode 2, you can add a model name, such as `openrouter/deepseek-coding`, that only uses one to three of them.
+
+1. Open **Settings → Providers → OpenCode** and select **Pin providers** under **OpenRouter model names**. Or open the model picker on an OpenRouter model and select **Pin providers** at the bottom.
+2. Choose what the name is for. T3 Code suggests providers from OpenRouter's current prices, and you can change them.
+   - **Coding** suggests the cheapest providers for a long thread, where most of the context is cached. OpenRouter keeps each thread on one provider.
+   - **Quick tasks** sends each request to the cheapest provider.
+   - **Fast** sends each request to the provider writing the most tokens per second. OpenRouter shows speeds only to a signed-in key, so turn on **Show in Usage** for this OpenCode first.
+3. Keep **Zero data retention only** on to use only providers that do not store your prompts.
+
+T3 Code saves the name in OpenCode's own `opencode.json` or `opencode.jsonc` on that machine, so it works in OpenCode's terminal app too. If the file turns OpenRouter off with `disabled_providers` or `enabled_providers`, Settings offers to turn it back on. If **Server URL** is set, edit that server's configuration instead.
+
 ## Compaction, approvals, and catalog refresh
 
 - **Compaction**: Send `/compact` manually, or configure `compaction` (`auto`, `buffer`, `keep.tokens`) in `opencode.json` on OpenCode 2.

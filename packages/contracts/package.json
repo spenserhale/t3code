@@ -48,6 +48,7 @@
     "./modelSelection": "./src/modelSelection.ts",
     "./orchestrationDispatch": "./src/orchestrationDispatch.ts",
     "./orchestrationProject": "./src/orchestrationProject.ts",
+    "./openRouterRoutes": "./src/openRouterRoutes.ts",
     "./orchestrationV2": "./src/orchestrationV2.ts",
     "./orchestratorMcp": "./src/orchestratorMcp.ts",
     "./peerLink": "./src/peerLink.ts",

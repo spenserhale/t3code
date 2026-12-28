@@ -10,6 +10,12 @@ import type {
   ResolvedProviderInstanceEnvironment,
   ProviderInstanceId,
 } from "@t3tools/contracts/providerInstance";
+import type {
+  OpenRouterAliasSaveInput,
+  OpenRouterAliasSaveResult,
+  OpenRouterAliasesResult,
+  OpenRouterRoutesResult,
+} from "@t3tools/contracts/openRouterRoutes";
 import type { ProviderConsumeResetCreditOutcome } from "@t3tools/contracts/providerUsageLimits";
 import type {
   ProviderRuntimeModeLimit,
@@ -81,6 +87,19 @@ export interface ProviderInstance {
   ) => Effect.Effect<ProviderConsumeResetCreditOutcome, ProviderDriverError>;
   readonly orchestrationAdapter: ProviderAdapter.ProviderAdapter["Service"];
   readonly textGeneration: ProviderTextGeneration;
+  /** Model names in the agent's own config that send an OpenRouter model to chosen providers. */
+  readonly openRouterAliases?: {
+    readonly routes: (
+      modelId: string,
+    ) => Effect.Effect<OpenRouterRoutesResult, ProviderDriverError>;
+    readonly list: Effect.Effect<OpenRouterAliasesResult, ProviderDriverError>;
+    readonly save: (
+      input: OpenRouterAliasSaveInput,
+    ) => Effect.Effect<OpenRouterAliasSaveResult, ProviderDriverError>;
+    readonly remove: (id: string) => Effect.Effect<OpenRouterAliasesResult, ProviderDriverError>;
+    /** Lets the agent use OpenRouter where its config says not to. */
+    readonly turnOn: Effect.Effect<OpenRouterAliasesResult, ProviderDriverError>;
+  };
   /** Its text generation can investigate a checkout read-only, which review guides need. */
   readonly investigatesCheckout?: boolean;
   readonly auth?: ProviderAuthController;
