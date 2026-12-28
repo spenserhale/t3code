@@ -2884,7 +2884,9 @@ export const make = Effect.gen(function* () {
       (fills ??= new Map(rates)).set(key, {
         inputCostPerToken: price.inputUsdPerM / 1_000_000,
         outputCostPerToken: price.outputUsdPerM / 1_000_000,
-        cacheReadCostPerToken: (price.cachedInputUsdPerM ?? price.inputUsdPerM) / 1_000_000,
+        // Unknown stays null, as in the published table: cost uses the input price, savings show as unknown.
+        cacheReadCostPerToken:
+          price.cachedInputUsdPerM === undefined ? null : price.cachedInputUsdPerM / 1_000_000,
         cacheCreationCostPerToken: price.inputUsdPerM / 1_000_000,
         cacheCreation1hCostPerToken: price.inputUsdPerM / 1_000_000,
         fast: null,

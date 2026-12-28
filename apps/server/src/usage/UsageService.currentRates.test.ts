@@ -1,4 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off - the service reads provider homes on disk.
+// oxlint-disable effecttsgo/node-builtin-import -- the service reads provider homes on disk.
+// oxlint-disable t3code/no-mock-soup-in-tests -- the catalog is canned, and a rate read never calls the other mocks.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -10,7 +11,9 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
-import { HttpClient, HttpClientResponse, type HttpClientRequest } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as CursorAccountReader from "@t3tools/provider-cursor/server/CursorAccountReader";
 import * as CursorUsageAccounts from "@t3tools/provider-cursor/server/CursorUsageAccounts";
 import { MuseUsageHome } from "@t3tools/provider-muse/server";
@@ -157,6 +160,7 @@ it.effect("fills unpriced ids from the catalog and never reprices others", () =>
     assert.strictEqual(lookupRate(rates.table, "y")?.inputCostPerToken, 9e-7);
     assert.strictEqual(rates.table.get("x")?.inputCostPerToken, 0.24e-6);
     assert.strictEqual(rates.table.get("x")?.outputCostPerToken, 0.96e-6);
+    assert.strictEqual(rates.table.get("x")?.cacheReadCostPerToken, null);
     assert.strictEqual(rates.table.get("x")?.fast, null);
     assert.strictEqual(rates.table.get("x")?.ultrafast, null);
     // A catalog cache price maps to the cached-input rate; cache writes price at input.
@@ -197,7 +201,7 @@ it.effect("leaves the published table alone with no catalog service in the conte
           {
             inputCostPerToken: 9e-7,
             outputCostPerToken: 2e-6,
-            cacheReadCostPerToken: 9e-7,
+            cacheReadCostPerToken: null,
             cacheCreationCostPerToken: 9e-7,
             cacheCreation1hCostPerToken: 9e-7,
             fast: null,

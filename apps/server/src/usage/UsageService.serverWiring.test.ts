@@ -1,5 +1,6 @@
-// @effect-diagnostics nodeBuiltinImport:off - the fixture seeds the catalog cache with plain
+// oxlint-disable effecttsgo/node-builtin-import -- the fixture seeds the catalog cache with plain
 // node calls, before any Effect service exists.
+// oxlint-disable t3code/no-mock-soup-in-tests -- the mocked services are the ones a rate read never calls.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -10,7 +11,8 @@ import { assert, it } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 import * as ServerConfig from "../config.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";

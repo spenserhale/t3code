@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - the fixture writes OpenCode's auth file into a
+// oxlint-disable effecttsgo/node-builtin-import -- the fixture writes OpenCode's auth file into a
 // private data home with plain node calls, before any Effect service exists.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
@@ -15,7 +15,9 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import type * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 import * as ServerConfig from "../config.ts";
 import * as UnlidCatalogRates from "./UnlidCatalogRates.ts";

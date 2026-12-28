@@ -11,7 +11,8 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import type * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 import * as ServerConfig from "../config.ts";
 
@@ -46,7 +47,7 @@ const AuthFile = Schema.Struct({ unlid: Schema.optionalKey(Schema.Unknown) });
 const ApiAuth = Schema.Struct({ type: Schema.Literal("api"), key: Schema.String });
 const decodeAuthFile = Schema.decodeEffect(Schema.fromJsonString(AuthFile));
 const decodeApiAuth = Schema.decodeUnknownOption(ApiAuth);
-const emptyAuthFile: Schema.Schema.Type<typeof AuthFile> = {};
+const emptyAuthFile: typeof AuthFile.Type = {};
 
 // The envelope is the only shape worth a schema; items decode one by one so a bad one is skipped.
 const CatalogResponse = Schema.Struct({ data: Schema.Array(Schema.Unknown) });
@@ -67,7 +68,7 @@ const decodePricedItem = Schema.decodeUnknownOption(PricedItem);
 const decodeRawPricing = Schema.decodeUnknownOption(RawPricing);
 
 const toCatalog = (
-  models: Record<string, Schema.Schema.Type<typeof CacheEntry>>,
+  models: Record<string, typeof CacheEntry.Type>,
 ): Record<string, UnlidModelPrice> =>
   Object.fromEntries(
     Object.entries(models).map(([id, price]) => [
@@ -78,7 +79,7 @@ const toCatalog = (
 
 const toCacheModels = (
   catalog: Record<string, UnlidModelPrice>,
-): Record<string, Schema.Schema.Type<typeof CacheEntry>> =>
+): Record<string, typeof CacheEntry.Type> =>
   Object.fromEntries(
     Object.entries(catalog).map(([id, price]) => [
       id,
