@@ -62,7 +62,7 @@ import {
   useEnvironmentModelPreferences,
   useToggleEnvironmentModelFavorite,
 } from "~/hooks/useSettings";
-import { analyzeInstanceSubProviders } from "./modelPickerSubProviders";
+import { analyzeInstanceSubProviders, hasProviderDisplay } from "./modelPickerSubProviders";
 import { announce } from "~/lib/announce";
 import { cn } from "~/lib/utils";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
@@ -648,9 +648,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         : [],
     ),
   );
-  const subProviderDisplay = useClientSettings(
-    (settings) => settings.modelPickerSubProviderDisplay,
-  );
+  const subProviderDisplay = useClientSettings((settings) => settings.modelPickerProviderDisplay);
   const subProviderSummaryByInstance = new Map(
     instanceEntries.map((entry) => [
       entry.instanceId,
@@ -995,7 +993,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         ref={pickerContentRef}
         className={cn(
           "relative flex w-screen flex-row overflow-hidden",
-          subProviderDisplay === "wider" ? "max-w-128" : "max-w-90",
+          subProviderDisplay.wide ? "max-w-128" : "max-w-90",
           props.docked ? "max-sm:h-56 max-sm:w-full max-sm:max-w-none" : "max-h-86.5",
         )}
         // Docked, the popup sets the height; a minimum here would overflow short windows.
@@ -1251,7 +1249,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                 const instanceSummary = subProviderSummaryByInstance.get(model.instanceId);
                 const resolvedSubProvider = instanceSummary?.bySlug.get(model.slug);
                 const rowSubProvider =
-                  subProviderDisplay !== "default" && instanceSummary?.isMultiSubProvider
+                  hasProviderDisplay(subProviderDisplay) && instanceSummary?.isMultiSubProvider
                     ? (resolvedSubProvider?.label ?? model.subProvider)
                     : model.subProvider;
                 return (
