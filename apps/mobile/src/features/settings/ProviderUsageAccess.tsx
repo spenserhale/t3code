@@ -8,7 +8,7 @@ import { useGT, useMessages } from "gt-react-native";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 
-/** Whether T3 Code may read an agent's usage, and what it reads. */
+/** Whether SECode may read an agent's usage, and what it reads. */
 export function ProviderUsageAccess(props: {
   readonly instance: ProviderInstanceConfig;
   readonly disabled: boolean;

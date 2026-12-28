@@ -28,7 +28,7 @@ it("follows an install by what the environment reports, until it reports the pro
     kind: "offer",
     note: "Runs OpenAI's installer, which may also change your shell profile.",
   });
-  // T3 Code downloads this one into its own folder.
+  // SECode downloads this one into its own folder.
   const chatGpt = { ...codex, runtimePaths: { homePath: "/home/.codex", shadowHomePath: null } };
   expect(step(idle, chatGpt)).toMatchObject({
     note: "Downloads 97 MB to Mac mini.",

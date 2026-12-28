@@ -24,7 +24,7 @@ const FIRST_CLASS_AGENT_IDS: ReadonlySet<string> = new Set(
   providerClients.definitions.flatMap((definition) => definition.acpRegistryAgentIds ?? []),
 );
 
-/** Whether T3 Code runs this registry agent as a provider of its own, so the search leaves it out. */
+/** Whether SECode runs this registry agent as a provider of its own, so the search leaves it out. */
 export const isFirstClassAcpAgent = ({ id }: Pick<AcpRegistrySearchAgent, "id">): boolean =>
   FIRST_CLASS_AGENT_IDS.has(id);
 
