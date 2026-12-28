@@ -1,9 +1,16 @@
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProviderUsageLimits } from "@t3tools/contracts/providerUsageLimits";
+import {
+  DEFAULT_PROVIDER_HEALTH_REFRESH_INTERVAL,
+  type ServerSettings,
+} from "@t3tools/contracts/settings";
 import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
 import { workspaceUsage } from "@t3tools/provider-core/server/usageLimits";
+import { resolveServerBackgroundActivitySettings } from "@t3tools/shared/backgroundActivitySettings";
 import type * as Digest from "effect/crypto/Digest";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
 import type * as HttpClient from "effect/http/HttpClient";
@@ -19,6 +26,30 @@ import {
   readZaiCodingPlanUsageLimits,
 } from "./zaiUsageLimits.ts";
 
+export const DEFAULT_OPENCODE_SUBSCRIPTION_REFRESH_INTERVAL = Duration.minutes(15);
+
+/**
+ * Interval for periodic OpenCode subscription usage refreshes: 15 minutes by default, or the
+ * configured `providerHealthRefreshInterval` when customized in Settings.
+ */
+export function resolveOpenCodeSubscriptionRefreshInterval(settings: ServerSettings): {
+  readonly interval: Duration.Duration;
+  readonly customized: boolean;
+} {
+  const resolved = resolveServerBackgroundActivitySettings(settings);
+  const customized =
+    Duration.toMillis(resolved.providerHealthRefreshInterval) !==
+      Duration.toMillis(DEFAULT_PROVIDER_HEALTH_REFRESH_INTERVAL) ||
+    (settings.backgroundActivity.profile === "custom" &&
+      settings.backgroundActivity.overrides.providerHealthRefreshInterval !== undefined);
+  return {
+    interval: customized
+      ? resolved.providerHealthRefreshInterval
+      : DEFAULT_OPENCODE_SUBSCRIPTION_REFRESH_INTERVAL,
+    customized,
+  };
+}
+
 /**
  * Reads the subscriptions an OpenCode account can hold, OpenCode's own (`openCodeLimits`, Go or a
  * Console workspace), the Z.ai Coding Plan, Ollama Cloud and Unlid's prepaid balance, as the
@@ -33,12 +64,20 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
     readonly serverUrl: string;
     readonly environment: NodeJS.ProcessEnv;
     readonly openCodeLimits: Effect.Effect<ServerProviderUsageLimits>;
+    /** OpenCode's own probe without starting a managed server, used on periodic refreshes while idle. */
+    readonly httpOnlyOpenCodeLimits?: Effect.Effect<ServerProviderUsageLimits> | undefined;
     readonly trackOpenRouterFreeLimits?: Effect.Effect<boolean> | undefined;
   }) {
     const services = yield* Effect.context<
       FileSystem.FileSystem | Path.Path | HttpClient.HttpClient | Digest.Digest
     >();
-    const readOpenCodeLimits = yield* keepLastGoodUsageLimits(input.openCodeLimits);
+    const lastOpenCodeRef = yield* Ref.make<ServerProviderUsageLimits | undefined>(undefined);
+    const readOpenCodeLimits = (yield* keepLastGoodUsageLimits(input.openCodeLimits)).pipe(
+      Effect.tap((limits) => Ref.set(lastOpenCodeRef, limits)),
+    );
+    const readHttpOnlyOpenCodeLimits = (yield* keepLastGoodUsageLimits(
+      input.httpOnlyOpenCodeLimits ?? input.openCodeLimits,
+    )).pipe(Effect.tap((limits) => Ref.set(lastOpenCodeRef, limits)));
     const readZaiLimits = yield* keepLastGoodUsageLimits(readZaiCodingPlanUsageLimits(input));
     const readOllamaLimits = yield* keepLastGoodUsageLimits(
       yield* makeOllamaCloudUsageLimits(input),
@@ -63,43 +102,64 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
         integrationId: "github-copilot-enterprise",
       }),
     );
-    const usageLimits = Effect.all(
-      {
-        openCodeLimits: readOpenCodeLimits,
-        zaiLimits: readZaiLimits,
-        ollamaLimits: readOllamaLimits,
-        unlidLimits: readUnlidLimits,
-        openRouterLimits: readOpenRouterLimits,
-        copilotLimits: readCopilotLimits,
-        copilotEnterpriseLimits: readCopilotEnterpriseLimits,
-      },
-      { concurrency: "unbounded" },
-    ).pipe(
-      Effect.flatMap(
-        ({
-          openCodeLimits,
-          zaiLimits,
-          ollamaLimits,
-          unlidLimits,
-          openRouterLimits,
-          copilotLimits,
-          copilotEnterpriseLimits,
-        }) =>
-          combineUsageLimits([
-            openCodeSubscription(openCodeLimits),
-            { id: "zai-coding-plan", label: "Z.ai", limits: zaiLimits },
-            { id: "ollama-cloud", label: "Ollama Cloud", limits: ollamaLimits },
-            { id: "unlid", label: "Unlid", limits: unlidLimits },
-            { id: "openrouter", label: "OpenRouter", limits: openRouterLimits },
-            { id: "github-copilot", label: "GitHub Copilot", limits: copilotLimits },
-            {
-              id: "github-copilot-enterprise",
-              label: "GitHub Copilot Enterprise",
-              limits: copilotEnterpriseLimits,
-            },
-          ]).pipe(Effect.tap((combined) => keepWorkspaceUsage(combined, openCodeLimits))),
+    const readAllWithOpenCode = (openCodeProbe: Effect.Effect<ServerProviderUsageLimits>) =>
+      Effect.all(
+        {
+          openCodeLimits: openCodeProbe,
+          zaiLimits: readZaiLimits,
+          ollamaLimits: readOllamaLimits,
+          unlidLimits: readUnlidLimits,
+          openRouterLimits: readOpenRouterLimits,
+          copilotLimits: readCopilotLimits,
+          copilotEnterpriseLimits: readCopilotEnterpriseLimits,
+        },
+        { concurrency: "unbounded" },
+      ).pipe(
+        Effect.flatMap(
+          ({
+            openCodeLimits,
+            zaiLimits,
+            ollamaLimits,
+            unlidLimits,
+            openRouterLimits,
+            copilotLimits,
+            copilotEnterpriseLimits,
+          }) =>
+            combineUsageLimits([
+              openCodeSubscription(openCodeLimits),
+              { id: "zai-coding-plan", label: "Z.ai", limits: zaiLimits },
+              { id: "ollama-cloud", label: "Ollama Cloud", limits: ollamaLimits },
+              { id: "unlid", label: "Unlid", limits: unlidLimits },
+              { id: "openrouter", label: "OpenRouter", limits: openRouterLimits },
+              { id: "github-copilot", label: "GitHub Copilot", limits: copilotLimits },
+              {
+                id: "github-copilot-enterprise",
+                label: "GitHub Copilot Enterprise",
+                limits: copilotEnterpriseLimits,
+              },
+            ]).pipe(Effect.tap((combined) => keepWorkspaceUsage(combined, openCodeLimits))),
+        ),
+        Effect.provide(services),
+      );
+    const usageLimits = readAllWithOpenCode(readOpenCodeLimits);
+    // Reuses a previously fetched Console workspace instead of starting OpenCode 2 while idle,
+    // while still refreshing HTTP-only subscriptions (Z.ai, Ollama, Unlid, OpenRouter, Copilot, Go).
+    const httpOnlyUsageLimits = readAllWithOpenCode(
+      Ref.get(lastOpenCodeRef).pipe(
+        Effect.flatMap((last) => {
+          if (last?.credentialFingerprint?.startsWith("workspace:")) return Effect.succeed(last);
+          const fallbackWorkspace = last ? workspaceUsage.get(last) : undefined;
+          return fallbackWorkspace
+            ? readHttpOnlyOpenCodeLimits.pipe(
+                Effect.tap((next) =>
+                  Effect.sync(() => {
+                    if (next !== fallbackWorkspace) workspaceUsage.set(next, fallbackWorkspace);
+                  }),
+                ),
+              )
+            : readHttpOnlyOpenCodeLimits;
+        }),
       ),
-      Effect.provide(services),
     );
 
     // Z.ai is the only OpenCode subscription that banks quota resets. `refreshSnapshot` runs after
@@ -122,7 +182,7 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
         Effect.tap((outcome) => (outcome === "reset" ? refreshSnapshot : Effect.void)),
       );
 
-    return { usageLimits, consumeResetCredit };
+    return { usageLimits, httpOnlyUsageLimits, consumeResetCredit };
   },
 );
 

@@ -12,6 +12,7 @@ import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import type { OpenCodeSettings } from "../settings.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
@@ -678,6 +679,275 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
       );
       assert.isAbove(quotaReads, 1);
     }).pipe(Effect.scoped, Effect.provide(TestClock.layer())),
+  );
+
+  it.effect(
+    "refreshes HTTP subscriptions on the interval without restarting an idle OpenCode 2 server",
+    () =>
+      Effect.gen(function* () {
+        let serverStarts = 0;
+        let zaiReads = 0;
+        let serverRunning = true;
+        const server = HttpClient.make((request) => {
+          const url = new URL(request.url);
+          if (url.hostname === "api.z.ai") {
+            const quota = url.pathname.endsWith("/quota/limit");
+            if (quota) zaiReads += 1;
+            const data = quota
+              ? {
+                  limits: [
+                    { type: "TOKENS_LIMIT", unit: 6, percentage: zaiReads === 1 ? 100 : 12 },
+                  ],
+                }
+              : { fiveHourResets: [], weekResets: [] };
+            return Effect.succeed(
+              HttpClientResponse.fromWeb(request, Response.json({ success: true, data })),
+            );
+          }
+          if (url.pathname === "/api/experimental/usage/limits") {
+            return Effect.succeed(
+              HttpClientResponse.fromWeb(
+                request,
+                Response.json({
+                  location: { directory: "/work" },
+                  data: {
+                    workspace: {
+                      id: "ws_idle",
+                      name: "Workspace",
+                      usageURL: "https://opencode.ai/console",
+                    },
+                    go: {
+                      rolling: {
+                        percent: 10,
+                        limited: false,
+                        resetsAt: Date.parse("2026-12-07T00:00:00Z"),
+                      },
+                      weekly: {
+                        percent: 20,
+                        limited: false,
+                        resetsAt: Date.parse("2026-12-07T00:00:00Z"),
+                      },
+                      monthly: {
+                        percent: 5,
+                        limited: false,
+                        resetsAt: Date.parse("2026-12-07T00:00:00Z"),
+                      },
+                    },
+                    budgets: [],
+                  },
+                }),
+              ),
+            );
+          }
+          const body =
+            url.pathname === "/api/info"
+              ? JSON.parse(OPENCODE_2_RESPONSES["/api/info"].body)
+              : {
+                  location: { directory: "/work" },
+                  data:
+                    url.pathname === "/api/model"
+                      ? [openCode2Model("opencode", "big-pickle", "Big Pickle")]
+                      : [],
+                };
+          return Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(body)));
+        });
+        const runtime = {
+          ...openCode2Runtime,
+          startOpenCodeServerProcess: ({
+            verify,
+          }: Parameters<
+            OpenCodeRuntime.OpenCodeRuntime["Service"]["startOpenCodeServerProcess"]
+          >[0]) =>
+            Effect.gen(function* () {
+              serverStarts += 1;
+              const url = "http://127.0.0.1:4096";
+              const version = verify ? yield* verify(url) : "2.0.18";
+              return {
+                url,
+                version,
+                isRunning: Effect.sync(() => serverRunning),
+                exitCode: Effect.never,
+              };
+            }),
+        };
+        const instance = yield* OpenCodeDriver.create({
+          instanceId: ProviderInstanceId.make("opencode-idle-http-refresh"),
+          usageAccess: Effect.succeed(true),
+          displayName: undefined,
+          environment: [
+            {
+              name: "OPENCODE_AUTH_CONTENT",
+              sensitive: true,
+              value: JSON.stringify({
+                "zai-coding-plan": { type: "api", key: "test-zai-key" },
+              }),
+            },
+            { name: "OPENCODE_API_KEY", sensitive: true, value: "" },
+          ],
+          enabled: true,
+          config: OpenCodeDriver.defaultConfig(),
+        }).pipe(
+          Effect.provide(TestProviderHost.layer()),
+          Effect.provideService(HttpClient.HttpClient, server),
+          Effect.provideService(OpenCodeRuntime.OpenCodeRuntime, runtime),
+        );
+        const firstRead = yield* instance.snapshot.streamChanges.pipe(
+          Stream.map((entry) => entry.usageLimits),
+          Stream.filter((limits) => (limits?.windows.length ?? 0) > 0),
+          Stream.take(1),
+          Stream.runCollect,
+          Effect.forkChild,
+        );
+        yield* TestClock.adjust("5 seconds");
+        const [first] = Array.from(yield* Fiber.join(firstRead));
+        assert.strictEqual(first?.windows.find((w) => w.id === "zai_weekly")?.usedPercent, 100);
+        assert.strictEqual(first?.windows.find((w) => w.id === "go_weekly")?.usedPercent, 20);
+        const startsAfterInit = serverStarts;
+
+        // OpenCode 2 stops after idle TTL; default cadence waits 15 minutes before refreshing Z.ai.
+        serverRunning = false;
+        yield* TestClock.adjust("10 minutes");
+        assert.strictEqual(zaiReads, 1);
+        assert.strictEqual(serverStarts, startsAfterInit);
+
+        const refreshed = yield* instance.snapshot.streamChanges.pipe(
+          Stream.map((entry) => entry.usageLimits),
+          Stream.filter(
+            (limits) => limits?.windows.find((w) => w.id === "zai_weekly")?.usedPercent === 12,
+          ),
+          Stream.take(1),
+          Stream.runCollect,
+          Effect.forkChild,
+        );
+        yield* TestClock.adjust("5 minutes");
+        const [second] = Array.from(yield* Fiber.join(refreshed));
+        assert.strictEqual(second?.windows.find((w) => w.id === "zai_weekly")?.usedPercent, 12);
+        assert.strictEqual(second?.windows.find((w) => w.id === "go_weekly")?.usedPercent, 20);
+        assert.strictEqual(serverStarts, startsAfterInit);
+        assert.strictEqual(zaiReads, 2);
+      }).pipe(Effect.scoped, Effect.provide(TestClock.layer())),
+  );
+
+  it.effect(
+    "honors a customized providerHealthRefreshInterval override for idle HTTP subscriptions",
+    () =>
+      Effect.gen(function* () {
+        let serverStarts = 0;
+        let zaiReads = 0;
+        let serverRunning = true;
+        const server = HttpClient.make((request) => {
+          const url = new URL(request.url);
+          if (url.hostname === "api.z.ai") {
+            const quota = url.pathname.endsWith("/quota/limit");
+            if (quota) zaiReads += 1;
+            const data = quota
+              ? {
+                  limits: [
+                    { type: "TOKENS_LIMIT", unit: 6, percentage: zaiReads === 1 ? 100 : 12 },
+                  ],
+                }
+              : { fiveHourResets: [], weekResets: [] };
+            return Effect.succeed(
+              HttpClientResponse.fromWeb(request, Response.json({ success: true, data })),
+            );
+          }
+          if (url.pathname === "/api/experimental/usage/limits") {
+            return Effect.succeed(
+              HttpClientResponse.fromWeb(request, new Response(null, { status: 404 })),
+            );
+          }
+          const body =
+            url.pathname === "/api/info"
+              ? JSON.parse(OPENCODE_2_RESPONSES["/api/info"].body)
+              : {
+                  location: { directory: "/work" },
+                  data:
+                    url.pathname === "/api/model"
+                      ? [openCode2Model("opencode", "big-pickle", "Big Pickle")]
+                      : [],
+                };
+          return Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(body)));
+        });
+        const runtime = {
+          ...openCode2Runtime,
+          startOpenCodeServerProcess: ({
+            verify,
+          }: Parameters<
+            OpenCodeRuntime.OpenCodeRuntime["Service"]["startOpenCodeServerProcess"]
+          >[0]) =>
+            Effect.gen(function* () {
+              serverStarts += 1;
+              const url = "http://127.0.0.1:4096";
+              const version = verify ? yield* verify(url) : "2.0.18";
+              return {
+                url,
+                version,
+                isRunning: Effect.sync(() => serverRunning),
+                exitCode: Effect.never,
+              };
+            }),
+        };
+        const instance = yield* OpenCodeDriver.create({
+          instanceId: ProviderInstanceId.make("opencode-idle-custom-interval"),
+          usageAccess: Effect.succeed(true),
+          displayName: undefined,
+          environment: [
+            {
+              name: "OPENCODE_AUTH_CONTENT",
+              sensitive: true,
+              value: JSON.stringify({
+                "zai-coding-plan": { type: "api", key: "test-zai-key" },
+              }),
+            },
+            { name: "OPENCODE_API_KEY", sensitive: true, value: "" },
+          ],
+          enabled: true,
+          config: OpenCodeDriver.defaultConfig(),
+        }).pipe(
+          Effect.provide(
+            TestProviderHost.layer({
+              settings: {
+                ...DEFAULT_SERVER_SETTINGS,
+                backgroundActivity: {
+                  schemaVersion: 1,
+                  profile: "custom",
+                  baseProfile: "balanced",
+                  overrides: { providerHealthRefreshInterval: Duration.minutes(2) },
+                },
+              },
+            }),
+          ),
+          Effect.provideService(HttpClient.HttpClient, server),
+          Effect.provideService(OpenCodeRuntime.OpenCodeRuntime, runtime),
+        );
+        const firstRead = yield* instance.snapshot.streamChanges.pipe(
+          Stream.map((entry) => entry.usageLimits),
+          Stream.filter((limits) => (limits?.windows.length ?? 0) > 0),
+          Stream.take(1),
+          Stream.runCollect,
+          Effect.forkChild,
+        );
+        yield* TestClock.adjust("5 seconds");
+        const [first] = Array.from(yield* Fiber.join(firstRead));
+        assert.strictEqual(first?.windows.find((w) => w.id === "zai_weekly")?.usedPercent, 100);
+        const startsAfterInit = serverStarts;
+
+        serverRunning = false;
+        const refreshed = yield* instance.snapshot.streamChanges.pipe(
+          Stream.map((entry) => entry.usageLimits),
+          Stream.filter(
+            (limits) => limits?.windows.find((w) => w.id === "zai_weekly")?.usedPercent === 12,
+          ),
+          Stream.take(1),
+          Stream.runCollect,
+          Effect.forkChild,
+        );
+        yield* TestClock.adjust("2 minutes");
+        const [second] = Array.from(yield* Fiber.join(refreshed));
+        assert.strictEqual(second?.windows.find((w) => w.id === "zai_weekly")?.usedPercent, 12);
+        assert.strictEqual(serverStarts, startsAfterInit);
+        assert.strictEqual(zaiReads, 2);
+      }).pipe(Effect.scoped, Effect.provide(TestClock.layer())),
   );
 
   it.effect(

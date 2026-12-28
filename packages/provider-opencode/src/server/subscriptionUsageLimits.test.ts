@@ -1,8 +1,10 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { makeUnavailableUsageLimits } from "@t3tools/provider-core/server/usageLimits";
 import { assert, describe, it } from "@effect/vitest";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -10,7 +12,11 @@ import * as HttpClient from "effect/http/HttpClient";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
-import { makeSubscriptionUsageLimits } from "./subscriptionUsageLimits.ts";
+import {
+  DEFAULT_OPENCODE_SUBSCRIPTION_REFRESH_INTERVAL,
+  makeSubscriptionUsageLimits,
+  resolveOpenCodeSubscriptionRefreshInterval,
+} from "./subscriptionUsageLimits.ts";
 
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
@@ -257,4 +263,138 @@ describe("makeSubscriptionUsageLimits", () => {
       }).pipe(Effect.provide(api.layer));
     },
   );
+
+  it.effect(
+    "httpOnlyUsageLimits refreshes HTTP subscriptions without re-running a Console workspace probe",
+    () => {
+      let openCodeReads = 0;
+      let zaiPercent = 100;
+      const layer = Layer.mergeAll(
+        NodeServices.layer,
+        NodeCrypto.layer,
+        Layer.succeed(
+          HttpClient.HttpClient,
+          HttpClient.make((request) => {
+            const url = new URL(request.url);
+            const body = url.pathname.endsWith("/quota/limit")
+              ? {
+                  success: true,
+                  data: { limits: [{ type: "TOKENS_LIMIT", unit: 6, percentage: zaiPercent }] },
+                }
+              : { success: true, data: { fiveHourResets: [], weekResets: [] } };
+            return Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(body)));
+          }),
+        ),
+      );
+      return Effect.gen(function* () {
+        const { usageLimits, httpOnlyUsageLimits } = yield* makeSubscriptionUsageLimits({
+          ...account(),
+          environment: {
+            OPENCODE_AUTH_CONTENT: encodeJson({
+              "zai-coding-plan": { type: "api", key: "zai-key" },
+            }),
+          },
+          openCodeLimits: Effect.sync(() => {
+            openCodeReads += 1;
+            return {
+              checkedAt: "2026-12-28T08:00:00.000Z",
+              credentialFingerprint: "workspace:ws_1",
+              windows: [
+                {
+                  id: "go_weekly",
+                  kind: "weekly" as const,
+                  label: "Go weekly",
+                  usedPercent: 25,
+                },
+              ],
+            };
+          }),
+          httpOnlyOpenCodeLimits: Effect.succeed(
+            makeUnavailableUsageLimits({
+              checkedAt: "2026-12-28T08:05:00.000Z",
+              reason: "unsupported",
+            }),
+          ),
+        });
+        const first = yield* usageLimits;
+        assert.strictEqual(openCodeReads, 1);
+        assert.strictEqual(first.windows.find((w) => w.id === "zai_weekly")?.usedPercent, 100);
+
+        zaiPercent = 15;
+        const refreshed = yield* httpOnlyUsageLimits;
+        // Console workspace probe was not called again, yet both Console and fresh Z.ai bars stay.
+        assert.strictEqual(openCodeReads, 1);
+        assert.strictEqual(refreshed.windows.find((w) => w.id === "go_weekly")?.usedPercent, 25);
+        assert.strictEqual(refreshed.windows.find((w) => w.id === "zai_weekly")?.usedPercent, 15);
+      }).pipe(Effect.provide(layer));
+    },
+  );
+});
+
+describe("resolveOpenCodeSubscriptionRefreshInterval", () => {
+  it("defaults to 15 minutes when providerHealthRefreshInterval is untouched", () => {
+    const untouched = resolveOpenCodeSubscriptionRefreshInterval(DEFAULT_SERVER_SETTINGS);
+    assert.strictEqual(untouched.customized, false);
+    assert.strictEqual(
+      Duration.toMillis(untouched.interval),
+      Duration.toMillis(DEFAULT_OPENCODE_SUBSCRIPTION_REFRESH_INTERVAL),
+    );
+
+    const otherOverrideOnly = resolveOpenCodeSubscriptionRefreshInterval({
+      ...DEFAULT_SERVER_SETTINGS,
+      backgroundActivity: {
+        schemaVersion: 1,
+        profile: "custom",
+        baseProfile: "balanced",
+        overrides: { automaticGitFetchInterval: Duration.seconds(10) },
+      },
+    });
+    assert.strictEqual(otherOverrideOnly.customized, false);
+    assert.strictEqual(
+      Duration.toMillis(otherOverrideOnly.interval),
+      Duration.toMillis(Duration.minutes(15)),
+    );
+  });
+
+  it("follows Settings when providerHealthRefreshInterval or Background Activity preset is customized", () => {
+    const performance = resolveOpenCodeSubscriptionRefreshInterval({
+      ...DEFAULT_SERVER_SETTINGS,
+      backgroundActivity: { schemaVersion: 1, profile: "performance", overrides: {} },
+    });
+    assert.strictEqual(performance.customized, true);
+    assert.strictEqual(
+      Duration.toMillis(performance.interval),
+      Duration.toMillis(Duration.minutes(1)),
+    );
+
+    const customTwoMin = resolveOpenCodeSubscriptionRefreshInterval({
+      ...DEFAULT_SERVER_SETTINGS,
+      backgroundActivity: {
+        schemaVersion: 1,
+        profile: "custom",
+        baseProfile: "balanced",
+        overrides: { providerHealthRefreshInterval: Duration.minutes(2) },
+      },
+    });
+    assert.strictEqual(customTwoMin.customized, true);
+    assert.strictEqual(
+      Duration.toMillis(customTwoMin.interval),
+      Duration.toMillis(Duration.minutes(2)),
+    );
+
+    const explicitFiveMinOnPerformance = resolveOpenCodeSubscriptionRefreshInterval({
+      ...DEFAULT_SERVER_SETTINGS,
+      backgroundActivity: {
+        schemaVersion: 1,
+        profile: "custom",
+        baseProfile: "performance",
+        overrides: { providerHealthRefreshInterval: Duration.minutes(5) },
+      },
+    });
+    assert.strictEqual(explicitFiveMinOnPerformance.customized, true);
+    assert.strictEqual(
+      Duration.toMillis(explicitFiveMinOnPerformance.interval),
+      Duration.toMillis(Duration.minutes(5)),
+    );
+  });
 });
