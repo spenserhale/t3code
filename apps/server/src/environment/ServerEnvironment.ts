@@ -265,6 +265,8 @@ export const make = Effect.gen(function* () {
       ...(hostPlatform === "darwin" ? {} : { createWorktreeAhead: true }),
       newProjectsDirectory: true,
       threadAutoSettlementScope: true,
+      effortSlider: true,
+      providerEffortSliders: true,
       threadRestartContinuation: true,
       projectSettingsOverrides: true,
       projectProviderInstanceOverrides: true,
