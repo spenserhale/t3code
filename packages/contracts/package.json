@@ -75,6 +75,7 @@
     "./rpc": "./src/rpc.ts",
     "./scheduledTask": "./src/scheduledTask.ts",
     "./secretReference": "./src/secretReference.ts",
+    "./secretRelay": "./src/secretRelay.ts",
     "./secretRequest": "./src/secretRequest.ts",
     "./server": "./src/server.ts",
     "./settings": "./src/settings.ts",
