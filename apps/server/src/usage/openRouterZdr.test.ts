@@ -10,7 +10,7 @@ import {
   type ZdrModelPrice,
   type ZdrPrices,
 } from "./openRouterZdr.ts";
-import { lookupRate, parseRateTable, priceUsage } from "./usagePricing.ts";
+import { lookupRate, parseRateTable, priceUsageWithCacheSavings } from "./usagePricing.ts";
 
 // Shaped like the entries of https://openrouter.ai/api/v1/endpoints/zdr.
 const endpoint = (
@@ -138,10 +138,10 @@ describe("buildMarketRates", () => {
     assert.deepStrictEqual([...rates.keys()].toSorted(), ["ollama-cloud/gpt-oss-120b"]);
   });
 
-  it("prices a missing cache-read rate as plain input, and never prices speed tiers", () => {
+  it("leaves a missing cache-read rate unknown, and never prices speed tiers", () => {
     const rates = buildMarketRates(new Map([["openai/gpt-oss-120b", price(2)]]));
     const rate = rates.get(ollamaCloudRateModel("gpt-oss:120b"));
-    assert.strictEqual(rate?.cacheReadCostPerToken, 2);
+    assert.isNull(rate?.cacheReadCostPerToken);
     assert.strictEqual(rate?.cacheCreationCostPerToken, 2);
     assert.isNull(rate?.fast);
     assert.isNull(rate?.ultrafast);
@@ -173,7 +173,7 @@ describe("withMarketRates", () => {
       "ollama-cloud/gpt-oss-120b",
       "Ollama-Cloud/GPT-OSS:120b-cloud",
     ]) {
-      const priced = priceUsage(table, {
+      const priced = priceUsageWithCacheSavings(table, {
         model,
         totals: tokens,
         speed: "standard",

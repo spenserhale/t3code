@@ -1,4 +1,4 @@
-import type { ServerProviderUsageCredit } from "@t3tools/contracts";
+import type { ServerProviderUsageCredit } from "@t3tools/contracts/providerUsageLimits";
 import { describe, expect, it } from "vite-plus/test";
 
 import { creditSummary } from "./usageCredit.ts";

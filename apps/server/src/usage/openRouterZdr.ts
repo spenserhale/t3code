@@ -1,4 +1,4 @@
-import { ForwardCompatibleArray } from "@t3tools/contracts";
+import { ForwardCompatibleArray } from "@t3tools/contracts/baseSchemas";
 import {
   OLLAMA_CLOUD_PROVIDER_ID,
   ollamaCloudRateModel,
@@ -110,7 +110,7 @@ function rateOf({ promptUsd, completionUsd, cacheReadUsd }: ZdrModelPrice): Mode
   return {
     inputCostPerToken: promptUsd,
     outputCostPerToken: completionUsd,
-    cacheReadCostPerToken: cacheReadUsd ?? promptUsd,
+    cacheReadCostPerToken: cacheReadUsd,
     cacheCreationCostPerToken: promptUsd,
     cacheCreation1hCostPerToken: promptUsd,
     fast: null,

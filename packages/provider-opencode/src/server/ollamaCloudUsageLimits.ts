@@ -1,7 +1,4 @@
-import {
-  ForwardCompatibleArray,
-  ForwardCompatibleOptional,
-} from "@t3tools/contracts/baseSchemas";
+import { ForwardCompatibleArray, ForwardCompatibleOptional } from "@t3tools/contracts/baseSchemas";
 import type {
   ServerProviderUsageCredit,
   ServerProviderUsageWindow,

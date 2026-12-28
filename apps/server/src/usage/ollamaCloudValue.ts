@@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { OpenRouterZdrRates } from "./OpenRouterZdrRates.ts";
-import { priceUsage, type RateTable } from "./usagePricing.ts";
+import { priceUsageWithCacheSavings, type RateTable } from "./usagePricing.ts";
 
 /** Below this share of the credit the period used on priced models, the ratio says too little. */
 const PRICED_SHARE_FLOOR = 0.5;
@@ -36,7 +36,7 @@ export function openRouterValueUsd(
       reasoningTokens: 0,
     };
     if (usage.usageUsd <= 0 || totalTokens(totals) === 0) continue;
-    const priced = priceUsage(table, {
+    const priced = priceUsageWithCacheSavings(table, {
       model: usage.model,
       rateModel: ollamaCloudRateModel(usage.model),
       totals,
