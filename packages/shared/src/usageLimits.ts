@@ -24,6 +24,12 @@ import {
 import * as DateTime from "effect/DateTime";
 
 import { isLocalLoopbackHost, isWildcardHost } from "./hostClassification.ts";
+import {
+  accountsOnPlansOf,
+  mergeSubscriptions,
+  readableSubscriptions,
+  subscriptionFailures,
+} from "./usageLimitSubscriptions.ts";
 
 const MINUTE = 60_000;
 
@@ -390,6 +396,8 @@ export interface LimitAccount {
     | undefined;
   readonly email: string | undefined;
   readonly plan: string | undefined;
+  /** The plan this is (`zai-coding-plan`) when its provider account holds several subscriptions. */
+  readonly subscription?: string | undefined;
   readonly accentColor: string | undefined;
   readonly environments: ReadonlyArray<{
     readonly environmentId: EnvironmentId;
@@ -493,6 +501,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
       displayName: hubEmail && isDriverName(displayName) ? null : displayName,
       namedBy,
       plan: planSources.get(key)?.plan ?? previous.plan ?? next.plan,
+      subscription: previous.subscription ?? next.subscription,
       accentColor: previous.accentColor ?? next.accentColor,
       environments,
       sourceLabel: environments.length > 0 ? null : (previous.sourceLabel ?? next.sourceLabel),
@@ -512,6 +521,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
     const label = presentation.entry.target.label;
     for (const provider of providersWithLimits(presentation.serverConfig?.providers ?? [])) {
       if (!provider.usageLimits || limitsNotice(provider.usageLimits) !== null) continue;
+      if (mergeSubscriptions(merge, { environmentId, label }, provider, accountKey)) continue;
       merge(nativeRowKey(resolveKey, environmentId, provider), {
         key: `${environmentId}:${provider.instanceId}`,
         driver: provider.driver,
@@ -919,7 +929,7 @@ function poolWindows(accounts: readonly LimitAccount[], now: number): readonly L
       kind: first.kind,
       label: first.label,
       members,
-      columns: accounts.map(
+      columns: accountsOnPlansOf(accounts, members).map(
         (account) => memberByAccount.get(account.key) ?? { account, window: null },
       ),
       usedPercent: Math.round(clampedUsed),
@@ -970,10 +980,24 @@ export function collectLimitNotices(
   const notices = new Set<string>();
   // A failed hub read needs no notice when another report already shows the account's row.
   const failedAccounts = unshownFailedHubAccounts(presentations);
+  const readable = readableSubscriptions(
+    [...presentations.values()].map(({ serverConfig }) =>
+      providersWithLimits(serverConfig?.providers ?? []),
+    ),
+  );
   for (const presentation of presentations.values()) {
     const environmentLabel = presentation.entry.target.label;
     for (const provider of providersWithLimits(presentation.serverConfig?.providers ?? [])) {
       const limits = provider.usageLimits;
+      for (const { name, message } of subscriptionFailures(provider, readable)) {
+        notices.add(`${label(environmentLabel, name)}: ${message}`);
+      }
+      // When nothing could be read, the account repeats one of its subscriptions' messages.
+      const repeated = limits?.subscriptions?.some(
+        ({ unavailableMessage }) =>
+          unavailableMessage !== undefined && unavailableMessage === limits.unavailable?.message,
+      );
+      if (repeated) continue;
       // A bare unsupported means the account has no limits; an external usage link shows its message.
       if (
         limits?.unavailable?.reason === "unsupported" &&
