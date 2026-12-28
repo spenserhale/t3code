@@ -174,6 +174,11 @@ export function UsageLimitsGlance({
         ) : null}
       </header>
       <div className="min-h-0 space-y-2 overflow-y-auto">
+        {sections.length === 0 ? (
+          <p className="text-muted-foreground">
+            <T>Nothing to show here. Turn on Show in hover popup for a limit in Limits.</T>
+          </p>
+        ) : null}
         {sections.map(({ group, rows }) => (
           <section
             key={group?.key ?? "all"}

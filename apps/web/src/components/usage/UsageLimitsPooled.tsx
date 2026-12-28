@@ -18,6 +18,7 @@ import {
   scheduledPaceRemaining,
   windowPace,
 } from "@t3tools/shared/usageLimitPace";
+import { isInLimitGlance, setInLimitGlance } from "@t3tools/shared/usageLimitsGlance";
 import { describeLimitSchedule, limitSchedulePreset } from "@t3tools/shared/usageLimitSchedule";
 import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
@@ -49,6 +50,7 @@ import { Button } from "../ui/button";
 import { OpenAI } from "../Icons";
 import { Alert, AlertTitle } from "../ui/alert";
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { Switch } from "../ui/switch";
 import { ResetCreditDialog, barColor, usePaceMark, useResetCredit } from "./UsageLimits";
 import {
   collectExternalUsageLinks,
@@ -73,6 +75,7 @@ import {
   useWindowPaceInputs,
 } from "./UsageLimitPace";
 import { useDailyTokens } from "./usageLimitDailyTokens";
+import { updateUsageLimitGroups } from "./usageLimitGroupPreferences";
 import { useUsageLimitHistory } from "./usageLimitHistoryStore";
 import { formatRunOut } from "./usageLimitRunOut";
 import { UseTodayCard } from "./UseTodayList";
@@ -734,6 +737,23 @@ function PoolBar({
   );
 }
 
+/** Puts this limit in the popup over the sidebar's Usage button, for every account in the pool. */
+function GlanceSwitch({ pool }: { readonly pool: LimitPoolWindow }) {
+  const { groups } = use(LimitPaceContext);
+  return (
+    <label className="absolute end-0 top-0 flex items-center gap-2 text-xs text-muted-foreground">
+      <T>Show in hover popup</T>
+      <Switch
+        size="sm"
+        checked={pool.members.some((member) => isInLimitGlance(groups, member))}
+        onCheckedChange={(shown) =>
+          updateUsageLimitGroups((current) => setInLimitGlance(current, pool.members, shown))
+        }
+      />
+    </label>
+  );
+}
+
 function PoolWindowCard({
   pool,
   color,
@@ -788,7 +808,10 @@ function PoolWindowCard({
       {description ? (
         <p className="text-xs text-muted-foreground md:col-span-2">{description}</p>
       ) : null}
-      <BurnDownDisclosure pool={pool} color={color} />
+      <div className="relative min-h-5 md:col-span-2">
+        <BurnDownDisclosure pool={pool} color={color} />
+        <GlanceSwitch pool={pool} />
+      </div>
     </div>
   );
 }
