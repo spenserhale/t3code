@@ -67,9 +67,15 @@ import {
   type ProviderGroup,
   withStoredThreadModelOptions,
 } from "../../lib/modelOptions";
+import { EFFORT_VARIANT_OPTION_ID } from "@t3tools/shared/effortModelNormalization";
 import { groupModelsBySubProvider } from "@t3tools/client-runtime/providerSubProviders";
-import { applyProviderOptionSelection } from "../../lib/providerOptions";
-import { resolveProviderOptionDescriptors } from "../../lib/providerOptions";
+import {
+  applyProviderOptionSelection,
+  normalizeEffortProviderGroups,
+  resolveEffortVariantOptionForGroup,
+  resolveProviderOptionDescriptors,
+  toEffortModelOption,
+} from "../../lib/providerOptions";
 import {
   rememberModelOptions,
   withRememberedModelOptions,
@@ -315,6 +321,7 @@ type ThreadSettingsSessionValue = {
   readonly environmentId: EnvironmentId | null;
   readonly providerInstanceId?: ProviderInstanceId;
   readonly providerGroups: ReadonlyArray<ProviderGroup>;
+  readonly rawProviderGroups: ReadonlyArray<ProviderGroup>;
   readonly favoriteKeys: ReadonlySet<string>;
   readonly favoritesLoaded: boolean;
   readonly toggleFavorite: (option: ModelOption) => void;
@@ -363,7 +370,7 @@ function ThreadSettingsSessionProvider(
     option.selection.model === props.selectedModel.model;
   const needsHiddenSelection =
     props.selectedModel && !props.providerGroups.some((group) => group.models.some(isApplied));
-  const providerGroups =
+  const rawProviderGroups =
     needsHiddenSelection && config
       ? groupByProvider(
           buildModelOptions(
@@ -375,6 +382,7 @@ function ThreadSettingsSessionProvider(
           ).filter((model) => !model.isHidden || isApplied(model)),
         )
       : props.providerGroups;
+  const providerGroups = normalizeEffortProviderGroups(rawProviderGroups, props.selectedModel);
   const legacyFavorites = AsyncResult.isSuccess(preferences)
     ? (preferences.value.modelFavorites ?? EMPTY_MODEL_FAVORITES)
     : EMPTY_MODEL_FAVORITES;
@@ -418,7 +426,7 @@ function ThreadSettingsSessionProvider(
     railChoice === FAVORITES_SECTION_KEY ||
     (railChoice !== undefined && providerGroups.some((group) => group.providerKey === railChoice))
       ? railChoice
-      : favoriteCatalogModels(providerGroups, favoriteKeys).length > 0
+      : favoriteCatalogModels(rawProviderGroups, favoriteKeys).length > 0
         ? FAVORITES_SECTION_KEY
         : (providerGroups.find((group) => group.providerKey === props.selectedModel?.instanceId)
             ?.providerKey ??
@@ -484,9 +492,15 @@ function ThreadSettingsSessionProvider(
   );
   const appliedModel =
     providerGroups.flatMap((group) => group.models).find((option) => isApplied(option)) ?? null;
+  const activeRawProviderModels =
+    rawProviderGroups.find((group) => group.providerKey === props.selectedModel?.instanceId)
+      ?.models ?? [];
+  const appliedSlug = appliedModel?.slug ?? props.selectedModel?.model;
   const displayedDescriptors = resolveProviderOptionDescriptors({
     capabilities: appliedModel?.capabilities,
     selections: props.selectedModel?.options,
+    models: activeRawProviderModels.map(toEffortModelOption),
+    model: appliedSlug,
   });
   const promptTraits = getPromptControlledTraits(displayedDescriptors, props.prompt);
   // The sheet mounts when it opens, which asks again once the last answer is a few seconds old.
@@ -514,11 +528,26 @@ function ThreadSettingsSessionProvider(
   );
 
   const applyOptionChange = (id: string, value: string | boolean) => {
-    const descriptor = displayedDescriptors.find((entry) => entry.id === id);
+    if (id === EFFORT_VARIANT_OPTION_ID) {
+      const targetOption =
+        typeof value === "string" && appliedSlug
+          ? resolveEffortVariantOptionForGroup({
+              models: activeRawProviderModels,
+              currentModel: appliedSlug,
+              targetEffort: value,
+            })
+          : null;
+      if (targetOption) props.onSelectModel(targetOption);
+      return;
+    }
+    const realDescriptors = displayedDescriptors.filter(
+      (entry) => entry.id !== EFFORT_VARIANT_OPTION_ID,
+    );
+    const descriptor = realDescriptors.find((entry) => entry.id === id);
     const change =
       descriptor?.type === "select" && typeof value === "string"
         ? getTraitSelectChange(
-            { ...promptTraits, descriptors: displayedDescriptors },
+            { ...promptTraits, descriptors: realDescriptors },
             descriptor,
             props.prompt,
             value,
@@ -581,6 +610,7 @@ function ThreadSettingsSessionProvider(
     environmentId,
     ...(providerInstanceId ? { providerInstanceId } : {}),
     providerGroups,
+    rawProviderGroups,
     runtimeMode: compatibleRuntimeMode,
     runtimeModeChoices,
     onUpdateRuntimeMode: props.onUpdateRuntimeMode,
@@ -774,7 +804,7 @@ function buildThreadSettingsCatalogItems(
   if (searching || session.rail === FAVORITES_SECTION_KEY) {
     const models = searching
       ? searchCatalogModels(groups, session.searchQuery, session.favoriteKeys)
-      : favoriteCatalogModels(groups, session.favoriteKeys);
+      : favoriteCatalogModels(session.rawProviderGroups, session.favoriteKeys);
     if (!searching) items.push({ kind: "header", key: FAVORITES_SECTION_KEY });
     items.push(...modelItems(models, true));
   }
