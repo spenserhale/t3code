@@ -5481,7 +5481,7 @@ it.live("preview_evaluate answers as before where logins can be filled", () => {
 });
 
 it.live("preview_evaluate returns when the page opens a dialog where logins can be filled", () => {
-  const server = loginServer("never", DesktopChannel.layer);
+  const server = loginServer(DesktopChannel.layer, { unattended: true });
   return Effect.scoped(
     Effect.gen(function* () {
       yield* realLoginBrowser;
@@ -6522,6 +6522,7 @@ it.live("cancelling a call closes this machine's dialog before anything is read"
     attached: Stream.empty,
     isAttached: () => Effect.succeed(false),
     isShown: () => false,
+    isRecording: () => false,
     awaitShown: () => Effect.succeed(false),
     loadFailure: () => undefined,
     endpoint: () => Effect.die("The desktop does not draw this tab."),
@@ -6791,6 +6792,7 @@ it.live("a desktop that draws the tab is told of a login before it is written th
       attached: Stream.empty,
       isAttached: () => Effect.succeed(true),
       isShown: () => true,
+      isRecording: () => false,
       awaitShown: () => Effect.succeed(true),
       loadFailure: () => undefined,
       endpoint: () => Effect.succeed("ws://desktop/tab"),

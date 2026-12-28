@@ -900,6 +900,7 @@ describe("SecretRelayDevice", () => {
       attached: Stream.empty,
       isAttached: () => Effect.succeed(false),
       isShown: () => false,
+      isRecording: () => false,
       awaitShown: () => Effect.succeed(false),
       loadFailure: () => undefined,
       endpoint: () => Effect.die("The device draws no tab here."),
