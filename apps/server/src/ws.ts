@@ -265,6 +265,7 @@ import {
 import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
 import * as SecretCheck from "./secrets/SecretCheck.ts";
 import * as AcpRegistrySessions from "./provider/AcpRegistrySessions.ts";
+import { openRouterAliasHandlers } from "./provider/openRouterAliasHandlers.ts";
 import * as ProviderInstanceRegistry from "./provider/ProviderInstanceRegistry.ts";
 import * as AcpRegistrySupport from "@t3tools/provider-acp-registry/server/AcpRegistrySupport";
 import * as AcpRegistryRuntimeCoordinator from "@t3tools/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
@@ -4404,6 +4405,7 @@ const layerWsRpc = (
               );
               return { outcome };
             }),
+          ...(yield* openRouterAliasHandlers(providerInstances)),
           [WS_METHODS.providerAuthStart]: (input) => providerAuth.start(input, currentSessionId),
           [WS_METHODS.providerAuthRespond]: (input) =>
             Effect.annotateCurrentSpan({ instanceId: input.instanceId }).pipe(

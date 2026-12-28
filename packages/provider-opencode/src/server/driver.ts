@@ -42,6 +42,7 @@ import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
 import { openCodeUsageReader, type OpenCodeUsageReaderEnv } from "./usage.ts";
 import { withUsageAccess, workspaceUsage } from "@t3tools/provider-core/server/usageLimits";
 import { readOpenCodeGoUsageLimits } from "./usageLimits.ts";
+import { makeOpenRouterAliasController } from "./openRouterAliasController.ts";
 import { makeSubscriptionUsageLimits } from "./subscriptionUsageLimits.ts";
 import { loadOpenCode2Catalog, loadOpenCode2DirectoryCatalog } from "./openCode2Catalog.ts";
 import {
@@ -919,6 +920,19 @@ export const OpenCodeDriver: ProviderDriver<
       Effect.forkScoped,
     );
 
+    const openRouterAliases = yield* makeOpenRouterAliasController({
+      driver: DRIVER_KIND,
+      instanceId,
+      serverUrl: effectiveConfig.serverUrl,
+      environment: processEnv,
+      usageAccess,
+      generation: runtimeProbe.get.pipe(
+        Effect.map((runtime) => runtime.generation),
+        Effect.orElseSucceed(() => undefined),
+      ),
+      refresh: snapshot.refresh,
+    });
+
     return {
       instanceId,
       driverKind: DRIVER_KIND,
@@ -927,6 +941,7 @@ export const OpenCodeDriver: ProviderDriver<
       accentColor,
       enabled,
       snapshot,
+      openRouterAliases,
       consumeResetCredit: () =>
         Effect.flatMap(usageAccess, (allowed) =>
           allowed
