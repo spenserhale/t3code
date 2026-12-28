@@ -312,7 +312,7 @@ function mergeProjectSettingsOverridesPatch(
   return Object.fromEntries(next);
 }
 
-function patchProviderEffortSliders(
+export function patchProviderEffortSliders(
   settings: ServerSettings,
   edits: ServerSettingsPatch["setProviderEffortSliders"],
 ): ServerSettings {

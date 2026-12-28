@@ -61,6 +61,7 @@ import {
   deriveLegacyProjectOverrides,
   fallbackTextGenerationModelSelection,
   isModelSelectionProviderEnabled,
+  patchProviderEffortSliders,
 } from "@t3tools/shared/serverSettings";
 import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
@@ -279,6 +280,22 @@ export function applyProviderInstanceMutation(
   // A new instance given the same id must not inherit anything that named the removed one.
   const names = (selection: ModelSelection | null | undefined) =>
     selection?.instanceId === mutation.instanceId;
+  // Undefined when the removal empties a slider: a stored empty list would mean "None".
+  const remainingSteps = (steps: ReadonlyArray<ModelSelection>) => {
+    const kept = steps.filter((step) => !names(step));
+    return kept.length === 0 && steps.length > 0 ? undefined : kept;
+  };
+  const sliderEdits = (sliders: ServerSettings["providerEffortSliders"], projectId?: ProjectId) =>
+    Object.entries(sliders ?? {}).flatMap(([driver, steps]) =>
+      steps.some(names)
+        ? {
+            driver: ProviderDriverKind.make(driver),
+            ...(projectId === undefined ? {} : { projectId }),
+            steps: remainingSteps(steps) ?? null,
+          }
+        : [],
+    );
+  const providerSliderEdits = sliderEdits(settings.providerEffortSliders);
   const projectSettingsOverrides = { ...settings.projectSettingsOverrides };
   for (const [projectId, entry] of Object.entries(settings.projectSettingsOverrides)) {
     if (entry === undefined) continue;
@@ -290,6 +307,12 @@ export function applyProviderInstanceMutation(
     for (const key of PROJECT_MODEL_SELECTION_KEYS) {
       if (names(next[key])) delete next[key];
     }
+    if (next.effortSlider !== undefined) {
+      const steps = remainingSteps(next.effortSlider);
+      if (steps === undefined) delete next.effortSlider;
+      else next.effortSlider = steps;
+    }
+    providerSliderEdits.push(...sliderEdits(next.providerEffortSliders, ProjectId.make(projectId)));
     projectSettingsOverrides[ProjectId.make(projectId)] = next;
   }
   const { [mutation.instanceId]: _preferences, ...providerModelPreferences } =
@@ -297,7 +320,7 @@ export function applyProviderInstanceMutation(
   const cleared = Object.fromEntries(
     NULLABLE_MODEL_SELECTION_KEYS.flatMap((key) => (names(settings[key]) ? [[key, null]] : [])),
   );
-  return {
+  const next = {
     ...settings,
     ...cleared,
     providerInstances,
@@ -306,10 +329,12 @@ export function applyProviderInstanceMutation(
       settings.favorites?.filter((favorite) => favorite.provider !== mutation.instanceId) ?? null,
     providerModelPreferences:
       settings.providerModelPreferences === null ? null : providerModelPreferences,
+    effortSlider: remainingSteps(settings.effortSlider) ?? [],
     textGenerationModelSelection: names(settings.textGenerationModelSelection)
       ? DEFAULT_SERVER_SETTINGS.textGenerationModelSelection
       : settings.textGenerationModelSelection,
   };
+  return patchProviderEffortSliders(next, providerSliderEdits);
 }
 
 const NULLABLE_MODEL_SELECTION_KEYS = [

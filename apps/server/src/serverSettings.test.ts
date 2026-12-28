@@ -200,6 +200,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       const removed = ProviderInstanceId.make("pi_work");
       const kept = ProviderInstanceId.make("codex");
       const projectId = ProjectId.make("project-a");
+      const removedStep = createModelSelection(removed, "anthropic/claude-fable-5-2");
+      const keptStep = createModelSelection(kept, "sol");
       yield* service.updateProviderInstance({
         operation: "create",
         instanceId: removed,
@@ -217,8 +219,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         projectSettingsOverrides: {
           [projectId]: {
             defaultModelSelection: createModelSelection(removed, "anthropic/claude-fable-5-2"),
+            effortSlider: [removedStep],
           },
         },
+        effortSlider: [removedStep, keptStep],
+      });
+      yield* service.updateSettings({
+        setProviderEffortSliders: [
+          { driver: ProviderDriverKind.make("pi"), steps: [removedStep] },
+          { driver: ProviderDriverKind.make("pi"), projectId, steps: [removedStep] },
+          { driver: ProviderDriverKind.make("codex"), projectId, steps: [] },
+        ],
       });
 
       const settings = yield* service.updateProviderInstance({
@@ -231,7 +242,15 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       assert.deepEqual(settings.providerModelPreferences, {
         [kept]: { hiddenModels: ["astra"], modelOrder: [] },
       });
-      assert.isUndefined(settings.projectSettingsOverrides[projectId]?.defaultModelSelection);
+      const project = settings.projectSettingsOverrides[projectId];
+      assert.isUndefined(project?.defaultModelSelection);
+      assert.deepEqual(settings.effortSlider, [keptStep]);
+      // A slider the removal empties goes back to its fallback; one saved empty stays "None".
+      assert.isUndefined(settings.providerEffortSliders);
+      assert.isUndefined(project?.effortSlider);
+      assert.deepEqual(project?.providerEffortSliders, {
+        [ProviderDriverKind.make("codex")]: [],
+      });
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
