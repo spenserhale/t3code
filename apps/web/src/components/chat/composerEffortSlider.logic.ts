@@ -9,6 +9,7 @@ import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { createModelSelection, resolveSelectableModel } from "@t3tools/shared/model";
+import { isModelUsageExhausted } from "@t3tools/shared/usageLimits";
 
 import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "../../providerInstances";
 import type { SettingsScopeSearch } from "../settings/settingsScope";
@@ -35,14 +36,24 @@ export function resolveComposerEffortSteps(
   configured: ReadonlyArray<ModelSelection>,
   context: ComposerEffortSliderContext,
   driver: ProviderDriverKind | null = null,
+  hideExhaustedAt: number | null = null,
 ): ReadonlyArray<ComposerEffortStep> {
-  const steps = configured.map((step): ComposerEffortStep => {
+  const steps: ComposerEffortStep[] = [];
+  for (const step of configured) {
     const entry = context.instanceEntries.find(
       (candidate) => candidate.instanceId === step.instanceId,
     );
     const options = context.modelOptionsByInstance.get(step.instanceId);
     const model =
       entry && options ? resolveSelectableModel(entry.driverKind, step.model, options) : null;
+    const resolved = model ?? step.model;
+    if (
+      hideExhaustedAt !== null &&
+      entry !== undefined &&
+      isModelUsageExhausted(entry.snapshot, resolved, hideExhaustedAt)
+    ) {
+      continue;
+    }
     const lockedOut =
       entry !== undefined &&
       context.lockedProvider !== null &&
@@ -59,22 +70,21 @@ export function resolveComposerEffortSteps(
             : lockedOut
               ? `${entry.displayName} is unavailable in this thread`
               : context.getModelDisabledReason(step.instanceId, model);
-    const resolved = model ?? step.model;
     const selection = createModelSelection(step.instanceId, resolved, step.options);
     const effort = shownEffort(
       entry?.models.find((candidate) => candidate.slug === resolved),
       selection,
     );
     const option = options?.find((candidate) => candidate.slug === resolved);
-    return {
+    steps.push({
       selection,
       identity: effortSliderStepIdentity(selection, effort?.value ?? null),
       effort: effort?.value ?? null,
       effortLabel: effort?.label ?? null,
       modelLabel: option ? getTriggerDisplayModelName(option, entry?.driverKind) : resolved,
       unusableReason,
-    };
-  });
+    });
+  }
   return canonicalEffortSliderSteps(steps);
 }
 

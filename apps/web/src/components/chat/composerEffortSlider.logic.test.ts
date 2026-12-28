@@ -180,6 +180,65 @@ describe("a stored list with repeated steps", () => {
     }
     expect(visited).toEqual(["plain model", "opus model"]);
   });
+
+  it("hides exhausted steps when hideExhaustedAt is set and restores them after reset", () => {
+    const openCode = ProviderInstanceId.make("opencode");
+    const resetAt = "2026-12-30T12:00:00.000Z";
+    const beforeReset = Date.parse("2026-12-28T12:00:00.000Z");
+    const afterReset = Date.parse("2026-12-30T12:00:01.000Z");
+    const openCodeEntries = deriveProviderInstanceEntries([
+      provider(codex, "codex", [model("sol", levels(["low", "high"], "high"))]),
+      {
+        ...provider(openCode, "opencode", [
+          model("zai-coding-plan/glm-5", levels(["low", "high"], "high")),
+          model("ollama-cloud/qwen", levels(["low", "high"], "high")),
+        ]),
+        usageLimits: {
+          checkedAt: "2026-12-28T11:55:00.000Z",
+          windows: [
+            {
+              id: "zai_weekly",
+              kind: "weekly",
+              label: "Z.ai · Weekly",
+              providerIds: ["zai-coding-plan"],
+              usedPercent: 100,
+              resetsAt: resetAt,
+            },
+          ],
+        },
+      },
+    ]);
+    const openCodeOptions = new Map(
+      openCodeEntries.map((entry) => [
+        entry.instanceId,
+        entry.models.map((m) => ({ slug: m.slug, name: m.name })),
+      ]),
+    );
+    const configured = [
+      step(openCode, "zai-coding-plan/glm-5", "high"),
+      step(openCode, "ollama-cloud/qwen", "high"),
+      step(codex, "sol", "high"),
+    ];
+    const sliderCtx = {
+      ...context,
+      instanceEntries: openCodeEntries,
+      modelOptionsByInstance: openCodeOptions,
+    };
+
+    expect(
+      resolveComposerEffortSteps(configured, sliderCtx, null, beforeReset).map(
+        (s) => s.selection.model,
+      ),
+    ).toEqual(["ollama-cloud/qwen", "sol"]);
+    expect(
+      resolveComposerEffortSteps(configured, sliderCtx, null, afterReset).map(
+        (s) => s.selection.model,
+      ),
+    ).toEqual(["zai-coding-plan/glm-5", "ollama-cloud/qwen", "sol"]);
+    expect(
+      resolveComposerEffortSteps(configured, sliderCtx, null, null).map((s) => s.selection.model),
+    ).toEqual(["zai-coding-plan/glm-5", "ollama-cloud/qwen", "sol"]);
+  });
 });
 
 describe("a thread whose provider reports the effort it runs at", () => {

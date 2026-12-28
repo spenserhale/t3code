@@ -604,6 +604,16 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta boring sidebar folder rows multiline branch pull request details")],
   },
   {
+    id: "hide-exhausted-model-shortcuts",
+    title: msg("Hide exhausted models from shortcuts"),
+    to: "/settings/labs",
+    searchTerms: [
+      msg(
+        "beta hide exhausted out of quota usage limits favorites effort slider models auto reset",
+      ),
+    ],
+  },
+  {
     id: "broadcast-mode",
     title: msg("Broadcast mode"),
     to: "/settings/labs",

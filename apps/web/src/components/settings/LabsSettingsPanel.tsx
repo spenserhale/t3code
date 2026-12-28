@@ -52,6 +52,7 @@ export function LabsSettingsPanel() {
         <BoringSidebarRow />
         <ThreadGroupsRow />
         <ThreadGroupTintRow />
+        <HideExhaustedModelShortcutsRow />
         <BroadcastModeRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has T3 Connect. */}
@@ -162,6 +163,29 @@ function ThreadGroupTintRow() {
             updateSettings({ sidebarThreadGroupTint: Boolean(checked) })
           }
           aria-label={gt`Group color background`}
+        />
+      }
+    />
+  );
+}
+
+function HideExhaustedModelShortcutsRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("hide-exhausted-model-shortcuts")}
+      devicePreference
+      description={gt`Automatically hide models whose provider usage limit is exhausted from the Favorites tab and effort sliders until their limit resets.`}
+      control={
+        <Switch
+          checked={settings.hideExhaustedModelShortcuts}
+          onCheckedChange={(checked) =>
+            updateSettings({ hideExhaustedModelShortcuts: Boolean(checked) })
+          }
+          aria-label={gt`Hide exhausted models from shortcuts`}
         />
       }
     />

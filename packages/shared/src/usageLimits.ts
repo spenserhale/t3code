@@ -153,6 +153,35 @@ export function exhaustedUsageWindow(
   }
 }
 
+export function isModelUsageExhausted(
+  provider: ServerProvider | undefined,
+  model: string,
+  now: number,
+): boolean {
+  return exhaustedUsageWindow(provider, now, model) !== undefined;
+}
+
+/** Reset times (epoch ms) of currently exhausted windows that can block a model. */
+export function exhaustedUsageResetDeadlines(
+  providers: ReadonlyArray<ServerProvider | undefined>,
+): number[] {
+  const deadlines: number[] = [];
+  for (const provider of providers) {
+    const windows = planUsageWindows(provider?.driver, provider?.usageLimits?.windows ?? []);
+    const hasClaudePlanWindows =
+      provider?.driver === "claudeAgent" &&
+      windows.some((window) => window.id === "five_hour" || window.id === "seven_day");
+    for (const window of windows) {
+      if (hasClaudePlanWindows && window.id === "monthly_spend") continue;
+      if (window.overageAllowed === true || (window.usedPercent ?? 0) < 100) continue;
+      if (!window.resetsAt) continue;
+      const resetAt = Date.parse(window.resetsAt);
+      if (Number.isFinite(resetAt)) deadlines.push(resetAt);
+    }
+  }
+  return deadlines;
+}
+
 export function resolveNewThreadModelSelection(input: {
   readonly defaultSelection: ModelSelection | null;
   readonly explicitSelection?: ModelSelection | null;

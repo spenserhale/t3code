@@ -16,7 +16,9 @@ import {
   collectLimitAccounts,
   collectLimitPools,
   elapsedShare,
+  exhaustedUsageResetDeadlines,
   exhaustedUsageWindow,
+  isModelUsageExhausted,
   paceOf,
   paceRemainingPercent,
   usageLimitDisplayPercent,
@@ -153,6 +155,58 @@ describe("new thread model fallback", () => {
         now,
       ),
     ).toBeUndefined();
+  });
+
+  it("checks model exhaustion and collects reset deadlines only for blocking exhausted windows", () => {
+    const zaiReset = "2026-09-05T12:00:00.000Z";
+    const openCode = provider({
+      instanceId: ProviderInstanceId.make("opencode"),
+      driver: ProviderDriverKind.make("opencode"),
+      usageLimits: {
+        checkedAt: limited.checkedAt,
+        windows: [
+          {
+            id: "zai_weekly",
+            kind: "weekly",
+            label: "Z.ai · Weekly",
+            providerIds: ["zai-coding-plan"],
+            usedPercent: 100,
+            resetsAt: zaiReset,
+          },
+          {
+            id: "ollama_session",
+            kind: "session",
+            label: "Ollama · Session",
+            providerIds: ["ollama-cloud"],
+            usedPercent: 40,
+            resetsAt: "2026-09-03T15:00:00.000Z",
+          },
+        ],
+      },
+    });
+    const claude = provider({
+      instanceId: ProviderInstanceId.make("claude"),
+      driver: ProviderDriverKind.make("claudeAgent"),
+      usageLimits: {
+        checkedAt: limited.checkedAt,
+        windows: [
+          { ...window, usedPercent: 20 },
+          {
+            id: "monthly_spend",
+            kind: "monthly",
+            label: "Monthly spend",
+            usedPercent: 100,
+            resetsAt: "2026-10-01T00:00:00.000Z",
+          },
+        ],
+      },
+    });
+    expect(isModelUsageExhausted(openCode, "zai-coding-plan/glm-5", now)).toBe(true);
+    expect(isModelUsageExhausted(openCode, "ollama-cloud/qwen", now)).toBe(false);
+    expect(isModelUsageExhausted(openCode, "zai-coding-plan/glm-5", Date.parse(zaiReset))).toBe(
+      false,
+    );
+    expect(exhaustedUsageResetDeadlines([openCode, claude])).toEqual([Date.parse(zaiReset)]);
   });
   it.each([undefined])("treats an unknown reset as exhausted: %s", (resetsAt) => {
     expect(
