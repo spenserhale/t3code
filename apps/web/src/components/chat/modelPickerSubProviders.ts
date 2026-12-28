@@ -1,4 +1,4 @@
-import type { ServerProviderSubProvider } from "@t3tools/contracts";
+import type { ServerProviderSubProvider } from "@t3tools/contracts/server";
 
 export interface ResolvedModelSubProvider {
   /** Canonical lowercase key for grouping and icon matching (e.g. "ollama-cloud", "unlid"). */
