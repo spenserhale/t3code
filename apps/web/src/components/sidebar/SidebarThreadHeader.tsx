@@ -35,6 +35,7 @@ export interface SidebarThreadHeaderProps {
   onSearchKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
   isSearching: boolean;
   searchResultKeys: ReadonlyArray<string>;
+  searchDefaultActiveIndex?: number;
   searchHighlight: SearchHighlight;
   onClearSearch: () => void;
 }
@@ -54,6 +55,7 @@ export function SidebarThreadHeader({
   onSearchKeyDown,
   isSearching,
   searchResultKeys,
+  searchDefaultActiveIndex = 0,
   searchHighlight,
   onClearSearch,
 }: SidebarThreadHeaderProps) {
@@ -74,6 +76,7 @@ export function SidebarThreadHeader({
           onKeyDown={onSearchKeyDown}
           isSearching={isSearching}
           resultKeys={searchResultKeys}
+          defaultActiveIndex={searchDefaultActiveIndex}
           highlight={searchHighlight}
         />
         {isSearching ? (
@@ -132,11 +135,12 @@ function SidebarSearchInput({
   onKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
   isSearching: boolean;
   resultKeys: ReadonlyArray<string>;
+  defaultActiveIndex: number;
   highlight: SearchHighlight;
 }) {
   const gt = useGT();
   const activeIndex = useStore(props.highlight, ({ key }) =>
-    activeSearchResultIndex(props.resultKeys, key, !props.isSearching),
+    activeSearchResultIndex(props.resultKeys, key, !props.isSearching, props.defaultActiveIndex),
   );
   const resultsVisible = props.resultKeys.length > 0;
   return (
@@ -154,7 +158,11 @@ function SidebarSearchInput({
       role="combobox"
       aria-autocomplete="list"
       aria-expanded={resultsVisible}
-      aria-controls={resultsVisible ? "sidebar-thread-search-results" : undefined}
+      aria-controls={
+        resultsVisible
+          ? "sidebar-thread-search-suggestions sidebar-thread-search-results"
+          : undefined
+      }
       aria-activedescendant={
         resultsVisible && activeIndex >= 0 ? searchResultElementId(activeIndex) : undefined
       }
