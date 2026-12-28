@@ -11,6 +11,7 @@ import {
   type LimitGroupState,
   groupLimitAccounts,
   labelLimitAccounts,
+  limitSubscriptionId,
   resolveLimitSchedule,
 } from "./usageLimitGroups.ts";
 import { type DailyTokens, paceDetailFor } from "./usageLimitForecast.ts";
@@ -70,6 +71,33 @@ function showInQuickView(account: LimitAccount, window: ServerProviderUsageWindo
   );
 }
 
+type LimitGlanceMember = Pick<LimitPoolMember, "account" | "window">;
+
+function limitGlanceKey({ account, window }: LimitGlanceMember): string {
+  return `${limitSubscriptionId(account)}#${window.id}`;
+}
+
+/** Whether the popup lists this limit: as it was set on Limits, else by default. */
+export function isInLimitGlance(groups: LimitGroupState, member: LimitGlanceMember): boolean {
+  return groups.glance?.[limitGlanceKey(member)] ?? showInQuickView(member.account, member.window);
+}
+
+/** Puts limits in the popup or takes them out. One set back to its default is no longer kept. */
+export function setInLimitGlance(
+  groups: LimitGroupState,
+  members: readonly LimitGlanceMember[],
+  shown: boolean,
+): LimitGroupState {
+  const next: Record<string, boolean> = { ...groups.glance };
+  for (const member of members) {
+    const key = limitGlanceKey(member);
+    if (shown === showInQuickView(member.account, member.window)) delete next[key];
+    else next[key] = shown;
+  }
+  const { glance: _previous, ...rest } = groups;
+  return Object.keys(next).length > 0 ? { ...rest, glance: next } : rest;
+}
+
 /** What a label says is metered, without the period it ends in; null when it names only a period. */
 function meteredName(label: string): string | null {
   // Older servers put a dot between the two.
@@ -98,7 +126,10 @@ function consumptionScope(
   if (account.driver === "claudeAgent" && window.id.startsWith("seven_day_")) {
     return { key: window.id, label: window.label.replace(/^Weekly · /, "") };
   }
-  if (window.kind === "other") return { key: window.id, label: window.label };
+  // One the popup leaves out by default says nothing of itself by its period.
+  if (window.kind === "other" || !showInQuickView(account, window)) {
+    return { key: window.id, label: window.label };
+  }
   // Codex's credit cap is an allowance of its own beside a plan window of the same period.
   if (
     account.driver === "codex" &&
@@ -224,7 +255,7 @@ export function collectLimitGlance(
       members: readonly LimitPoolMember[],
     ) => {
       for (const { account, window } of members) {
-        if (!showInQuickView(account, window)) continue;
+        if (!isInLimitGlance(groups, { account, window })) continue;
         const list = into.get(account.key);
         if (list) list.push(window);
         else into.set(account.key, [window]);
@@ -232,7 +263,12 @@ export function collectLimitGlance(
     };
     for (const pool of pools) {
       for (const { members } of pool.windows) add(reported, members);
-      for (const { members } of displayLimitWindows(pool)) add(shown, members);
+      const listed = displayLimitWindows(pool);
+      for (const { members } of listed) add(shown, members);
+      // With everything Limits lists for an account turned off, a total it does not list stays out too.
+      for (const { account } of listed.flatMap(({ members }) => members)) {
+        if (!shown.has(account.key)) reported.delete(account.key);
+      }
     }
     // Equal shares left go to the window Limits lists first: session, weekly, monthly, then the rest.
     const tightest = (windows: readonly ServerProviderUsageWindow[] = []) =>

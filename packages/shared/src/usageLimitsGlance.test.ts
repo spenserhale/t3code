@@ -2,10 +2,10 @@
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 
-import { NO_LIMIT_GROUPS } from "./usageLimitGroups.ts";
+import { type LimitGroupState, NO_LIMIT_GROUPS } from "./usageLimitGroups.ts";
 import { paceLabel } from "./usageLimitPace.ts";
 import { type LimitAccount } from "./usageLimits.ts";
-import { collectLimitGlance, formatCheckedAgo } from "./usageLimitsGlance.ts";
+import { collectLimitGlance, formatCheckedAgo, setInLimitGlance } from "./usageLimitsGlance.ts";
 
 const now = Date.parse("2026-09-03T12:00:00.000Z");
 const checkedAt = "2026-09-03T11:57:00.000Z";
@@ -83,6 +83,60 @@ describe("collectLimitGlance", () => {
         account({ key: "stale" }, [{ ...session(1), resetsAt: "2026-09-03T11:00:00.000Z" }, tools]),
       ]),
     ).toMatchObject([{ resetSinceChecked: true, pools: [] }]);
+  });
+
+  it("lists the limits turned on for it and leaves out the ones turned off", () => {
+    const spend: Window = {
+      id: "monthly_spend",
+      kind: "monthly",
+      label: "Monthly spend",
+      usedPercent: 20,
+    };
+    const fable = { ...weekly(51), id: "seven_day_fable", label: "Fable" };
+    const main = account({ key: "main", driver: claude, email: "main@example.com" }, [
+      weekly(33),
+      fable,
+      spend,
+    ]);
+    const old = account(
+      { key: "old", email: "old@example.com" },
+      [weekly(10)],
+      "2026-08-28T12:00:00.000Z",
+    );
+    const member = (entry: LimitAccount, id: string) => ({
+      account: entry,
+      window: entry.limits.windows.find((window) => window.id === id)!,
+    });
+    const shown = (groups: LimitGroupState) =>
+      glance([main, old], groups).sections.flatMap(({ rows }) =>
+        rows.flatMap((row) =>
+          row.pools.flatMap((pool) => pool.windows.map((window) => [pool.label, window.id])),
+        ),
+      );
+
+    const picked = setInLimitGlance(
+      setInLimitGlance(
+        NO_LIMIT_GROUPS,
+        [member(main, "seven_day_fable"), member(old, "seven_day")],
+        false,
+      ),
+      [member(main, "monthly_spend")],
+      true,
+    );
+    expect(shown(picked)).toEqual([
+      ["Overall", "seven_day"],
+      ["Monthly spend", "monthly_spend"],
+    ]);
+    // The account left out was the stalest, so it no longer dates the popup.
+    expect(glance([main, old]).checkedAt).toBe(old.limits.checkedAt);
+    expect(glance([main, old], picked).checkedAt).toBe(main.limits.checkedAt);
+
+    const back = setInLimitGlance(
+      setInLimitGlance(picked, [member(main, "monthly_spend")], false),
+      [member(main, "seven_day_fable"), member(old, "seven_day")],
+      true,
+    );
+    expect(back).toEqual(NO_LIMIT_GROUPS);
   });
 
   it("keeps every live reset window together without combining their balances", () => {
