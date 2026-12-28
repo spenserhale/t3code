@@ -1899,3 +1899,81 @@ describe("working shelf on top", () => {
     );
   });
 });
+
+describe("grouped working threads", () => {
+  it("folds working members of a thread group into Working under their group heading", async () => {
+    await using _viewport = await useDesktopViewport();
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    const previousWorkingExpanded = window.localStorage.getItem("t3code:sidebar:working-expanded");
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    stack.defer(() =>
+      previousWorkingExpanded === null
+        ? window.localStorage.removeItem("t3code:sidebar:working-expanded")
+        : window.localStorage.setItem("t3code:sidebar:working-expanded", previousWorkingExpanded),
+    );
+    window.localStorage.setItem("t3code:sidebar:working-expanded", "false");
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      sidebarWorkingShelfEnabled: true,
+    });
+
+    const proj = project("t3code");
+    const group = { id: "grp-capture", name: "Game animation and capture systems" };
+    const workingMember = (id: string, title: string) =>
+      makeThreadFixture({
+        environmentId: proj.environmentId,
+        id: ThreadId.make(id),
+        projectId: proj.id,
+        title,
+        group,
+        runtime: {
+          status: "running",
+          activeRunId: RunId.make(`run-${id}`),
+          providerInstanceId: ProviderInstanceId.make("codex"),
+          providerName: "codex",
+          lastError: null,
+          updatedAt: "2026-06-20T00:05:00.000Z",
+        },
+        latestRun: {
+          runId: RunId.make(`run-${id}`),
+          status: "running",
+          requestedAt: "2026-06-20T00:00:00.000Z",
+          startedAt: "2026-06-20T00:00:00.000Z",
+          completedAt: null,
+          assistantMessageId: null,
+        },
+      });
+    const activeThread = makeThreadFixture({
+      environmentId: proj.environmentId,
+      id: ThreadId.make("thread-ungrouped-active"),
+      projectId: proj.id,
+      title: "Unsettled inbox thread",
+    });
+
+    vi.mocked(useProjects).mockReturnValue([proj]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      workingMember("thread-rig", "BakeOff shared Rig"),
+      workingMember("thread-spine", "BakeOff shared Spine"),
+      activeThread,
+    ]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+
+    await using screen = await render(
+      <SidebarProvider>
+        <div className="flex h-[560px] w-64 min-w-0 flex-col overflow-hidden">
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+    );
+
+    await expect.element(screen.getByText("Unsettled inbox thread")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: /^Working\s*2$/ })).toBeVisible();
+    await expect.element(screen.getByText("BakeOff shared Rig")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId("sidebar-working-shelf-toggle"));
+    await expect.element(screen.getByText("Game animation and capture systems")).toBeVisible();
+    await expect.element(screen.getByText("BakeOff shared Rig")).toBeVisible();
+    await expect.element(screen.getByText("BakeOff shared Spine")).toBeVisible();
+  });
+});

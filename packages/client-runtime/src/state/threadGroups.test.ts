@@ -1,7 +1,22 @@
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createThreadGroupDestinationsCache, threadGroupDestinations } from "./threadGroups.ts";
+import {
+  createThreadGroupDestinationsCache,
+  threadGroupCollapsed,
+  threadGroupDestinations,
+  toggleThreadGroupCollapse,
+} from "./threadGroups.ts";
+
+describe("threadGroupCollapsed", () => {
+  it("starts working groups expanded and toggles them separately from active", () => {
+    expect(threadGroupCollapsed("working", "g1", undefined)).toBe(false);
+    const toggled = toggleThreadGroupCollapse([], "working", "g1");
+    expect(toggled).toEqual(["working:g1"]);
+    expect(threadGroupCollapsed("working", "g1", new Set(toggled))).toBe(true);
+    expect(threadGroupCollapsed("active", "g1", new Set(toggled))).toBe(false);
+  });
+});
 
 describe("threadGroupDestinations", () => {
   it("offers a new thread only where one can start, and names machines when they differ", () => {
