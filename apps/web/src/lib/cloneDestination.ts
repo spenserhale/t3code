@@ -3,11 +3,11 @@ import {
   getCloneDestinationPath,
   getCloneDirectoryPath,
 } from "@t3tools/client-runtime/operations/projects";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import {
-  type ServerSettings,
   SourceControlProviderKind,
   type SourceControlRepositoryLookupInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/sourceControl";
 import { cloneUrlRepositoryPath } from "@t3tools/shared/cloneUrl";
 
 function githubRepositoryPath(remoteUrl: string) {
