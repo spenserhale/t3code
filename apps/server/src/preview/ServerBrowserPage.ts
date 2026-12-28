@@ -1626,12 +1626,15 @@ export const evaluate = async (
   cdp: CDPSession,
   input: PreviewAutomationEvaluateInput,
   timeoutMs: number,
-  /** Sends the script some other way, within the same time limit. */
-  send?: (script: {
-    readonly expression: string;
-    readonly awaitPromise: boolean;
-    readonly returnByValue: boolean;
-  }) => Promise<ScriptReply>,
+  /** Sends the script some other way, within the same time limit, unless the call has ended. */
+  send?: (
+    script: {
+      readonly expression: string;
+      readonly awaitPromise: boolean;
+      readonly returnByValue: boolean;
+    },
+    abandoned: () => boolean,
+  ) => Promise<ScriptReply>,
 ) => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let abandoned = false;
@@ -1673,7 +1676,7 @@ export const evaluate = async (
   // so it only retries what the page's parser rejected. A parse error has a scriptId but no stack and
   // ran nothing; a browser-internal rejection has neither.
   const evaluation: Promise<ScriptReply> = send
-    ? send(params).then(released)
+    ? send(params, () => abandoned).then(released)
     : runEvaluation(params).then((classic) => {
         const failure = classic.exceptionDetails;
         const unparsed =

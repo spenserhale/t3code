@@ -1,4 +1,4 @@
-import type { PreviewAnnotationPayload } from "@t3tools/contracts";
+import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
 
 /**
  * An annotation of a page that may show a filled login, cut down to what the person made: the

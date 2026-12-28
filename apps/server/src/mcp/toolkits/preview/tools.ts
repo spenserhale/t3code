@@ -5,8 +5,6 @@ import {
   PreviewAutomationDialogInput,
   PreviewAutomationError,
   PreviewAutomationEvaluateInput,
-  PreviewAutomationFillLoginInput,
-  PreviewAutomationFillLoginResult,
   PreviewAutomationNavigateInput,
   PreviewAutomationOpenInput,
   PreviewAutomationRecordingArtifact,
@@ -22,6 +20,10 @@ import {
   PreviewAutomationTabTargetInput,
   PreviewAutomationWaitForInput,
 } from "@t3tools/contracts/previewAutomation";
+import {
+  PreviewAutomationFillLoginInput,
+  PreviewAutomationFillLoginResult,
+} from "@t3tools/contracts/previewLogin";
 import { ToolActivityIcon } from "@t3tools/contracts/providerRuntime";
 import * as Schema from "effect/Schema";
 import * as FileSystem from "effect/FileSystem";

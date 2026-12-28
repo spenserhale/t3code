@@ -1,5 +1,6 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date, effecttsgo/global-timers -- Playwright callbacks run outside the Effect runtime.
-import type { PreviewAutomationEvaluateInput, PreviewLoginField } from "@t3tools/contracts";
+import type { PreviewAutomationEvaluateInput } from "@t3tools/contracts/previewAutomation";
+import type { PreviewLoginField } from "@t3tools/contracts/previewLogin";
 import { loadedFresh } from "@t3tools/shared/browserLoginExposure";
 import * as Schema from "effect/Schema";
 import * as NodeCrypto from "node:crypto";
@@ -384,6 +385,7 @@ const SCRIPT_ORIGINS = `function () {
 const RUN_SCRIPT = "function (source) { return (0, eval)(source); }";
 const PAGE_MOVED =
   "The page loaded another document before the script ran, so it did not run. Call preview_evaluate again.";
+const CALL_ENDED = "The call ended before the script ran, so it did not run.";
 
 const UNKNOWN_SITE =
   "This page does not say which site it is on, so preview_evaluate did not run. Load the page again with preview_navigate.";
@@ -436,6 +438,8 @@ export interface ScriptGate {
   readonly check: (page: ScriptPage) => void;
   /** Checks again, and in the same step marks the page as one script ran in. */
   readonly admit: (page: ScriptPage) => void;
+  /** Given the script as it is sent. It settles once the script has ended. */
+  readonly sent: (script: Promise<unknown>) => void;
 }
 
 /**
@@ -451,7 +455,7 @@ export const evaluateAdmitted = (
   timeoutMs: number,
   gate: ScriptGate,
 ) =>
-  evaluate(page, cdp, input, timeoutMs, async ({ expression, ...options }) => {
+  evaluate(page, cdp, input, timeoutMs, async ({ expression, ...options }, abandoned) => {
     const mainFrame = async () => (await cdp.send("Page.getFrameTree")).frameTree.frame;
     const { id: frameId, loaderId: document } = await mainFrame();
     const { result: page } = await cdp.send("Runtime.evaluate", { expression: "this" });
@@ -484,8 +488,12 @@ export const evaluateAdmitted = (
         });
       }
       if ((await mainFrame()).loaderId !== document) throw loginError(PAGE_MOVED);
+      // A dialog or the deadline ended the call, so other work on the tab may be under way.
+      if (abandoned()) throw loginError(CALL_ENDED);
       gate.admit({ document, origins, fresh, cleared });
-      return await onPage(RUN_SCRIPT, { arguments: [{ value: expression }], ...options });
+      const script = onPage(RUN_SCRIPT, { arguments: [{ value: expression }], ...options });
+      gate.sent(script);
+      return await script;
     } finally {
       void cdp.send("Runtime.releaseObject", { objectId }).catch(() => undefined);
     }

@@ -42,7 +42,8 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
-import { McpSchema, McpServer } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as McpServer from "effect/ai/McpServer";
 import { beforeEach, expect, vi } from "vite-plus/test";
 
 import * as ServerConfig from "../config.ts";
@@ -4509,10 +4510,12 @@ const CODE_FIELD = `<input id="otp" autocomplete="one-time-code" oninput="
 /** Pages other than the login page, by the first part of their path. */
 const LOGIN_SITE: Partial<Record<string, string>> = {
   "/first": "<title>password-1</title>",
-  // Copies the password into its log and text near their length limits, then clears the field.
+  // Copies the password into its log, an error it never catches and its text, near their length
+  // limits, then clears the field.
   "/echo": `<input id="user" autocomplete="username"><input id="password" type="password" oninput="
     const value = this.value;
     console.log('x'.repeat(1995) + value);
+    setTimeout(() => { throw new Error('x'.repeat(1979) + value); });
     setTimeout(() => { this.value = ''; document.body.append('x'.repeat(19995) + value); });
   ">`,
   "/long": `<title>${"x".repeat(508)}password-value</title>`,
@@ -4780,6 +4783,9 @@ it.live("scrubs a filled password from page text before cutting it to length", (
         // A cut through "password-value" would leave its start, which no exact match finds.
         const snapshot = yield* invoke<PreviewAutomationSnapshot>("snapshot");
         expect(snapshot.visibleText).not.toContain("passw");
+        expect(snapshot.consoleEntries).toContainEqual(
+          expect.objectContaining({ source: "exception" }),
+        );
         expect(snapshot.consoleEntries.map((entry) => entry.text).join("\n")).not.toContain(
           "passw",
         );
@@ -5290,6 +5296,39 @@ it.live("preview_evaluate answers as before where logins can be filled", () => {
   );
 });
 
+it.live("preview_evaluate returns when the page opens a dialog where logins can be filled", () => {
+  const server = loginServer("never", DesktopChannel.layer);
+  return Effect.scoped(
+    Effect.gen(function* () {
+      yield* realLoginBrowser;
+      yield* Effect.gen(function* () {
+        const { broker, tabId } = yield* ready;
+        const invoke = onTab(broker, tabId);
+        yield* invoke("navigate", { url: "https://good.test/login" });
+        const pending = yield* broker
+          .invoke<void>({
+            scope,
+            tabId,
+            operation: "evaluate",
+            input: { expression: "document.body.append(confirm('Go on?') ? 'went on' : 'stayed')" },
+            timeoutMs: 3_000,
+          })
+          .pipe(Effect.flip);
+        expect(pending).toMatchObject({
+          _tag: "PreviewAutomationControlInterruptedError",
+          reason: "dialogPending",
+        });
+        yield* invoke("dialog", { accept: true });
+        yield* invoke("waitFor", { text: "went on" });
+        // The script is in the page, whatever the call answered.
+        const refused = yield* invoke("fillLogin").pipe(Effect.flip);
+        expect(refused.message).toContain("preview_evaluate ran in this page");
+        expect(server.reads).toEqual([]);
+      }).pipe(Effect.provide(server.layer));
+    }),
+  );
+});
+
 it.live("a restored page that gives itself a new address as it loads takes no images", () => {
   const server = loginServer("never", DesktopChannel.layer);
   return Effect.scoped(
@@ -5647,6 +5686,7 @@ it.live("a headless tab on a server with its desktop app asks there before filli
       attached: Stream.empty,
       isAttached: () => Effect.succeed(false),
       isShown: () => false,
+      isRecording: () => false,
       awaitShown: () => Effect.succeed(false),
       loadFailure: () => undefined,
       endpoint: () => Effect.die("The desktop does not draw this tab."),

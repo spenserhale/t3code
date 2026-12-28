@@ -1,12 +1,9 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import {
-  type BrowserLoginApproval,
-  type BrowserLoginSettings,
-  SecretProviderId,
-  SecretProviderKind,
-} from "@t3tools/contracts";
+import type { BrowserLoginApproval, BrowserLoginSettings } from "@t3tools/contracts/previewLogin";
+import { SecretProviderId } from "@t3tools/contracts/secretReference";
+import { SecretProviderKind } from "@t3tools/contracts/settings";
 import { defineSecretProviderDriver } from "@t3tools/secret-provider-core/server/driver";
 import { defineSecretProvider } from "@t3tools/secret-provider-core/shared/definition";
 import * as Deferred from "effect/Deferred";

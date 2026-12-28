@@ -228,7 +228,8 @@ describe("DesktopPreReadyPlatform", () => {
     {
       label: "the Hyprland workaround on Linux",
       platform: "linux",
-      merged: "Vulkan,FontDataServiceLinux,WaylandWpColorManagerV1,BackForwardCache",
+      merged:
+        "Vulkan,FontDataServiceLinux,WebAssemblyTrapHandler,WaylandWpColorManagerV1,BackForwardCache",
     },
   ] as const)("disables the back-forward cache alongside $label", ({ platform, merged }) => {
     vi.stubEnv("VITE_DEV_SERVER_URL", "");

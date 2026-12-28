@@ -1,3 +1,9 @@
+import {
+  browserLoginProviderIds,
+  type BrowserLoginApproval,
+} from "@t3tools/contracts/previewLogin";
+import type { SecretProviderId } from "@t3tools/contracts/secretReference";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import type {
   SecretProviderDriver,
   SecretProviderDriverServices,
@@ -6,12 +12,6 @@ import type {
   SecretProviderLoginValues,
   SecretProviderLogins,
 } from "@t3tools/secret-provider-core/server/driver";
-import {
-  browserLoginProviderIds,
-  type BrowserLoginApproval,
-  type SecretProviderId,
-  type ServerSettings,
-} from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";

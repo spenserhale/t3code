@@ -1,4 +1,4 @@
-import type { DesktopBrowserCommand } from "@t3tools/contracts";
+import type { DesktopBrowserCommand } from "@t3tools/contracts/desktopBrowser";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

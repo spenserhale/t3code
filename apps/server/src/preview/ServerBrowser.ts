@@ -672,7 +672,8 @@ const make = Effect.gen(function* () {
     );
   };
   // Scrubbed before the cut, so a filled secret crossing it cannot leave its start showing.
-  const pageText = (text: string, limit: number) => graphemePrefix(filledSecrets.scrub(text), limit);
+  const pageText = (text: string, limit: number) =>
+    graphemePrefix(filledSecrets.scrub(text), limit);
   const agentTurns = yield* (yield* PreviewAgentActivity.PreviewAgentActivity).changes;
   const runFork = Effect.runForkWith(yield* Effect.context<never>());
   const runPromise = Effect.runPromiseWith(yield* Effect.context<never>());
@@ -1648,7 +1649,7 @@ const make = Effect.gen(function* () {
     page.on("pageerror", (error) => {
       pushBounded(tab.consoleEntries, {
         level: "error",
-        text: `Uncaught ${String(error)}`.slice(0, 2_000),
+        text: pageText(`Uncaught ${String(error)}`, 2_000),
         timestamp: new Date().toISOString(),
         source: "exception",
       });
@@ -3694,7 +3695,7 @@ const make = Effect.gen(function* () {
           return ServerBrowserPage.evaluate(tab.page, tab.cdp, evaluateInput, timeoutMs);
         }
         const key = tabKey(tab.threadId, tab.tabId);
-        let admitted = false;
+        let script: Promise<unknown> | undefined;
         const refuse = (refusal: ServerBrowserLogin.ScriptRefusal | undefined) => {
           if (refusal === undefined) return;
           if (refusal._tag === "shows") {
@@ -3722,20 +3723,22 @@ const make = Effect.gen(function* () {
             {
               fills: () => documentMarks.fills(key),
               check: (page) => refuse(documentMarks.scriptRefusal(key, page)),
-              admit: (page) => {
-                refuse(documentMarks.admitScript(key, page));
-                admitted = true;
+              admit: (page) => refuse(documentMarks.admitScript(key, page)),
+              sent: (running) => {
+                script = running;
               },
             },
           );
         } finally {
           // The script may have taken the tab to another site.
-          if (admitted) {
+          const noteSite = async () =>
             documentMarks.noteScript(
               key,
               await ServerBrowserLogin.pageOrigins(tab.cdp).catch(() => []),
             );
-          }
+          // A dialog ends the call before its script, and the page answers nothing until then.
+          if (tab.dialog) void script?.then(noteSite, noteSite);
+          else if (script !== undefined) await noteSite();
         }
       }
       case "fillLogin":
