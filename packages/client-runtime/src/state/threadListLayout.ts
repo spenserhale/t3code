@@ -806,6 +806,8 @@ export interface ThreadListLayout {
   readonly listedSettledThreads: ReadonlyArray<EnvironmentThreadShell>;
   readonly workingCount: number;
   readonly workingShelfHeaderIndex: number | null;
+  readonly workingShelfOnTop?: boolean;
+  readonly workingShelfRowCount?: number;
   readonly snoozedCount: number;
   readonly snoozedShelfHeaderIndex: number | null;
   readonly settledCount: number;
@@ -1107,6 +1109,8 @@ export function buildThreadListRowItems<P extends ThreadListPendingTask>(input: 
   readonly workingCount?: number;
   readonly workingShelfExpanded?: boolean;
   readonly workingShelfHeaderIndex?: number | null;
+  readonly workingShelfOnTop?: boolean;
+  readonly workingShelfRowCount?: number;
   readonly snoozedCount?: number;
   readonly snoozedShelfExpanded?: boolean;
   readonly snoozedShelfHeaderIndex?: number | null;
@@ -1173,13 +1177,21 @@ export function buildThreadListRowItems<P extends ThreadListPendingTask>(input: 
   }));
   const workingCount = input.workingCount ?? 0;
   const workingShelfHeaderIndex = input.workingShelfHeaderIndex ?? null;
+  const workingShelfOnTop = input.workingShelfOnTop === true;
+  const workingShelfRowCount = input.workingShelfRowCount ?? 0;
   const snoozedCount = input.snoozedCount ?? 0;
   const snoozedShelfHeaderIndex = input.snoozedShelfHeaderIndex ?? null;
   const settledCount = input.settledCount ?? 0;
   const settledShelfHeaderIndex = input.settledShelfHeaderIndex ?? null;
   const snoozedEnd = settledShelfHeaderIndex ?? threadItems.length;
-  const workingEnd = snoozedShelfHeaderIndex ?? snoozedEnd;
-  const activeEnd = workingShelfHeaderIndex ?? workingEnd;
+  const workingEnd = workingShelfOnTop
+    ? workingShelfHeaderIndex === null
+      ? 0
+      : workingShelfHeaderIndex + workingShelfRowCount
+    : (snoozedShelfHeaderIndex ?? snoozedEnd);
+  const activeEnd = workingShelfOnTop
+    ? (snoozedShelfHeaderIndex ?? snoozedEnd)
+    : (workingShelfHeaderIndex ?? workingEnd);
   const shelfDisabled = input.shelfPreferencesLoading === true;
   const toGroupItem = (heading: ThreadListGroupHeading): ThreadListGroupListItem => ({
     type: "list-group",
@@ -1195,6 +1207,19 @@ export function buildThreadListRowItems<P extends ThreadListPendingTask>(input: 
   const folders = input.projectFolders;
   // Folders list only the active section, whose rows have no headings.
   const pinnedEnd = folders?.[0]?.startIndex ?? activeEnd;
+  const workingShelfItems: ThreadListRowItem<P>[] =
+    workingShelfHeaderIndex !== null && workingCount > 0
+      ? [
+          {
+            type: "list-working-shelf",
+            key: "list-working-shelf",
+            count: workingCount,
+            expanded: input.workingShelfExpanded === true,
+            disabled: shelfDisabled,
+          },
+          ...section(workingShelfHeaderIndex, workingEnd, ["working"]),
+        ]
+      : [];
   const result: ThreadListRowItem<P>[] = [
     ...pendingItems,
     ...(folders != null
@@ -1204,17 +1229,16 @@ export function buildThreadListRowItems<P extends ThreadListPendingTask>(input: 
             pinnedEnd,
           ),
         ]
-      : section(0, activeEnd, ["pinned", "active"])),
+      : workingShelfOnTop && workingShelfHeaderIndex !== null
+        ? [
+            ...section(0, workingShelfHeaderIndex, ["pinned"]),
+            ...workingShelfItems,
+            ...section(workingEnd, activeEnd, ["active"]),
+          ]
+        : section(0, activeEnd, ["pinned", "active"])),
   ];
-  if (workingShelfHeaderIndex !== null && workingCount > 0) {
-    result.push({
-      type: "list-working-shelf",
-      key: "list-working-shelf",
-      count: workingCount,
-      expanded: input.workingShelfExpanded === true,
-      disabled: shelfDisabled,
-    });
-    result.push(...section(workingShelfHeaderIndex, workingEnd, ["working"]));
+  if (!workingShelfOnTop) {
+    result.push(...workingShelfItems);
   }
   if (snoozedShelfHeaderIndex !== null && snoozedCount > 0) {
     result.push({
@@ -1273,6 +1297,7 @@ export function buildThreadListItems(input: {
   readonly now: string;
   readonly workingShelfEnabled?: boolean;
   readonly workingShelfExpanded?: boolean;
+  readonly workingShelfOnTop?: boolean;
   readonly projectFolders?: ThreadListProjectFolders | null;
   readonly isWorking?: (thread: EnvironmentThreadShell) => boolean;
   readonly inboxReturnAt?: (thread: EnvironmentThreadShell) => number | undefined;
@@ -1304,6 +1329,7 @@ export function buildThreadListItems(input: {
     : null;
   const projectFolders = input.projectFolders ?? null;
   const workingShelfEnabled = input.workingShelfEnabled === true && projectFolders === null;
+  const workingShelfOnTop = workingShelfEnabled && input.workingShelfOnTop === true;
   sortSettledThreadsReusingLast ??= createMemoizedSettledThreadSorter<EnvironmentThreadShell>();
   sortSectionsReusingLast ??= createMemoizedSectionThreadSorters<EnvironmentThreadShell>();
   const partition = partitionThreadList({
@@ -1439,6 +1465,20 @@ export function buildThreadListItems(input: {
     }
   };
   push("pinned", orderedPinned, { variant: "card", snoozed: false, pinned: true });
+  let workingShelfHeaderIndex: number | null = null;
+  let workingShelfRowCount = 0;
+  const pushWorking = () => {
+    workingShelfHeaderIndex = shelves.workingCount > 0 ? items.length : null;
+    const before = items.length;
+    push(
+      "working",
+      shelves.visibleWorkingThreads,
+      { variant: "card", snoozed: false, pinned: false },
+      input.workingShelfExpanded ? partition.workingThreads : null,
+    );
+    workingShelfRowCount = items.length - before;
+  };
+  if (workingShelfOnTop) pushWorking();
   let folders: ThreadListProjectFolder[] | null = null;
   if (projectFolders !== null) {
     const built = buildProjectFolderSections({
@@ -1452,13 +1492,7 @@ export function buildThreadListItems(input: {
   } else {
     push("active", orderedActive, { variant: "card", snoozed: false, pinned: false });
   }
-  const workingShelfHeaderIndex = shelves.workingCount > 0 ? items.length : null;
-  push(
-    "working",
-    shelves.visibleWorkingThreads,
-    { variant: "card", snoozed: false, pinned: false },
-    input.workingShelfExpanded ? partition.workingThreads : null,
-  );
+  if (!workingShelfOnTop) pushWorking();
   const snoozedShelfHeaderIndex = shelves.snoozedCount > 0 ? items.length : null;
   push(
     "snoozed",
@@ -1484,6 +1518,7 @@ export function buildThreadListItems(input: {
     listedSettledThreads: shelves.listedSettledThreads,
     workingCount: shelves.workingCount,
     workingShelfHeaderIndex,
+    ...(workingShelfOnTop ? { workingShelfOnTop: true, workingShelfRowCount } : {}),
     snoozedCount: shelves.snoozedCount,
     snoozedShelfHeaderIndex,
     settledCount: shelves.settledCount,
