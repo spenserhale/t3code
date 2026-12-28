@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { cliReleaseChannelOf } from "@t3tools/shared/cliRelease";
 
 import * as ModelManifest from "./ModelManifest.ts";
