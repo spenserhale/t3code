@@ -909,3 +909,25 @@ it("marks a default OpenCode 2 model so clients do not take the alphabetically f
   NodeAssert.notEqual(resolved?.slug, "opencode-go/beam-contributor");
   NodeAssert.ok(models.some((model) => model.isDefault));
 });
+
+it("names OpenCode's own models once another provider is listed beside them", () => {
+  const own: OpenCode2Model = {
+    providerID: "opencode",
+    id: "mimo-v2.6-flash-free",
+    name: "MiMo-V2.6-Flash Free",
+    providerName: "OpenCode",
+    variants: [],
+  };
+  const other: OpenCode2Model = {
+    providerID: "ollama-cloud",
+    id: "mimo-v2.6-flash",
+    name: "MiMo-V2.6-Flash",
+    providerName: "Ollama Cloud",
+    variants: [],
+  };
+  const labels = (catalog: ReadonlyArray<OpenCode2Model>) =>
+    openCode2ProviderModels({ customModels: [] }, catalog).map((model) => model.subProvider);
+
+  NodeAssert.deepEqual(labels([own]), [undefined]);
+  NodeAssert.deepEqual(labels([own, other]).toSorted(), ["Ollama Cloud", "OpenCode"]);
+});
