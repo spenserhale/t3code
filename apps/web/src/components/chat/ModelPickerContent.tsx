@@ -723,6 +723,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               ...(group.subProvider ? { subProvider: group.subProvider } : {}),
               ...(hasNewBadge ? { badge: "new" as const } : {}),
               ...(group.isLegacy ? { isLegacy: true } : {}),
+              ...(group.defaultVariant.model.notice
+                ? { notice: group.defaultVariant.model.notice }
+                : {}),
               ...(isUnavailable ? { isUnavailable: true } : {}),
               ...instanceMeta,
             });
@@ -735,6 +738,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               ...(model.subProvider ? { subProvider: model.subProvider } : {}),
               ...(model.badge ? { badge: model.badge } : {}),
               ...(model.isLegacy ? { isLegacy: true } : {}),
+              ...(model.notice ? { notice: model.notice } : {}),
               ...(model.isUnavailable ? { isUnavailable: true } : {}),
               ...instanceMeta,
             });

@@ -169,6 +169,7 @@ it("collapses effort-in-name models into one row and sends concrete variant slug
       slug: "gemini-pro-agent",
       name: "Gemini 3.1 Pro (High)",
       isCustom: false,
+      notice: "Leaves the plan soon",
       capabilities: {},
     },
     {
@@ -193,6 +194,7 @@ it("collapses effort-in-name models into one row and sends concrete variant slug
       slug: "claude-sonnet-4-6",
       name: "Claude Sonnet 4.6",
       isCustom: false,
+      notice: "Uses twice the quota",
       capabilities: {},
     },
   ];
@@ -279,6 +281,14 @@ it("collapses effort-in-name models into one row and sends concrete variant slug
   expect(optionLabels.some((text) => text.includes("Claude Sonnet 4.6"))).toBe(true);
   expect(optionLabels.some((text) => text.includes("(Low)") || text.includes("(High)"))).toBe(
     false,
+  );
+
+  // A provider's notice survives, on a collapsed row and on one without variants.
+  expect(optionLabels.find((text) => text.includes("Gemini 3.1 Pro"))).toContain(
+    "Leaves the plan soon",
+  );
+  expect(optionLabels.find((text) => text.includes("Claude Sonnet 4.6"))).toContain(
+    "Uses twice the quota",
   );
 
   // Switch effort for Gemini 3.8 Flash from High -> Low via docked ComposerEffortColumn
