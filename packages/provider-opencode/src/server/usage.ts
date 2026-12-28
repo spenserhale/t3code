@@ -94,13 +94,13 @@ function parseOpenCodeMessage(
   const paid = typeof cost === "number" && Number.isFinite(cost) && cost > 0;
   if (totalTokens(totals) === 0 && !paid) return null;
   const prefix = LITELLM_PREFIXES.get(providerId);
-  // Ollama Cloud serves models that Z.ai and local Ollama serve too, at its own price.
-  const ollamaCloud = providerId === OLLAMA_CLOUD_PROVIDER_ID;
+  // Ollama Cloud's market rates are listed under its prefixed name. Every other provider's model
+  // keeps the rate of the name the provider gave it, or of its maker's name for NVIDIA.
   const rateModel =
     prefix !== undefined && !model.includes("/")
       ? `${prefix}/${model}`
-      : providerId === "nvidia"
-        ? nvidiaRateModel(model)
+      : providerId && providerId !== OLLAMA_CLOUD_PROVIDER_ID
+        ? ((providerId === "nvidia" ? nvidiaRateModel(model) : undefined) ?? model)
         : undefined;
   const free =
     OPENCODE_GATEWAYS.has(providerId) &&
@@ -108,7 +108,9 @@ function parseOpenCodeMessage(
   return {
     provider: "opencode",
     timestampMs,
-    model: ollamaCloud ? `${OLLAMA_CLOUD_PROVIDER_ID}/${model}` : model,
+    // The provider that answered is part of the model's name: one model costs and counts
+    // differently on each, and the provider is what tells one subscription's usage from another's.
+    model: providerId ? `${providerId}/${model}` : model,
     ...(rateModel ? { rateModel } : {}),
     sessionId: fallback.sessionId || text(message.sessionID),
     totals,
@@ -150,7 +152,8 @@ interface CachedRootScan {
 }
 
 const OPENCODE_CACHE_FILE_NAME = "usage-opencode-cache-v1.json";
-const OPENCODE_CACHE_VERSION = 4 as const;
+// 5: every model name carries the provider that answered, so snapshots without it are reread.
+const OPENCODE_CACHE_VERSION = 5 as const;
 const OPENCODE_DB_NAME_PATTERN = /^opencode(?:-[a-zA-Z0-9_-]+)?\.db$/;
 const PERSIST_DEBOUNCE_MS = 2_000;
 

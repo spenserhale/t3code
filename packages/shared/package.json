@@ -158,6 +158,7 @@
     "./usageLimitHistory": "./src/usageLimitHistory.ts",
     "./usageLimitForecast": "./src/usageLimitForecast.ts",
     "./usageLimitReminders": "./src/usageLimitReminders.ts",
+    "./usageSubscriptions": "./src/usageSubscriptions.ts",
     "./desktopAppControl": "./src/desktopAppControl.ts",
     "./thirdPartyLicenses": "./src/thirdPartyLicenses.ts",
     "./commandOutput": "./src/commandOutput.ts",
