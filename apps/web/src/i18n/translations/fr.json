@@ -2560,16 +2560,7 @@
   "fd450ce230695833": "Reset since checked",
   "7020bf4d4cda6d19": "Expected left now",
   "392917650b8f205d": "– not started / unavailable",
-  "71929f08ffdb276a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " reset ticket banked"],
-        "other": [["count"], " reset tickets banked"]
-      }
-    ]
-  ],
+  "71929f08ffdb276a": [["count", "plural", { "one": [["count"], " reset ticket banked"], "other": [["count"], " reset tickets banked"] }]],
   "d30d040e74a98dbf": "At least one reset ticket expires within 7 days.",
   "81dce80530d7710c": "Expiry unreported",
   "73d0c8fb656a206d": ["Last reported expiry was ", ["date"]],

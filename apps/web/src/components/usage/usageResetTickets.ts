@@ -1,4 +1,4 @@
-import type { ServerProviderResetCredits } from "@t3tools/contracts";
+import type { ServerProviderResetCredits } from "@t3tools/contracts/providerUsageLimits";
 
 const EXPIRY_WARNING_MS = 7 * 24 * 60 * 60 * 1_000;
 

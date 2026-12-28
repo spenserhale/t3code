@@ -1,4 +1,4 @@
-import type { ServerProviderResetCredits } from "@t3tools/contracts";
+import type { ServerProviderResetCredits } from "@t3tools/contracts/providerUsageLimits";
 import { part, plural, useGT } from "gt-react";
 import { TicketIcon } from "lucide-react";
 
