@@ -1,10 +1,10 @@
 import type {
-  ModelSelection,
-  ProviderInstanceId,
   ProviderOptionSelection,
   SelectProviderOptionDescriptor,
-  ServerProviderModel,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 import { getProviderOptionDescriptors } from "@t3tools/shared/model";
 import {
   getDescriptorStringValue,

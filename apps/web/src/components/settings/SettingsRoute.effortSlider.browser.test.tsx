@@ -1,15 +1,14 @@
 import { RegistryContext } from "@effect/atom-react";
 import { PrimaryConnectionTarget } from "@t3tools/client-runtime/connection";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import {
+  DEFAULT_CLIENT_SETTINGS,
   DEFAULT_SERVER_SETTINGS,
-  EnvironmentId,
-  ProjectId,
-  ProviderDriverKind,
-  type ModelSelection,
   type ServerSettings,
   type ServerSettingsPatch,
-} from "@t3tools/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+} from "@t3tools/contracts/settings";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
 import {
@@ -22,7 +21,8 @@ import {
   useLocation,
 } from "@tanstack/react-router";
 import * as Option from "effect/Option";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

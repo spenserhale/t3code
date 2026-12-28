@@ -1,14 +1,14 @@
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderOptionSelection } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import {
   MAX_EFFORT_SLIDER_STEPS,
   type ModelFavorite,
   type ModelPreferences,
-  type ModelSelection,
-  type ProjectId,
-  type ProviderDriverKind,
-  type ProviderOptionSelection,
   type ServerSettings,
   type ServerSettingsPatch,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import { resolveProjectSettings } from "./projectSettings.ts";
 import { resolveModelPreferences } from "./serverSettings.ts";
 

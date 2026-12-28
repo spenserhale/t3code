@@ -621,4 +621,12 @@ describe("project settings scope", () => {
     expect(screen.container.textContent).toContain("/work/primary");
     expect(screen.container.textContent).not.toContain("/work/remote");
   });
+
+  it("removes only the chosen environments' checkouts from the project list", async () => {
+    setup();
+    await using screen = await mountSettings({ machines: [primaryId, "removed"] });
+    await screen.getByRole("button", { name: /^Remove / }).click();
+    await vi.waitFor(() => expect(state.delete).toHaveBeenCalled());
+    expect(state.delete.mock.calls.map(([request]) => request.environmentId)).toEqual([primaryId]);
+  });
 });

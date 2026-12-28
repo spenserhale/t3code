@@ -1,4 +1,4 @@
-import type { ModelSelection } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { useNavigate } from "@tanstack/react-router";
 
 import { useSettingsProjectGroups } from "../settings/useSettingsProjectGroups";

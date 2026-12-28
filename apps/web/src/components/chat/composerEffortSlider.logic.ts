@@ -5,13 +5,9 @@ import {
   findActiveEffortSliderStep,
   shownEffort,
 } from "@t3tools/client-runtime/effort-slider";
-import {
-  type EnvironmentId,
-  type ModelSelection,
-  type ProjectId,
-  type ProviderDriverKind,
-  type ProviderInstanceId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { createModelSelection, resolveSelectableModel } from "@t3tools/shared/model";
 
 import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "../../providerInstances";

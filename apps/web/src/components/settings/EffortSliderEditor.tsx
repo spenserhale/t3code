@@ -5,13 +5,10 @@ import {
   selectedEffort,
   stableListKeys,
 } from "@t3tools/client-runtime/effort-slider";
-import {
-  PROVIDER_DISPLAY_NAMES,
-  type EnvironmentId,
-  type ProjectId,
-  type ModelSelection,
-  type ProviderInstanceId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { createModelSelection } from "@t3tools/shared/model";
 import * as Equal from "effect/Equal";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, XIcon } from "lucide-react";

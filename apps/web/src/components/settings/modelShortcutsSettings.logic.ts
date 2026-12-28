@@ -1,11 +1,11 @@
 import { effortSliderStepIdentity } from "@t3tools/client-runtime/effort-slider";
+import type { ProviderOptionSelection } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
   MAX_EFFORT_SLIDER_STEPS,
   type ModelFavorite,
-  type ModelSelection,
-  type ProviderOptionSelection,
   type ServerSettingsPatch,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import { createModelSelection } from "@t3tools/shared/model";
 
 export function moveListItem<T>(

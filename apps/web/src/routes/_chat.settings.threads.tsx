@@ -1,4 +1,4 @@
-import { isProviderDriverKind } from "@t3tools/contracts";
+import { isProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { createFileRoute } from "@tanstack/react-router";
 import { ThreadsSettingsPanel } from "../components/settings/SettingsPanels";
 

@@ -84,11 +84,16 @@ export function projectAxisValue(search: SettingsScopeSearch): string {
   return search.project ?? ALL_PROJECTS_VALUE;
 }
 
+/** The environments a scope names, or undefined for all of them. */
+export function settingsScopeMachines(search: Pick<SettingsScopeSearch, "machine" | "machines">) {
+  return search.machine === undefined ? search.machines : [search.machine];
+}
+
 export function projectScopeMenuGroups(
   groups: readonly SidebarProjectSnapshot[],
   search: Pick<SettingsScopeSearch, "machine" | "machines">,
 ) {
-  const machines = search.machine === undefined ? search.machines : [search.machine];
+  const machines = settingsScopeMachines(search);
   if (machines === undefined) return groups;
   return groups.filter((group) =>
     group.memberProjects.some((member) => machines.includes(member.environmentId)),

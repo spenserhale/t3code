@@ -1,10 +1,6 @@
-import {
-  type ModelSelection,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ServerProviderModel,
-  type ServerProviders,
-} from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderModel, ServerProviders } from "@t3tools/contracts/server";
 
 export const codexInstanceId = ProviderInstanceId.make("codex");
 export const openCodeInstanceId = ProviderInstanceId.make("opencode");

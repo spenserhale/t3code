@@ -20,6 +20,7 @@ import {
   ALL_ENVIRONMENTS_VALUE,
   projectScopeMenuGroups,
   selectEnvironmentAxis,
+  settingsScopeMachines,
 } from "./settingsScopeAxis";
 import { textDirection } from "~/textDirection";
 
@@ -97,6 +98,7 @@ export function ProjectsSettings() {
 function ProjectList() {
   const gt = useGT();
   const { search, groups } = useSettingsScope();
+  const machines = settingsScopeMachines(search);
   const removeProjectMembers = useRemoveProjectMembers();
   const editableIds = useEnvironmentsWithScope(
     groups.flatMap((group) => group.memberProjects),
@@ -108,7 +110,7 @@ function ProjectList() {
       target="project"
       renderProjectAction={(group) => {
         const members = group.memberProjects.filter(
-          (member) => search.machine === undefined || member.environmentId === search.machine,
+          (member) => machines === undefined || machines.includes(member.environmentId),
         );
         if (!members.every((member) => editableIds.has(member.environmentId))) return null;
         const scopedGroup = scopeProjectSettingsGroup(group, members);

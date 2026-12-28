@@ -84,6 +84,8 @@ interface SettingsScopeMenuProps {
   readonly groups: readonly SidebarProjectSnapshot[];
   readonly environments: readonly EnvironmentPresentation[];
   readonly singleEnvironment: boolean;
+  /** Off where a page takes one environment or all of them, not several. */
+  readonly allowSubset?: boolean;
   readonly disabled?: boolean;
   readonly onChange: (next: SettingsScopeSearch) => void;
 }
@@ -198,7 +200,8 @@ function AccessScopeSentence() {
         groups={[]}
         environments={candidates}
         singleEnvironment={false}
-        onChange={(next) => selectScope({ ...search, machine: next.machine })}
+        allowSubset={false}
+        onChange={(next) => selectScope({ ...search, machine: next.machine, machines: undefined })}
       />
     </p>
   );
@@ -671,6 +674,7 @@ function EnvironmentScopeMenu({
   environments,
   onChange,
   singleEnvironment,
+  allowSubset = true,
   disabled = false,
 }: SettingsScopeMenuProps) {
   const messages = useMessages();
@@ -739,7 +743,7 @@ function EnvironmentScopeMenu({
       },
     };
   });
-  if (!singleEnvironment) {
+  if (!singleEnvironment && allowSubset) {
     return (
       <EnvironmentCheckboxMenu
         options={choices}
@@ -766,7 +770,15 @@ function EnvironmentScopeMenu({
       value={environmentValue}
       onChange={(next) => onChange(selectEnvironmentAxis(value, next))}
       searchLabel={gt`Search environments`}
-      allOption={null}
+      allOption={
+        singleEnvironment
+          ? null
+          : {
+              value: ALL_ENVIRONMENTS_VALUE,
+              label: gt`All environments`,
+              icon: <LayersIcon aria-hidden className="size-3.5 shrink-0" />,
+            }
+      }
       optionValues={options.map((environment) => environment.environmentId)}
       getOptions={() => choices}
     />

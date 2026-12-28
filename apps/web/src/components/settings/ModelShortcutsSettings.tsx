@@ -5,15 +5,14 @@ import {
   shownEffort,
   stableListKeys,
 } from "@t3tools/client-runtime/effort-slider";
+import { PROVIDER_DISPLAY_NAMES, type ProviderOptionSelection } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
   isProviderDriverKind,
-  MAX_EFFORT_SLIDER_STEPS,
-  type ModelSelection,
-  PROVIDER_DISPLAY_NAMES,
   type ProviderDriverKind,
   type ProviderInstanceId,
-  type ProviderOptionSelection,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerInstance";
+import { MAX_EFFORT_SLIDER_STEPS } from "@t3tools/contracts/settings";
 import { createModelSelection } from "@t3tools/shared/model";
 import { resolveProviderEffortSlider } from "@t3tools/shared/modelShortcuts";
 import { useLocation, useNavigate, useRouter, useSearch } from "@tanstack/react-router";

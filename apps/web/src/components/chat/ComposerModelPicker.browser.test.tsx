@@ -1,10 +1,7 @@
-import {
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ModelFavorite,
-  type ModelSelection,
-  type ProviderOptionSelection,
-} from "@t3tools/contracts";
+import type { ProviderOptionSelection } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ModelFavorite } from "@t3tools/contracts/settings";
 import { createModelSelection } from "@t3tools/shared/model";
 import { useState } from "react";
 import { expect, it, vi } from "vite-plus/test";

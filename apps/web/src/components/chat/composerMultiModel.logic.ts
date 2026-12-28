@@ -1,4 +1,4 @@
-import type { ModelSelection } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 
 /**
  * What a multi-model draft sends. The primary model runs with the options the composer's effort

@@ -1,10 +1,7 @@
 import { effortSliderIsShown, stableListKeys } from "@t3tools/client-runtime/effort-slider";
-import {
-  type EnvironmentId,
-  type ModelSelection,
-  type ProjectId,
-  type ProviderDriverKind,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { createModelSelection } from "@t3tools/shared/model";
 import { resolveProviderEffortSlider } from "@t3tools/shared/modelShortcuts";
 
