@@ -1,8 +1,6 @@
-import type {
-  ModelSelection,
-  ProviderInstanceId,
-  ProviderModelPreferences,
-} from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderModelPreferences } from "@t3tools/contracts/settings";
 import { createModelSelection } from "@t3tools/shared/model";
 
 /**

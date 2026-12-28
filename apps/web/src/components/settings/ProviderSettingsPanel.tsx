@@ -709,7 +709,11 @@ export function EnvironmentProviderSettings({
             environmentId={environmentId}
             instanceId={row.instanceId}
             driverKind={row.driver}
-            settings={settings}
+            settings={{
+              ...settings,
+              providerModelPreferences:
+                modelSettings.providerModelPreferences ?? settings.providerModelPreferences,
+            }}
             providers={serverProviders}
             readOnly={readOnly || !canWriteSettings}
             onChange={(selection) => {

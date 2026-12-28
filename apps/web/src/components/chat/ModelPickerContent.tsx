@@ -64,6 +64,7 @@ import {
   shortcutLabelForCommand,
 } from "../../keybindings";
 import { useEnvironmentModelShortcuts, useToggleModelFavorite } from "~/hooks/useModelShortcuts";
+import { useEnvironmentModelPreferences } from "~/hooks/useSettings";
 import { announce } from "~/lib/announce";
 import { cn } from "~/lib/utils";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
