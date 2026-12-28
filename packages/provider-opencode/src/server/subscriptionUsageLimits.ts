@@ -1,8 +1,5 @@
-import type {
-  ProviderDriverKind,
-  ProviderInstanceId,
-  ServerProviderUsageLimits,
-} from "@t3tools/contracts";
+import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderUsageLimits } from "@t3tools/contracts/providerUsageLimits";
 import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
 import { workspaceUsage } from "@t3tools/provider-core/server/usageLimits";
 import type * as Digest from "effect/crypto/Digest";
