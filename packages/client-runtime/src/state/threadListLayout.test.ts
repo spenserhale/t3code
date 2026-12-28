@@ -136,6 +136,70 @@ describe("buildThreadListItems", () => {
     );
   });
 
+  it("places the Working shelf above active threads when workingShelfOnTop is true", () => {
+    const threads = [
+      { ...settledOther!, settledOverride: "settled" as const },
+      working!,
+      active!,
+      { ...pinned!, pinnedAt: "2026-06-01T00:00:00.000Z" },
+    ];
+    const expanded = buildThreadListItems({
+      threads,
+      environmentId: null,
+      searchQuery: "",
+      now: NOW,
+      workingShelfEnabled: true,
+      workingShelfOnTop: true,
+      isWorking: (thread) => thread.id === working!.id,
+      workingShelfExpanded: true,
+      settledShelfExpanded: false,
+    });
+
+    expect(expanded.items.map((item) => item.thread.id)).toEqual([
+      pinned!.id,
+      working!.id,
+      active!.id,
+    ]);
+    expect(expanded).toMatchObject({
+      workingCount: 1,
+      workingShelfHeaderIndex: 1,
+      workingShelfOnTop: true,
+      workingShelfRowCount: 1,
+      settledShelfHeaderIndex: 3,
+    });
+
+    const expandedRows = buildThreadListRowItems({
+      ...expanded,
+      pendingTasks: [],
+      workingShelfExpanded: true,
+      settledShelfExpanded: false,
+    });
+    expect(
+      expandedRows.map((row) => (row.type === "list-thread" ? row.item.thread.id : row.type)),
+    ).toEqual([pinned!.id, "list-working-shelf", working!.id, active!.id, "list-settled-shelf"]);
+
+    const collapsed = buildThreadListItems({
+      threads,
+      environmentId: null,
+      searchQuery: "",
+      now: NOW,
+      workingShelfEnabled: true,
+      workingShelfOnTop: true,
+      isWorking: (thread) => thread.id === working!.id,
+      workingShelfExpanded: false,
+      settledShelfExpanded: false,
+    });
+    const collapsedRows = buildThreadListRowItems({
+      ...collapsed,
+      pendingTasks: [],
+      workingShelfExpanded: false,
+      settledShelfExpanded: false,
+    });
+    expect(
+      collapsedRows.map((row) => (row.type === "list-thread" ? row.item.thread.id : row.type)),
+    ).toEqual([pinned!.id, "list-working-shelf", active!.id, "list-settled-shelf"]);
+  });
+
   it("lays out collapsible group headings and shares snooze wake labels", () => {
     const groupA = { id: "group-a", name: "Alpha" };
     const icon = { kind: "lucide", name: "bug", color: "red" } as const;

@@ -1804,3 +1804,98 @@ describe("sidebar thread project name", () => {
       .toBeInTheDocument();
   });
 });
+
+describe("working shelf on top", () => {
+  it("renders the collapsible Working shelf above unsettled threads and keeps Settled anchored below", async () => {
+    await using _viewport = await useDesktopViewport();
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    const previousWorkingExpanded = window.localStorage.getItem("t3code:sidebar:working-expanded");
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    stack.defer(() =>
+      previousWorkingExpanded === null
+        ? window.localStorage.removeItem("t3code:sidebar:working-expanded")
+        : window.localStorage.setItem("t3code:sidebar:working-expanded", previousWorkingExpanded),
+    );
+    window.localStorage.setItem("t3code:sidebar:working-expanded", "false");
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      sidebarWorkingShelfEnabled: true,
+      sidebarWorkingShelfOnTop: true,
+    });
+
+    const proj = project("t3code");
+    const workingThread = makeThreadFixture({
+      environmentId: proj.environmentId,
+      id: ThreadId.make("thread-top-working"),
+      projectId: proj.id,
+      title: "Background build task",
+      runtime: {
+        status: "running",
+        activeRunId: RunId.make("run-top-working"),
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerName: "codex",
+        lastError: null,
+        updatedAt: "2026-06-20T00:05:00.000Z",
+      },
+      latestRun: {
+        runId: RunId.make("run-top-working"),
+        status: "running",
+        requestedAt: "2026-06-20T00:00:00.000Z",
+        startedAt: "2026-06-20T00:00:00.000Z",
+        completedAt: null,
+        assistantMessageId: null,
+      },
+    });
+    const activeThread = makeThreadFixture({
+      environmentId: proj.environmentId,
+      id: ThreadId.make("thread-top-active"),
+      projectId: proj.id,
+      title: "Ready for review",
+    });
+    const settledThread = makeThreadFixture({
+      environmentId: proj.environmentId,
+      id: ThreadId.make("thread-top-settled"),
+      projectId: proj.id,
+      title: "Finished yesterday",
+      settledOverride: "settled",
+      settledAt: "2026-06-19T00:00:00.000Z",
+    });
+
+    vi.mocked(useProjects).mockReturnValue([proj]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([workingThread, activeThread, settledThread]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+
+    await using screen = await render(
+      <SidebarProvider>
+        <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+    );
+
+    const workingHeader = screen.getByTestId("sidebar-working-header");
+    const settledHeader = screen.getByTestId("sidebar-settled-header");
+    const activeRow = screen.getByText("Ready for review");
+    await expect.element(workingHeader).toBeVisible();
+    await expect.element(activeRow).toBeVisible();
+    await expect.element(settledHeader).toBeVisible();
+    await expect.element(screen.getByText("Background build task")).not.toBeInTheDocument();
+
+    expect(workingHeader.element().className).not.toContain("mt-auto");
+    expect(settledHeader.element().className).toContain("mt-auto");
+    expect(workingHeader.element().getBoundingClientRect().top).toBeLessThan(
+      activeRow.element().getBoundingClientRect().top,
+    );
+    expect(activeRow.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      settledHeader.element().getBoundingClientRect().top,
+    );
+
+    await userEvent.click(screen.getByTestId("sidebar-working-shelf-toggle"));
+    const workingRow = screen.getByText("Background build task");
+    await expect.element(workingRow).toBeVisible();
+    expect(workingRow.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      activeRow.element().getBoundingClientRect().top,
+    );
+  });
+});

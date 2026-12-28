@@ -50,6 +50,7 @@ export function LabsSettingsPanel() {
     <SettingsPageContainer banner={<LabsNotice />}>
       <SettingsSection id="beta" title={gt`Beta`}>
         <BoringSidebarRow />
+        <WorkingShelfOnTopRow />
         <ThreadGroupsRow />
         <ThreadGroupTintRow />
         <BroadcastModeRow />
@@ -119,6 +120,29 @@ function BoringSidebarRow() {
         </div>
       ) : null}
     </SettingsRow>
+  );
+}
+
+function WorkingShelfOnTopRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("working-shelf-on-top")}
+      devicePreference
+      description={gt`Show the collapsible Working section above unsettled threads instead of below them. Snoozed and Settled stay at the bottom.`}
+      control={
+        <Switch
+          checked={settings.sidebarWorkingShelfOnTop}
+          onCheckedChange={(checked) =>
+            updateSettings({ sidebarWorkingShelfOnTop: Boolean(checked) })
+          }
+          aria-label={gt`Working section on top`}
+        />
+      }
+    />
   );
 }
 

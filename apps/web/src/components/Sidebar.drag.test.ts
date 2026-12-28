@@ -554,3 +554,57 @@ describe("carried group rows", () => {
     expect(apply(-40, 0).y).toBe(-40);
   });
 });
+
+describe("working shelf on top", () => {
+  const workingOnTopItems = [
+    pinnedHeader,
+    thread("p1", "pinned"),
+    marker("working-header"),
+    thread("w1", "working"),
+    divider,
+    marker("active-placeholder"),
+    thread("a1", "active"),
+    thread("a2", "active"),
+    settledHeader,
+    marker("settled-placeholder"),
+    thread("s1", "settled"),
+  ];
+
+  it("reorders active threads and pins across a top Working shelf without dropping into Working", () => {
+    const reordered = resolveSidebarDropTarget(workingOnTopItems, "a2", "a1");
+    expect(reordered).toMatchObject({
+      section: "active",
+      pinnedOrder: ["p1"],
+      activeOrder: ["a2", "a1"],
+    });
+    expect(resolveSidebarDropTarget(workingOnTopItems, "a1", "w1")).toBeNull();
+    const pinnedDrop = resolveSidebarDropTarget(workingOnTopItems, "a1", "p1");
+    expect(pinnedDrop).toMatchObject({
+      section: "pinned",
+      pinnedOrder: ["a1", "p1"],
+      activeOrder: ["a2"],
+    });
+  });
+
+  it("keeps Working above Active in drag projection while preserving bottom shelf space", () => {
+    const strategy = createSidebarSortingStrategy({
+      items: workingOnTopItems,
+      settledOrder: ["s1"],
+      settledExpanded: true,
+    });
+    const base = layout(workingOnTopItems, "a2", "a1");
+    // Push Settled down as `mt-auto` does on a tall sidebar; Working stays anchored at the top.
+    const rects = base.rects.map((rect, index) =>
+      index >= 8 ? { ...rect, top: rect.top + 200, bottom: rect.bottom + 200 } : rect,
+    );
+    const args = { ...base, rects };
+    const yOf = (id: string) => {
+      const index = workingOnTopItems.findIndex((item) => sidebarListItemId(item) === id);
+      return strategy({ ...args, index })?.y ?? 0;
+    };
+    expect(yOf(sidebarMarkerId("working-header"))).toBe(0);
+    expect(yOf("w1")).toBe(0);
+    expect(yOf("a1")).toBeGreaterThan(0);
+    expect(yOf(sidebarMarkerId("settled-header"))).toBe(0);
+  });
+});

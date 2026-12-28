@@ -588,6 +588,14 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta boring sidebar folder rows multiline branch pull request details")],
   },
   {
+    id: "working-shelf-on-top",
+    title: msg("Working section on top"),
+    to: "/settings/labs",
+    searchTerms: [
+      msg("beta working section shelf position top above below unsettled active threads sidebar"),
+    ],
+  },
+  {
     id: "broadcast-mode",
     title: msg("Broadcast mode"),
     to: "/settings/labs",
