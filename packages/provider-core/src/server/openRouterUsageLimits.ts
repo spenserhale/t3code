@@ -1,11 +1,10 @@
-import {
-  ForwardCompatibleArray,
-  ForwardCompatibleOptional,
-  type ServerProviderUsageBalance,
-  type ServerProviderUsageCredit,
-  type ServerProviderUsageLimits,
-  type ServerProviderUsageWindow,
-} from "@t3tools/contracts";
+import { ForwardCompatibleArray, ForwardCompatibleOptional } from "@t3tools/contracts/baseSchemas";
+import type {
+  ServerProviderUsageBalance,
+  ServerProviderUsageCredit,
+  ServerProviderUsageLimits,
+  ServerProviderUsageWindow,
+} from "@t3tools/contracts/providerUsageLimits";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
