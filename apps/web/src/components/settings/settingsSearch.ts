@@ -640,6 +640,16 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "model-picker-split-subproviders",
+    title: msg("Split multi-provider harnesses"),
+    to: "/settings/labs",
+    searchTerms: [
+      msg(
+        "beta model picker sidebar rail split providers logos icons opencode pi fx ollama cloud unlid openrouter",
+      ),
+    ],
+  },
+  {
     id: "thread-popout-windows",
     title: msg("Thread pop-out windows"),
     to: "/settings/labs",
