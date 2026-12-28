@@ -538,11 +538,8 @@ export interface OpenCode2Model extends OpenCodeRelease {
 function subProviderLabelFor(input: {
   readonly providerID: string;
   readonly providerName?: string;
-}): string | undefined {
-  const label = nonEmptyTrimmed(input.providerName) ?? input.providerID;
-  return label.toLowerCase() === OPENCODE_PRESENTATION.displayName.toLowerCase()
-    ? undefined
-    : label;
+}): string {
+  return nonEmptyTrimmed(input.providerName) ?? input.providerID;
 }
 
 const catalogFingerprint = (models: ReadonlyArray<OpenCode2Model>) =>
@@ -929,10 +926,14 @@ export function openCode2ProviderModels(
   // OpenCode lists newest first and falls back to its first text model, so without its answer
   // the listed order beats the name sort below, which would put any "B..." model first.
   const defaultModel = catalog.find((model) => model.isDefault) ?? catalog[0];
+  // Repeating "OpenCode" on every row says nothing, until another provider is listed beside it.
+  const hasOtherProviders = catalog.some((model) => model.providerID !== catalog[0]?.providerID);
   return providerModelsFromSettings(
     markOpenCodeLegacy(
       catalog.map((model) => {
-        const subProvider = subProviderLabelFor(model);
+        const label = subProviderLabelFor(model);
+        const isOwnName = label.toLowerCase() === OPENCODE_PRESENTATION.displayName.toLowerCase();
+        const subProvider = isOwnName && !hasOtherProviders ? undefined : label;
         return {
           model: {
             slug: `${model.providerID}/${model.id}`,
