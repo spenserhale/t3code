@@ -25,6 +25,7 @@ import { analyzeInstanceSubProviders, hasProviderDisplay } from "./modelPickerSu
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+import { SubProviderIcon } from "./SubProviderIcon";
 import { ModelEsque, getDisplayModelName, getTriggerDisplayModelName } from "./providerIconUtils";
 import {
   resolveProviderInstanceInitials,
@@ -201,6 +202,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
       : undefined;
   const subProviderDisplay = useClientSettings((settings) => settings.modelPickerProviderDisplay);
   const showsTriggerSubProvider = hasProviderDisplay(subProviderDisplay);
+  const splitSubProviders = useClientSettings((settings) => settings.modelPickerSplitSubProviders);
   const activeSubProviderSummary =
     activeEntry !== null
       ? analyzeInstanceSubProviders({
@@ -475,20 +477,37 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
           ) : activeEntry && props.triggerLabel === undefined ? (
             // Narrow compacted composers hide the provider icon before truncating the name.
             <span data-chat-provider-model-picker-icon className="contents">
-              <ProviderInstanceIcon
-                driverKind={activeEntry.driverKind}
-                displayName={activeEntry.displayName}
-                accentColor={activeEntry.accentColor}
-                acpRegistryAgentId={activeEntry.acpRegistryAgentId}
-                acpRegistryIconUrl={activeEntry.acpRegistryIconUrl}
-                showBadge={showInstanceBadge}
-                badgeText={instanceBadgeText}
-                className="h-4"
-                size="compact"
-                // The control's -mx-0.5 on SVGs would let the tab cover more of the logo.
-                iconClassName={cn("size-4 mx-0!", props.activeProviderIconClassName)}
-                indicatorBackground={props.instanceIndicatorBackground ?? "var(--contrast-input)"}
-              />
+              {splitSubProviders && activeResolvedSubProvider ? (
+                <SubProviderIcon
+                  subProviderKey={activeResolvedSubProvider.key}
+                  subProviderLabel={activeResolvedSubProvider.label}
+                  driverKind={activeEntry.driverKind}
+                  harnessDisplayName={activeEntry.displayName}
+                  harnessAccentColor={activeEntry.accentColor}
+                  acpRegistryAgentId={activeEntry.acpRegistryAgentId}
+                  acpRegistryIconUrl={activeEntry.acpRegistryIconUrl}
+                  showHarnessBadge
+                  className="h-4"
+                  size="compact"
+                  iconClassName={cn("size-4 mx-0!", props.activeProviderIconClassName)}
+                  indicatorBackground={props.instanceIndicatorBackground ?? "var(--contrast-input)"}
+                />
+              ) : (
+                <ProviderInstanceIcon
+                  driverKind={activeEntry.driverKind}
+                  displayName={activeEntry.displayName}
+                  accentColor={activeEntry.accentColor}
+                  acpRegistryAgentId={activeEntry.acpRegistryAgentId}
+                  acpRegistryIconUrl={activeEntry.acpRegistryIconUrl}
+                  showBadge={showInstanceBadge}
+                  badgeText={instanceBadgeText}
+                  className="h-4"
+                  size="compact"
+                  // The control's -mx-0.5 on SVGs would let the tab cover more of the logo.
+                  iconClassName={cn("size-4 mx-0!", props.activeProviderIconClassName)}
+                  indicatorBackground={props.instanceIndicatorBackground ?? "var(--contrast-input)"}
+                />
+              )}
             </span>
           ) : null}
           {props.isComposerOwned ? (
@@ -549,7 +568,13 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             <div className="flex max-h-(--available-height) max-w-(--available-width) flex-col">
               {/* One fixed height, so a model with more options never resizes the popup. Short
                   windows shrink it and keep the footer. */}
-              <div className="flex h-86.5 min-h-0 max-sm:h-auto max-sm:flex-col">
+              <div
+                className={cn(
+                  "flex min-h-0 max-sm:h-auto max-sm:flex-col",
+                  // A tab per provider needs a longer rail.
+                  splitSubProviders ? "h-120" : "h-86.5",
+                )}
+              >
                 {picker}
                 <div
                   data-model-picker-effort

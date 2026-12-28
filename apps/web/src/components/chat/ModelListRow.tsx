@@ -12,6 +12,7 @@ import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { modelPickerModelKey } from "./modelPickerKeys";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+import { SubProviderIcon } from "./SubProviderIcon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export const ModelListRow = memo(function ModelListRow(props: {
@@ -20,6 +21,10 @@ export const ModelListRow = memo(function ModelListRow(props: {
   name: string;
   subProvider?: string | undefined;
   subProviderShortLabel?: string | undefined;
+  subProviderIconKey?: string | undefined;
+  /** Marks which harness runs the model, for lists that mix several. */
+  showHarnessBadge?: boolean | undefined;
+  subProviderIconLabel?: string | undefined;
   subProviderDisplay?: ModelPickerProviderDisplay | undefined;
   isMultiSubProviderInstance?: boolean | undefined;
   hideSubProviderLabel?: boolean | undefined;
@@ -74,19 +79,38 @@ export const ModelListRow = memo(function ModelListRow(props: {
       )}
     >
       {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}
-      <ProviderInstanceIcon
-        driverKind={props.driverKind}
-        displayName={props.providerDisplayName}
-        accentColor={props.providerAccentColor}
-        acpRegistryAgentId={props.acpRegistryAgentId}
-        acpRegistryIconUrl={props.acpRegistryIconUrl}
-        showBadge={props.showInstanceBadge}
-        badgeText={props.providerBadgeText}
-        className="h-4"
-        size="compact"
-        iconClassName="size-4"
-        indicatorBackground="var(--popover)"
-      />
+      {props.subProviderIconKey ? (
+        <SubProviderIcon
+          subProviderKey={props.subProviderIconKey}
+          subProviderLabel={
+            props.subProviderIconLabel ?? props.subProvider ?? props.providerDisplayName
+          }
+          driverKind={props.driverKind}
+          harnessDisplayName={props.providerDisplayName}
+          harnessAccentColor={props.providerAccentColor}
+          acpRegistryAgentId={props.acpRegistryAgentId}
+          acpRegistryIconUrl={props.acpRegistryIconUrl}
+          showHarnessBadge={props.showHarnessBadge ?? false}
+          className="h-4"
+          size="compact"
+          iconClassName="size-4"
+          indicatorBackground="var(--popover)"
+        />
+      ) : (
+        <ProviderInstanceIcon
+          driverKind={props.driverKind}
+          displayName={props.providerDisplayName}
+          accentColor={props.providerAccentColor}
+          acpRegistryAgentId={props.acpRegistryAgentId}
+          acpRegistryIconUrl={props.acpRegistryIconUrl}
+          showBadge={props.showInstanceBadge}
+          badgeText={props.providerBadgeText}
+          className="h-4"
+          size="compact"
+          iconClassName="size-4"
+          indicatorBackground="var(--popover)"
+        />
+      )}
       <div className="min-w-0 flex-1 text-left">
         <div
           className={cn(
