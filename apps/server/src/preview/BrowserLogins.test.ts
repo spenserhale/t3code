@@ -2,7 +2,11 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { BrowserLoginSettings, BrowserNewLoginSettings, PreviewLoginChoice } from "@t3tools/contracts/previewLogin";
+import type {
+  BrowserLoginSettings,
+  BrowserNewLoginSettings,
+  PreviewLoginChoice,
+} from "@t3tools/contracts/previewLogin";
 import { SecretProviderId } from "@t3tools/contracts/secretReference";
 import type { SecretRelayAnswer, SecretRelayRequest } from "@t3tools/contracts/secretRelay";
 import { SecretProviderKind } from "@t3tools/contracts/settings";

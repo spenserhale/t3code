@@ -1,4 +1,4 @@
-import type { PreviewLoginChoice } from "@t3tools/contracts";
+import type { PreviewLoginChoice } from "@t3tools/contracts/previewLogin";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 

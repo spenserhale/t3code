@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import type { PreviewLoginChoice } from "@t3tools/contracts";
+import type { PreviewLoginChoice } from "@t3tools/contracts/previewLogin";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 

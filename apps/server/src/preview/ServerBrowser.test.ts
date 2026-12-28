@@ -17,10 +17,22 @@ import type {
   PreviewAutomationSnapshotMetadata,
   PreviewAutomationStatus,
 } from "@t3tools/contracts/previewAutomation";
-import type { BrowserSecretEscalation, PreviewAutomationFillIdentityResult, PreviewAutomationFillLoginResult, PreviewAutomationFillNewLoginResult, PreviewAutomationReadIdentityResult, PreviewLoginChoice } from "@t3tools/contracts/previewLogin";
+import type {
+  BrowserSecretEscalation,
+  PreviewAutomationFillIdentityResult,
+  PreviewAutomationFillLoginResult,
+  PreviewAutomationFillNewLoginResult,
+  PreviewAutomationReadIdentityResult,
+  PreviewLoginChoice,
+} from "@t3tools/contracts/previewLogin";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { SecretProviderId } from "@t3tools/contracts/secretReference";
-import type { SecretRelayAnswer, SecretRelayKind, SecretRelayRequest, SecretRelayStreamItem } from "@t3tools/contracts/secretRelay";
+import type {
+  SecretRelayAnswer,
+  SecretRelayKind,
+  SecretRelayRequest,
+  SecretRelayStreamItem,
+} from "@t3tools/contracts/secretRelay";
 import { SecretProviderKind } from "@t3tools/contracts/settings";
 import { defineSecretProviderDriver } from "@t3tools/secret-provider-core/server/driver";
 import { defineSecretProvider } from "@t3tools/secret-provider-core/shared/definition";
@@ -6062,6 +6074,40 @@ it.live("navigation while choosing refuses before password read or write", () =>
         expect(refused.message).toContain("page changed");
         expect(server.readFields.every((read) => read.fields.join() === "username")).toBe(true);
         expect((yield* passwordField(context)).value).toBe("");
+      }).pipe(Effect.provide(server.layer));
+    }),
+  );
+});
+
+it.live("a navigation that ends before it starts drops the chosen login", () => {
+  const asked: Array<{ readonly key: DesktopChannel.DesktopApprovalKey; readonly prompt: object }> =
+    [];
+  let choices = 0;
+  const server = loginServer(
+    approvingDesktop(asked, ["thread"], undefined, () =>
+      Effect.sync(() => {
+        choices += 1;
+        return "personal/p1";
+      }),
+    ),
+    { personal: true },
+  );
+  return Effect.scoped(
+    Effect.gen(function* () {
+      yield* realLoginBrowser;
+      yield* Effect.gen(function* () {
+        const { invoke } = yield* openLoginTab;
+        yield* invoke("fillLogin");
+        yield* invoke("fillLogin", { fields: ["password"] });
+        expect(choices).toBe(1);
+        // No time at all: it throws once the page has answered, before Chromium is told to go.
+        const late = yield* invoke("navigate", {
+          url: "https://good.test/login",
+          timeoutMs: 0,
+        }).pipe(Effect.flip);
+        expect(late.message).toContain("timed out");
+        yield* invoke("fillLogin", { fields: ["password"] });
+        expect(choices).toBe(2);
       }).pipe(Effect.provide(server.layer));
     }),
   );
