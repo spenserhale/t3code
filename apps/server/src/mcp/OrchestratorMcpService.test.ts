@@ -44,6 +44,7 @@ import type { Project } from "@t3tools/contracts/project";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ScheduledTask, ScheduledTaskUpsertInput } from "@t3tools/contracts/scheduledTask";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import * as DateTime from "effect/DateTime";
@@ -5519,4 +5520,38 @@ describe("OrchestratorMcpService thread stop", () => {
         }).pipe(Effect.provide(layerTest));
       }),
   );
+});
+
+it("gives a delegated task the options saved with a followed default's current release", () => {
+  const instanceId = ProviderInstanceId.make("codex");
+  const provider: ServerProvider = {
+    instanceId,
+    driver: ProviderDriverKind.make("codex"),
+    enabled: true,
+    installed: true,
+    version: null,
+    status: "ready",
+    auth: { status: "authenticated" },
+    checkedAt: "2026-12-28T00:00:00.000Z",
+    models: ["gpt-6.1-sol", "gpt-6.2-sol"].map((slug) => ({
+      slug,
+      name: slug,
+      isCustom: false,
+      capabilities: null,
+    })),
+    slashCommands: [],
+    skills: [],
+  };
+  const options = [{ id: "reasoningEffort", value: "high" }];
+  const saved = (followLatest: boolean) =>
+    OrchestratorMcpService.savedModelOptions(
+      {
+        ...DEFAULT_SERVER_SETTINGS,
+        defaultModelSelection: { instanceId, model: "gpt-6.1-sol", options, followLatest },
+      },
+      provider,
+      "gpt-6.2-sol",
+    );
+  assert.deepEqual(saved(true), options);
+  assert.isUndefined(saved(false));
 });

@@ -4,7 +4,7 @@ import {
   DEFAULT_TEXT_GENERATION_MODEL,
   DEFAULT_TEXT_GENERATION_MODEL_BY_PROVIDER,
 } from "@t3tools/contracts/model";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { DefaultModelSelection, ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
   defaultInstanceIdForDriver,
   ProviderDriverKind,
@@ -23,6 +23,7 @@ import {
   readCustomModelEntries,
   resolveSelectableModel,
 } from "@t3tools/shared/model";
+import { resolveModelFamilyDefault } from "@t3tools/shared/modelFamilyDefault";
 import { getComposerProviderState } from "./components/chat/composerProviderState";
 import { resolveModelPreferences } from "@t3tools/shared/serverSettings";
 import * as Arr from "effect/Array";
@@ -319,16 +320,17 @@ export function resolveAppModelSelectionForInstance(
 export function resolveEffectiveDefaultModelSelection(
   settings: UnifiedSettings,
   providers: ReadonlyArray<ServerProvider>,
-  selection: ModelSelection,
+  selection: DefaultModelSelection,
 ): ModelSelection {
+  const concrete = resolveModelFamilyDefault(selection, providers, settings);
   const model = resolveAppModelSelectionForInstance(
-    selection.instanceId,
+    concrete.instanceId,
     settings,
     providers,
-    selection.model,
+    concrete.model,
     { preserveUnavailableSelection: true },
   );
-  return model === null || model === selection.model ? selection : { ...selection, model };
+  return model === null || model === concrete.model ? concrete : { ...concrete, model };
 }
 
 export function defaultModelSelectionsAreMixed(
