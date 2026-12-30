@@ -23,6 +23,8 @@ export interface LimitGroupState {
    * `limitSubscriptionId` to the canonical subscription id it merges into.
    */
   readonly merges?: Readonly<Record<string, string>> | undefined;
+  /** Limits turned on or off for the sidebar's popup, by `limitGlanceKey`; the rest keep its default. */
+  readonly glance?: Readonly<Record<string, boolean>> | undefined;
 }
 
 /** The longest group name kept; a longer one is cut to this. */

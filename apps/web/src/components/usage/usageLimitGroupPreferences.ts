@@ -20,6 +20,7 @@ const UsageLimitGroupsSchema = Schema.Struct({
   schedules: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
   migrated: Schema.optional(Schema.Array(Schema.String)),
   merges: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+  glance: Schema.optional(Schema.Record(Schema.String, Schema.Boolean)),
 });
 type StoredGroups = typeof UsageLimitGroupsSchema.Type;
 
