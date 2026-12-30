@@ -1,6 +1,5 @@
 import type { LimitAccount, LimitPresentations } from "@t3tools/shared/usageLimits";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
-import { formatDuration } from "@t3tools/shared/usageLimitsCopy";
 import {
   collectLimitGlance,
   formatCheckedAgo,
@@ -10,12 +9,15 @@ import { T, useGT, useMessages } from "gt-react";
 import { AlertTriangleIcon, ArrowRightIcon, RotateCcwIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, useState } from "react";
 
+import { usePrimarySettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
+import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { providerClients } from "../settings/providerDriverMeta";
 import { InlineButton } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { useDailyTokens } from "./usageLimitDailyTokens";
 import { useUsageLimitHistory } from "./usageLimitHistoryStore";
+import { formatRunOut } from "./usageLimitRunOut";
 import { LimitGroupName, useCarriedLimitGroups } from "./UsageLimitGroupSections";
 import { PROVIDER_PRESENTATION } from "./usageProviders";
 import { UsageResetTicketBadge } from "./UsageResetTicketBadge";
@@ -36,19 +38,18 @@ function WindowMeter({
   const expected = window.pace
     ? Math.max(0, Math.min(100, 100 - window.pace.expectedUsedPercent))
     : null;
+  const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
   const outlook = window.pace?.outlook;
-  const early =
-    outlook?.kind === "runsOut" && window.resetsAt !== null
-      ? Math.max(0, window.resetsAt - now - outlook.inMs)
-      : null;
-  const warning = early !== null || window.remainingPercent === 0;
+  const runsOutIn = outlook?.kind === "runsOut" ? outlook.inMs : null;
+  const warning = runsOutIn !== null || window.remainingPercent === 0;
   const resetTimeUnreported = gt`Reset time unreported`;
-  const earlyBy = early === null ? null : formatDuration(early, m);
   const description = [
     gt`${{ remaining: window.remainingPercent }}% left`,
     expected === null ? null : gt`${{ expected: Math.round(expected) }}% expected left by now`,
     window.resetsIn ?? resetTimeUnreported,
-    earlyBy === null ? null : gt`May run out ${{ early: earlyBy }} before reset`,
+    runsOutIn === null
+      ? null
+      : gt`May run out ${{ time: formatUpcomingTimestamp(new Date(now + runsOutIn).toISOString(), timestampFormat, now, undefined, m) }}`,
   ]
     .filter((part) => part !== null)
     .join(". ");
@@ -123,7 +124,7 @@ function WindowMeter({
           {window.resetsIn?.replace("resets in ", "") ?? "–"}
         </span>
       </div>
-      {earlyBy === null ? null : (
+      {runsOutIn === null ? null : (
         <span
           className={cn(
             "flex items-center gap-1 text-2xs text-warning-foreground",
@@ -131,7 +132,7 @@ function WindowMeter({
           )}
         >
           <AlertTriangleIcon aria-hidden className="size-2.5 shrink-0" />
-          {gt`${{ early: earlyBy }} early`}
+          {formatRunOut(runsOutIn, now, m)}
         </span>
       )}
     </div>
