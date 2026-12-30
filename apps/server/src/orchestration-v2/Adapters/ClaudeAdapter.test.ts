@@ -5626,6 +5626,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
         listed?.annotations,
         row.readOnly ? { readOnlyHint: true, destructiveHint: false } : { destructiveHint: false },
       );
+      assert.equal(listed?.callable ?? true, row.called);
       const exit = yield* Effect.exit(
         mcpApps.callTool({ ...target, tool: "refresh_weather", arguments: {} }),
       );
