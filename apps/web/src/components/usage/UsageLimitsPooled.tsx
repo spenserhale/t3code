@@ -104,7 +104,7 @@ function AccountAvatar({
   readonly badgeText: string | undefined;
   readonly className?: string;
 }) {
-  if (account.redeem) {
+  if (account.redeem || account.environments.length > 0) {
     return (
       <ProviderInstanceIcon
         driverKind={account.driver}
