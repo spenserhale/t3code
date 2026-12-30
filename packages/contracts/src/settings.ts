@@ -429,7 +429,10 @@ export const ModelPickerTabs = Schema.Struct({
   sliders: Schema.optionalKey(Schema.Record(ModelPickerTabId, StoredEffortSliderSteps)),
 });
 export type ModelPickerTabs = typeof ModelPickerTabs.Type;
-/** `order` and `hidden` replace their list; `defaults` and `sliders` merge, `null` removing one. */
+/**
+ * `order` and `hidden` replace their list; `defaults` and `sliders` merge, `null` removing one. A
+ * default for a provider's own tab is stored as that provider's default model.
+ */
 const ModelPickerTabsPatch = Schema.Struct({
   order: Schema.optionalKey(Schema.Array(ModelPickerTabId)),
   hidden: Schema.optionalKey(Schema.Array(ModelPickerTabId)),
@@ -439,6 +442,16 @@ const ModelPickerTabsPatch = Schema.Struct({
   sliders: Schema.optionalKey(Schema.Record(ModelPickerTabId, Schema.NullOr(EffortSliderSteps))),
 });
 export type ModelPickerTabsPatch = typeof ModelPickerTabsPatch.Type;
+export const ENVIRONMENT_GROUP_NAME_MAX_LENGTH = 40;
+/**
+ * Environments whose favorites, sliders and picker tabs follow this one's. Kept on the leading
+ * environment, so every client that connects to it reads the same group.
+ */
+export const EnvironmentGroupSettings = Schema.Struct({
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(ENVIRONMENT_GROUP_NAME_MAX_LENGTH)),
+  members: Schema.Array(EnvironmentId),
+});
+export type EnvironmentGroupSettings = typeof EnvironmentGroupSettings.Type;
 export const ProviderModelPreferences = Schema.Record(
   ProviderInstanceId,
   Schema.Struct({
@@ -1618,6 +1631,7 @@ export const ServerSettings = Schema.Struct({
   effortSlider: StoredEffortSliderSteps.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   providerEffortSliders: Schema.optionalKey(ProviderEffortSliders),
   modelPickerTabs: Schema.optionalKey(ModelPickerTabs),
+  environmentGroup: Schema.optionalKey(EnvironmentGroupSettings),
   providerModelPreferences: Schema.NullOr(ProviderModelPreferences).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
@@ -2441,6 +2455,7 @@ export const ServerSettingsPatch = Schema.Struct({
     ),
   ),
   setModelPickerTabs: Schema.optionalKey(ModelPickerTabsPatch),
+  environmentGroup: Schema.optionalKey(Schema.NullOr(EnvironmentGroupSettings)),
   providerModelPreferences: Schema.optionalKey(ProviderModelPreferences),
   // Applied under the settings service's write lock, only while still unset.
   migrateModelPreferences: Schema.optionalKey(

@@ -125,6 +125,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
           effortSlider: true,
           providerEffortSliders: true,
           modelPickerTabs: true,
+          environmentGroup: true,
         });
       }
     }),

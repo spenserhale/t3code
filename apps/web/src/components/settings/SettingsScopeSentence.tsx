@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { fileDisplayName, foldSearchText } from "@t3tools/shared/path";
-import { CheckIcon, ChevronDownIcon, FolderIcon, LayersIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, FolderIcon, GroupIcon, LayersIcon } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 
@@ -66,6 +66,7 @@ import {
 } from "./settingsScopeAxis";
 import { useAccessEnvironment } from "./useAccessEnvironment";
 import { useRenderedSettingsPathname } from "./useRenderedSettingsPathname";
+import { environmentGroupsOf } from "./useSettingsCopy";
 
 export const SETTINGS_DEVICE_ONLY_PATHS: ReadonlySet<string> = new Set([
   "/settings/general",
@@ -542,8 +543,13 @@ function ScopeMenu({
   );
 }
 
+function sameMembers(a: readonly string[], b: readonly string[]) {
+  return a.length === b.length && a.every((id) => b.includes(id));
+}
+
 function EnvironmentCheckboxMenu({
   options,
+  groups,
   selected,
   all,
   label,
@@ -552,6 +558,8 @@ function EnvironmentCheckboxMenu({
   onChange,
 }: {
   options: ScopeOption[];
+  /** Selects every environment of a group at once. */
+  groups: ReadonlyArray<{ readonly key: string; readonly name: string; readonly ids: string[] }>;
   selected: readonly string[];
   all: boolean;
   label: string;
@@ -622,6 +630,15 @@ function EnvironmentCheckboxMenu({
             </span>
             {all && draft === null && <CheckIcon aria-hidden className="size-3.5" />}
           </MenuItem>
+          {groups.map((group) => (
+            <MenuItem key={group.key} closeOnClick onClick={() => onChange(group.ids)}>
+              <GroupIcon aria-hidden className="size-3.5 shrink-0" />
+              <span className="min-w-0 flex-1 truncate">{group.name}</span>
+              {!all && draft === null && sameMembers(group.ids, selected) && (
+                <CheckIcon aria-hidden className="size-3.5" />
+              )}
+            </MenuItem>
+          ))}
           <MenuSeparator />
           {visible.map((option, index) => (
             <Fragment key={option.value}>
@@ -712,6 +729,19 @@ function EnvironmentScopeMenu({
       className="size-3.5 shrink-0"
     />
   ) : null;
+  // One machine of a group on its own reads as that machine, so it needs no shortcut.
+  const environmentGroups = environmentGroupsOf(environments).flatMap((group) => {
+    const ids = group.environmentIds.filter((id) =>
+      options.some(({ environmentId }) => environmentId === id),
+    );
+    return ids.length > 1 ? [{ key: group.mainId, name: group.name, ids }] : [];
+  });
+  const selectedGroup = environmentGroups.find(({ ids }) =>
+    sameMembers(
+      ids,
+      selectedOptions.map(({ environmentId }) => environmentId),
+    ),
+  );
   const label = selected
     ? settingsScopeEnvironmentLabel(selected, environments)
     : all
@@ -719,7 +749,7 @@ function EnvironmentScopeMenu({
         ? gt`No environments`
         : gt`All environments`
       : selectedOptions.length > 1
-        ? `${selectedOptions.length} environments`
+        ? (selectedGroup?.name ?? `${selectedOptions.length} environments`)
         : gt`Unavailable environment`;
   const choices = options.map((environment) => {
     const { primary, secondary } = settingsScopeEnvironmentLabels(environment, environments);
@@ -747,6 +777,7 @@ function EnvironmentScopeMenu({
     return (
       <EnvironmentCheckboxMenu
         options={choices}
+        groups={environmentGroups}
         selected={selectedOptions.map(({ environmentId }) => environmentId)}
         all={all}
         label={label}

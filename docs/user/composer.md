@@ -108,7 +108,8 @@ Favorites, tabs, and sliders follow the scope chosen at the top of Settings. **A
 the list being edited to each connected environment. You can also change the environment selection
 in the slider editor. If a model is unavailable on some selected environments, hover over it to see
 which ones and choose **Deselect**. You can then pick the model and save to the remaining selection.
-A project can customize an inherited list and return to it with **Use the environment’s**.
+To keep the lists the same on several environments without choosing them each time, put them in an
+[environment group](remote-access.md#group-environments). A project can customize an inherited list and return to it with **Use the environment’s**.
 These controls are available on web and desktop with a supporting server.
 
 ## Quote an assistant response

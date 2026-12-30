@@ -267,6 +267,7 @@ export const make = Effect.gen(function* () {
       effortSlider: true,
       providerEffortSliders: true,
       modelPickerTabs: true,
+      environmentGroup: true,
       threadRestartContinuation: true,
       projectSettingsOverrides: true,
       projectProviderInstanceOverrides: true,
