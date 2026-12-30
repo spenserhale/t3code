@@ -800,8 +800,9 @@ const REMOTE_MANAGED_SERVER_RUNNING_SCRIPT = `pid_ours() {
   elif [ -r "/proc/$1/status" ]; then
     OWNER_STAT="$(sed -n 's/^State:[[:space:]]*\\([A-Za-z]\\).*/\\1/p' "/proc/$1/status" 2>/dev/null || true)"
     OWNER_UID="$(sed -n 's/^Uid:[[:space:]]*\\([0-9]*\\)[[:space:]]*\\([0-9]*\\).*/\\1 \\2/p' "/proc/$1/status" 2>/dev/null || true)"
-    # A thread has a status file too, under its process's Tgid.
-    [ "$(sed -n 's/^Tgid:[[:space:]]*//p' "/proc/$1/status" 2>/dev/null || true)" = "$1" ] || return 1
+    # A thread has a status file too, under its process's Tgid. Git Bash writes the parent there.
+    [ -r "/proc/$1/winpid" ] ||
+      [ "$(sed -n 's/^Tgid:[[:space:]]*//p' "/proc/$1/status" 2>/dev/null || true)" = "$1" ] || return 1
     case "$OWNER_STAT" in
       "" | Z | X) return 1 ;;
     esac
@@ -812,7 +813,8 @@ const REMOTE_MANAGED_SERVER_RUNNING_SCRIPT = `pid_ours() {
 }
 managed_server_running() {
   pid_ours "$1" || return 1
-  if MANAGED_ARGS="$(ps -ww -o args= -p "$1" 2>/dev/null)"; then
+  if MANAGED_ARGS="$(ps -ww -o args= -p "$1" 2>/dev/null)" ||
+    { [ -r "/proc/$1/winpid" ] && MANAGED_ARGS="$(tr '\\0' ' ' <"/proc/$1/cmdline" 2>/dev/null)"; }; then
     case "$MANAGED_ARGS" in
       *" serve --host 127.0.0.1 --port "[0-9]*) return 0 ;;
     esac
@@ -920,6 +922,9 @@ wait_for_pid_exit() {
 # kill -0 also succeeds for a server that exited but was not reaped yet, so
 # a zombie does not count as running. Without ps to tell, trust kill -0.
 server_running() {
+  case "$1" in
+    windows:*) return 0 ;; # Named by runtime_server_ours just now, and it answered since.
+  esac
   [ -n "$1" ] && kill -0 "$1" 2>/dev/null || return 1
   case "$(ps -o stat= -p "$1" 2>/dev/null || true)" in
     *Z*) return 1 ;;
@@ -938,9 +943,35 @@ wait_for_new_server() {
 # An older client replacing a same-or-newer server would run below the database's migrations.
 keeps_running_server() {
   [ "$T3_ARCHIVE_MODE" = "1" ] &&
-    "$RUNNER_FILE" __ssh-helper keep-server "$DEFAULT_RUNTIME_FILE" "$REMOTE_PID" >/dev/null 2>&1
+    "$RUNNER_FILE" __ssh-helper keep-server "$DEFAULT_RUNTIME_FILE" "$(published_pid "$REMOTE_PID")" >/dev/null 2>&1
 }
 @@T3_MANAGED_SERVER_RUNNING_SCRIPT@@
+# Git Bash numbers processes itself, but a server on Windows publishes its Windows ID.
+published_pid() {
+  cat "/proc/$1/winpid" 2>/dev/null || printf '%s' "$1"
+}
+# Sets RUNTIME_SERVER_PID to the shell's own ID for a published PID, or to windows:<id> for a
+# program Git Bash did not start, such as the desktop app, whose owner only Windows can name.
+runtime_server_ours() {
+  RUNTIME_SERVER_PID="$1"
+  if [ ! -r /proc/self/winpid ]; then
+    pid_ours "$1"
+    return
+  fi
+  for WINPID_FILE in /proc/[0-9]*/winpid; do
+    [ "$(cat "$WINPID_FILE" 2>/dev/null || true)" = "$1" ] || continue
+    RUNTIME_SERVER_PID="\${WINPID_FILE#/proc/}"
+    RUNTIME_SERVER_PID="\${RUNTIME_SERVER_PID%/winpid}"
+    pid_ours "$RUNTIME_SERVER_PID"
+    return
+  done
+  RUNTIME_SERVER_PID="windows:$1"
+  "$(cygpath -S)/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -NonInteractive -Command "
+    \\$server = Get-CimInstance Win32_Process -Filter 'ProcessId=$1'
+    \\$user = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    if (\\$server -and (Invoke-CimMethod -InputObject \\$server -MethodName GetOwnerSid).Sid -eq \\$user) { exit 0 }
+    exit 1" </dev/null >/dev/null 2>&1
+}
 # The server publishes its runtime record only after it answers, so one that
 # has published and now refuses every connection has closed its listener to
 # shut down; a starting server has not published yet. Exit 2 means refused.
@@ -1085,8 +1116,8 @@ DEFAULT_REMOTE_PORT=""
 DEFAULT_REMOTE_HOST="127.0.0.1"
 ADOPTED_PID=""
 REMOTE_HOST="127.0.0.1"
-if [ -n "$DEFAULT_RUNTIME_INFO" ] && pid_ours "\${DEFAULT_RUNTIME_INFO%% *}"; then
-  DEFAULT_RUNTIME_PID="\${DEFAULT_RUNTIME_INFO%% *}"
+if [ -n "$DEFAULT_RUNTIME_INFO" ] && runtime_server_ours "\${DEFAULT_RUNTIME_INFO%% *}"; then
+  DEFAULT_RUNTIME_PID="$RUNTIME_SERVER_PID"
   DEFAULT_REMOTE_PORT="\${DEFAULT_RUNTIME_INFO#* }"
   case "$DEFAULT_REMOTE_PORT" in
     *" "*)
@@ -1323,7 +1354,7 @@ if [ -z "$REMOTE_PORT" ]; then
   RECORD_DEADLINE=$(($(date +%s) + @@T3_RUNTIME_RECORD_WAIT_SECONDS@@))
   while [ "$(date +%s)" -lt "$RECORD_DEADLINE" ]; do
     DEFAULT_RUNTIME_INFO="$(resolve_default_runtime_port 2>/dev/null || true)"
-    [ "\${DEFAULT_RUNTIME_INFO%% *}" = "$REMOTE_PID" ] && break
+    [ "\${DEFAULT_RUNTIME_INFO%% *}" = "$(published_pid "$REMOTE_PID")" ] && break
     # A host wrapper can spawn the server instead of replacing itself.
     RUNTIME_PID="\${DEFAULT_RUNTIME_INFO%% *}"
     RUNTIME_PORT="\${DEFAULT_RUNTIME_INFO#* }"
