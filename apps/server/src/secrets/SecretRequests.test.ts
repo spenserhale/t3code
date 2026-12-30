@@ -31,7 +31,10 @@ import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Schema from "effect/Schema";
+import * as Sink from "effect/Sink";
+import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import * as Tracer from "effect/Tracer";
 
@@ -48,6 +51,7 @@ import * as ThreadManagementService from "../orchestration-v2/ThreadManagementSe
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as SecretRequests from "./SecretRequests.ts";
+import * as ServerSecretResolver from "./SecretResolver.ts";
 
 const now = DateTime.makeUnsafe("2026-01-01T00:00:00.000Z");
 const threadId = ThreadId.make("thread-orchestrator");
@@ -98,6 +102,43 @@ const fakeVault = () => {
       secretProviders: Effect.succeed({ [vault]: { kind: FAKE_KIND, label: "Vault", config: {} } }),
     }).pipe(Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer))),
   };
+};
+
+/** 1Password's `op` over two vaults: every reference it is asked to read is kept in `reads`. */
+const fakeOp = () => {
+  const reads: Array<string> = [];
+  const answer = (args: ReadonlyArray<string>) => {
+    if (args.includes("vault")) {
+      return `[{"id":"allowed-id","name":"Agents"},{"id":"other-id","name":"Private"}]`;
+    }
+    const reference = args.at(-1) ?? "";
+    reads.push(reference);
+    return `value of ${reference}`;
+  };
+  const layer = Layer.succeed(
+    ChildProcessSpawner.ChildProcessSpawner,
+    ChildProcessSpawner.make((command) =>
+      Effect.sync(() => {
+        const { args } = command as unknown as { readonly args: ReadonlyArray<string> };
+        const code = ChildProcessSpawner.ExitCode(0);
+        return ChildProcessSpawner.makeHandle({
+          pid: ChildProcessSpawner.ProcessId(1),
+          exitCode: Effect.succeed(code),
+          exitStatus: Effect.succeed({ _tag: "Exited", code }),
+          isRunning: Effect.succeed(false),
+          kill: () => Effect.void,
+          unref: Effect.succeed(Effect.void),
+          stdin: Sink.drain,
+          stdout: Stream.make(new TextEncoder().encode(answer(args))),
+          stderr: Stream.empty,
+          all: Stream.empty,
+          getInputFd: () => Sink.drain,
+          getOutputFd: () => Stream.empty,
+        });
+      }),
+    ),
+  );
+  return { reads, layer };
 };
 
 const readStoredEntries = (fs: FileSystem.FileSystem, path: Path.Path, secretsDir: string) =>
@@ -524,6 +565,69 @@ it.effect(
     }).pipe(Effect.provide(NodeServices.layer));
   },
 );
+
+it.effect("a pasted reference reads only the vaults the environment allows its provider", () => {
+  const op = fakeOp();
+  return Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const directory = yield* fs.makeTempDirectoryScoped({ prefix: "secret-files-test-" });
+    const settings = yield* ServerSettings.ServerSettingsService;
+    // The server's own resolver and 1Password driver, so the limit comes from settings.
+    const resolver = ServerSecretResolver.layer.pipe(
+      Layer.provide(Layer.succeed(ServerSettings.ServerSettingsService, settings)),
+      Layer.provide(op.layer),
+      Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
+    );
+    yield* withService(
+      ({ service }) =>
+        Effect.gen(function* () {
+          const paste = (requestKey: string, reference: string) =>
+            service.savePasted({
+              threadId,
+              requestNamespace: "composer",
+              requestKey,
+              reference: { provider: vault, reference },
+            });
+          for (const [key, reference] of [
+            ["by-name", "op://Private/GitHub/token"],
+            ["by-id", "op://other-id/GitHub/token"],
+            ["unknown", "op://Elsewhere/GitHub/token"],
+          ] as const) {
+            const refused = yield* paste(key, reference).pipe(Effect.flip);
+            assert.equal(refused.reason, "reference_unreadable");
+          }
+          assert.deepEqual(op.reads, []);
+          assert.isFalse(yield* fs.exists(`${directory}/files`));
+
+          const file = yield* paste("allowed", "op://Agents/GitHub/token");
+          assert.equal(yield* fs.readFileString(file), "value of op://allowed-id/GitHub/token");
+
+          // A vault taken away is refused at once, whatever was read from it before.
+          yield* settings.updateSettings({ secretProviderVaults: { [vault]: { vaults: [] } } });
+          const lost = yield* paste("lost", "op://Agents/GitHub/token").pipe(Effect.flip);
+          assert.equal(lost.reason, "reference_unreadable");
+          assert.deepEqual(op.reads, ["op://allowed-id/GitHub/token"]);
+        }),
+      { directory, resolver },
+    );
+  }).pipe(
+    Effect.provide(
+      Layer.merge(
+        NodeServices.layer,
+        ServerSettings.layerTest({
+          secretProviders: {
+            [vault]: {
+              kind: SecretProviderKind.make("one_password"),
+              label: "Vault",
+              config: { account: "my.1password.com" },
+            },
+          },
+          secretProviderVaults: { [vault]: { vaults: [{ id: "allowed-id", name: "Agents" }] } },
+        }),
+      ),
+    ),
+  );
+});
 
 it.effect("a ref only works in the project it was entered for", () =>
   withService(({ service }) =>
