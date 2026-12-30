@@ -13,6 +13,7 @@ import {
   type AuthEnvironmentScope,
 } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { CENTRAL_WS_METHODS } from "@t3tools/contracts/central";
 import {
   clientRpcRequiredScopes,
   type ClientGuardedRpcTag,
@@ -78,6 +79,7 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.homeWidgetsSubscribe
   | typeof WS_METHODS.workflowsSubscribe
   | typeof WS_METHODS.workflowsCounts
+  | typeof CENTRAL_WS_METHODS.subscribe
   | typeof WS_METHODS.serverGetStorageCleanupReport
   | typeof WS_METHODS.serverGetDatabaseStorage
   | typeof WS_METHODS.subscribeTerminalMetadata
