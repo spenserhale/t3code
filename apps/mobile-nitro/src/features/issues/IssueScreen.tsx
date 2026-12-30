@@ -3,14 +3,15 @@ import { sourceControlClients } from "@t3tools/client-runtime/source-control-cli
 import { createIssueCommentPager } from "@t3tools/client-runtime/state/issues";
 import { executeAtomQuery, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { workflowRunsAboutIssue } from "@t3tools/client-runtime/workflows";
-import type {
-  IssueActor,
-  IssueComment,
-  IssueDetail,
-  IssueEvent,
-  IssueEventReference,
-  IssueReaction,
-  IssueState,
+import {
+  issueDisplayBody,
+  type IssueActor,
+  type IssueComment,
+  type IssueDetail,
+  type IssueEvent,
+  type IssueEventReference,
+  type IssueReaction,
+  type IssueState,
 } from "@t3tools/contracts/issue";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg, plural, part } from "gt-i18n";
@@ -385,12 +386,12 @@ function Description(props: Rows["description"]) {
   return (
     <View layout={{ gap: 12, paddingBottom: 20 }}>
       <SectionHeading title={m(msg("Description"))} />
-      {detail.body.trim() === "" ? (
+      {issueDisplayBody(detail).trim() === "" ? (
         <Text fontSize={15} color={theme.secondary}>
           {m(msg("No description provided."))}
         </Text>
       ) : (
-        <ForgeMarkdown text={detail.body} />
+        <ForgeMarkdown text={issueDisplayBody(detail)} />
       )}
       {detail.reactions !== undefined ? (
         <Reactions reactions={detail.reactions} canReact={props.canReact} />
