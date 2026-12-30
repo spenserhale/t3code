@@ -59,8 +59,10 @@ export const ServerProviderUsageCredit = Schema.Struct({
   balanceUsd: Usd,
   /** Bought credit that has not expired. */
   purchasedBalanceUsd: Schema.optional(Usd),
-  periodStart: IsoDateTime,
-  periodEnd: IsoDateTime,
+  periodStart: Schema.optional(IsoDateTime),
+  periodEnd: Schema.optional(IsoDateTime),
+  /** When set, attaches this credit summary only to the matching window id. */
+  windowId: Schema.optional(TrimmedNonEmptyString),
   planPriceUsd: Schema.optional(Usd),
   /** What the included credit used this period would cost at OpenRouter's zero-data-retention rates. */
   openRouterValueUsd: Schema.optional(Usd),
@@ -99,6 +101,10 @@ export const ServerProviderUsageSubscription = Schema.Struct({
   /** An unreadable credit drops itself, not the subscription it belongs to. */
   credit: ForwardCompatibleOptional(ServerProviderUsageCredit),
   balance: ForwardCompatibleOptional(ServerProviderUsageBalance),
+  /** Per-window summary notes (e.g. request counts) keyed by window id. */
+  windowNotes: ForwardCompatibleOptional(
+    Schema.Record(TrimmedNonEmptyString, TrimmedNonEmptyString),
+  ),
 });
 export type ServerProviderUsageSubscription = typeof ServerProviderUsageSubscription.Type;
 
