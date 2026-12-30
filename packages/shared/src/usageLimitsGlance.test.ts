@@ -693,6 +693,69 @@ describe("collectLimitGlance", () => {
     expect(glance([account({ key: "a" }, [session(40)], "not a date")]).checkedAt).toBeNull();
   });
 
+  it("hides shorter periodic windows when an enclosing window in the same pool is exhausted", () => {
+    const monthly = (usedPercent: number): Window => ({
+      id: "go_monthly",
+      kind: "monthly",
+      label: "Monthly",
+      usedPercent,
+      windowDurationMins: 43_200,
+      resetsAt: "2026-09-25T04:00:00.000Z",
+    });
+
+    const zai = account(
+      { key: "zai", displayName: "OpenCode · Z.ai", driver: ProviderDriverKind.make("opencode") },
+      [session(0), weekly(100)],
+    );
+    const zaiRow = rows([zai])[0]!;
+    expect(zaiRow.pools).toMatchObject([
+      { windows: [{ id: "seven_day", kind: "weekly", remainingPercent: 0 }] },
+    ]);
+    expect(zaiRow.exhausted).toBe(true);
+
+    // OpenCode Go with weekly exhausted hides 5h, keeps weekly (0%) and monthly (80%).
+    const goWeeklyOut = account(
+      { key: "go-w", displayName: "OpenCode Go", driver: ProviderDriverKind.make("opencode") },
+      [session(0), weekly(100), monthly(20)],
+    );
+    const goWeeklyRow = rows([goWeeklyOut])[0]!;
+    expect(goWeeklyRow.pools[0]?.windows.map((w) => [w.id, w.remainingPercent])).toEqual([
+      ["seven_day", 0],
+      ["go_monthly", 80],
+    ]);
+    expect(goWeeklyRow.exhausted).toBe(true);
+
+    // Monthly exhausted hides both 5h and weekly.
+    const goMonthlyOut = account(
+      { key: "go-m", displayName: "OpenCode Go", driver: ProviderDriverKind.make("opencode") },
+      [session(0), weekly(10), monthly(100)],
+    );
+    expect(rows([goMonthlyOut])[0]?.pools[0]?.windows.map((w) => w.id)).toEqual(["go_monthly"]);
+    expect(rows([goMonthlyOut])[0]?.exhausted).toBe(true);
+
+    // Partial exhaustion: Claude Overall still active (37% left) while Fable is 0%.
+    const claudePartial = account({ key: "claude-partial", driver: claude }, [
+      weekly(63),
+      { ...weekly(100), id: "seven_day_fable", label: "Weekly · Fable" },
+    ]);
+    const claudePartialRow = rows([claudePartial])[0]!;
+    expect(claudePartialRow.exhausted).toBe(false);
+    expect(claudePartialRow.pools).toMatchObject([
+      { label: "Overall", windows: [{ id: "seven_day", remainingPercent: 37 }] },
+      { label: "Fable", windows: [{ id: "seven_day_fable", remainingPercent: 0 }] },
+    ]);
+
+    // Claude Overall exhausted blocks the whole row even if Fable still has balance.
+    const claudeAllOut = account({ key: "claude-out", driver: claude }, [
+      session(0),
+      weekly(100),
+      { ...weekly(51), id: "seven_day_fable", label: "Weekly · Fable" },
+    ]);
+    const claudeAllOutRow = rows([claudeAllOut])[0]!;
+    expect(claudeAllOutRow.exhausted).toBe(true);
+    expect(claudeAllOutRow.pools[0]?.windows.map((w) => w.id)).toEqual(["seven_day"]);
+  });
+
   it("has nothing to show without accounts", () => {
     const empty = { sections: [], checkedAt: null };
 
