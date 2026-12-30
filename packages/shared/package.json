@@ -160,6 +160,7 @@
     "./usageLimitReminders": "./src/usageLimitReminders.ts",
     "./usageSubscriptions": "./src/usageSubscriptions.ts",
     "./desktopAppControl": "./src/desktopAppControl.ts",
+    "./modelStats": "./src/modelStats.ts",
     "./thirdPartyLicenses": "./src/thirdPartyLicenses.ts",
     "./commandOutput": "./src/commandOutput.ts",
     "./claudeCompaction": "./src/claudeCompaction.ts",

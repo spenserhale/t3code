@@ -1,0 +1,187 @@
+{
+  "tier": "free",
+  "intelligence_index_version": 5,
+  "pagination": {
+    "page": 2,
+    "page_size": 200,
+    "total_pages": 2,
+    "has_more": false
+  },
+  "data": [
+    {
+      "id": "b112af07-3bd5-4647-b09f-b23204361bb2",
+      "name": "Qwen3.8 Max (0902)",
+      "slug": "qwen3-8-max",
+      "release_date": "2026-09-02",
+      "model_creator": {
+        "id": "d874d370-74d3-4fa0-ba00-5272f92f946b",
+        "name": "Alibaba",
+        "color": "#ff7018"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 34,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null,
+        "artificial_analysis_finance_and_accounting_index": 45,
+        "artificial_analysis_strategy_and_ops_index": 47,
+        "artificial_analysis_legal_index": 41,
+        "artificial_analysis_healthcare_and_medical_index": 41,
+        "artificial_analysis_engineering_index": 39,
+        "artificial_analysis_economics_index": 43
+      },
+      "artificial_analysis_intelligence_index_cost": {
+        "total_cost": 6357.86,
+        "cost_per_task": {
+          "total_cost": 10.03
+        }
+      },
+      "pricing": {
+        "price_1m_input_tokens": 2,
+        "price_1m_output_tokens": 6,
+        "price_1m_cache_hit_tokens": 0.25,
+        "price_1m_cache_write_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": null,
+        "median_time_to_first_token_seconds": null,
+        "median_time_to_first_answer_token_seconds": null,
+        "median_end_to_end_response_time_seconds": null
+      },
+      "performance_v3": {
+        "mean_output_tokens_per_second": 64,
+        "mean_time_to_first_token_seconds": 3.56,
+        "mean_time_to_first_answer_token_seconds": 128.09
+      }
+    },
+    {
+      "id": "0d3c777f-6817-42d7-9bb9-223314bc5a57",
+      "name": "GPT-6.1 Terra (Non-reasoning)",
+      "slug": "gpt-6-1-terra-non-reasoning",
+      "release_date": "2026-10-26",
+      "model_creator": {
+        "id": "e67e56e3-15cd-43db-b679-da4660a69f41",
+        "name": "OpenAI",
+        "color": "#1f1f1f"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 30,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null,
+        "artificial_analysis_finance_and_accounting_index": 34,
+        "artificial_analysis_strategy_and_ops_index": 40,
+        "artificial_analysis_legal_index": 28,
+        "artificial_analysis_healthcare_and_medical_index": null,
+        "artificial_analysis_engineering_index": 33,
+        "artificial_analysis_economics_index": 32
+      },
+      "artificial_analysis_intelligence_index_cost": {
+        "total_cost": 213.33,
+        "cost_per_task": {
+          "total_cost": 0.23
+        }
+      },
+      "pricing": {
+        "price_1m_input_tokens": 1,
+        "price_1m_output_tokens": 5,
+        "price_1m_cache_hit_tokens": 0.05,
+        "price_1m_cache_write_tokens": 1.25
+      },
+      "performance": {
+        "median_output_tokens_per_second": null,
+        "median_time_to_first_token_seconds": null,
+        "median_time_to_first_answer_token_seconds": null,
+        "median_end_to_end_response_time_seconds": null
+      },
+      "performance_v3": {
+        "mean_output_tokens_per_second": 56,
+        "mean_time_to_first_token_seconds": 2.94,
+        "mean_time_to_first_answer_token_seconds": 2.94
+      }
+    },
+    {
+      "id": "15c4cbd7-b9aa-42c8-9ce5-5abbde0e6963",
+      "name": "Solar Pro 4",
+      "slug": "solar-pro4",
+      "release_date": "2026-08-06",
+      "model_creator": {
+        "id": "64ff7f06-c6fb-42ea-ba24-9cd103ab2d61",
+        "name": "Upstage",
+        "color": "#7c59f5"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 14,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null,
+        "artificial_analysis_finance_and_accounting_index": 28,
+        "artificial_analysis_strategy_and_ops_index": 22,
+        "artificial_analysis_legal_index": 25,
+        "artificial_analysis_healthcare_and_medical_index": null,
+        "artificial_analysis_engineering_index": 24,
+        "artificial_analysis_economics_index": 27
+      },
+      "artificial_analysis_intelligence_index_cost": {
+        "total_cost": 1039.04,
+        "cost_per_task": {
+          "total_cost": 1.33
+        }
+      },
+      "pricing": {
+        "price_1m_input_tokens": 0.3,
+        "price_1m_output_tokens": 1.2,
+        "price_1m_cache_hit_tokens": 0.06,
+        "price_1m_cache_write_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": null,
+        "median_time_to_first_token_seconds": null,
+        "median_time_to_first_answer_token_seconds": null,
+        "median_end_to_end_response_time_seconds": null
+      },
+      "performance_v3": {
+        "mean_output_tokens_per_second": 158,
+        "mean_time_to_first_token_seconds": 2.45,
+        "mean_time_to_first_answer_token_seconds": 21.07
+      }
+    },
+    {
+      "id": "cd26a386-4873-46ff-b853-d239050025a2",
+      "name": "Gemma 4 31B (Reasoning)",
+      "slug": "gemma-4-31b",
+      "release_date": "2026-04-02",
+      "model_creator": {
+        "id": "faddc6d9-2c14-445f-9b28-56726f59c793",
+        "name": "Google",
+        "color": "#34A853"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 4,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null,
+        "artificial_analysis_finance_and_accounting_index": 8,
+        "artificial_analysis_strategy_and_ops_index": 7,
+        "artificial_analysis_legal_index": 7,
+        "artificial_analysis_healthcare_and_medical_index": null,
+        "artificial_analysis_engineering_index": 12,
+        "artificial_analysis_economics_index": 10
+      },
+      "artificial_analysis_intelligence_index_cost": null,
+      "pricing": {
+        "price_1m_input_tokens": 0,
+        "price_1m_output_tokens": 0,
+        "price_1m_cache_hit_tokens": null,
+        "price_1m_cache_write_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": null,
+        "median_time_to_first_token_seconds": null,
+        "median_time_to_first_answer_token_seconds": null,
+        "median_end_to_end_response_time_seconds": null
+      },
+      "performance_v3": {
+        "mean_output_tokens_per_second": 24,
+        "mean_time_to_first_token_seconds": 0.94,
+        "mean_time_to_first_answer_token_seconds": 26.92
+      }
+    }
+  ]
+}
