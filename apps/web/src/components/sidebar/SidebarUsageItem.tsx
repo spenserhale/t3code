@@ -11,6 +11,7 @@ import { SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { UsageLimitsGlance } from "../usage/UsageLimitsGlance";
 import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usagePagePreferences";
+import { useHasUseToday } from "../usage/useTodayStore";
 
 // Keep one button mounted so keyboard focus survives changes in reported limits.
 export function SidebarUsageItem({ onClick }: { readonly onClick: () => void }) {
@@ -19,6 +20,7 @@ export function SidebarUsageItem({ onClick }: { readonly onClick: () => void }) 
   const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
   const accounts = collectLimitAccounts(presentations);
   const showGlance = accounts.length > 0;
+  const hasUseToday = useHasUseToday();
   const [glanceHandle] = useState(() => PopoverCreateHandle());
   const suppressFocusOpen = useRef(false);
   const glancePopupRef = useRef<HTMLDivElement>(null);
@@ -44,7 +46,8 @@ export function SidebarUsageItem({ onClick }: { readonly onClick: () => void }) 
 
   const button = (
     <SidebarMenuButton
-      aria-label={usageLabel}
+      aria-label={hasUseToday ? "Usage, subscriptions worth switching to today" : usageLabel}
+      className="relative"
       onBlur={() => {
         suppressFocusOpen.current = false;
       }}
@@ -65,6 +68,9 @@ export function SidebarUsageItem({ onClick }: { readonly onClick: () => void }) 
       size="icon"
     >
       <ChartNoAxesColumnIcon />
+      {hasUseToday ? (
+        <span aria-hidden className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-warning" />
+      ) : null}
     </SidebarMenuButton>
   );
 
@@ -119,6 +125,7 @@ export function SidebarUsageItem({ onClick }: { readonly onClick: () => void }) 
         </Tooltip>
         {showGlance ? (
           <PopoverPopup
+            className="w-[min(37.5rem,calc(100vw-1.5rem))]"
             align="start"
             aria-label={gt`Limits`}
             initialFocus={false}
@@ -134,7 +141,7 @@ export function SidebarUsageItem({ onClick }: { readonly onClick: () => void }) 
             ref={glancePopupRef}
             side="top"
             tooltipStyle
-            width="md"
+            width="auto"
           >
             <UsageLimitsGlance
               accounts={accounts}
