@@ -101,6 +101,7 @@ import {
 import { ThemeToolkit } from "../../apps/server/src/mcp/toolkits/theme/tools.ts";
 import { HomeWidgetToolkit } from "../../apps/server/src/mcp/toolkits/homeWidgets/tools.ts";
 import { ThreadToolkit } from "../../apps/server/src/mcp/toolkits/thread/tools.ts";
+import { ThreadMoveToolkit } from "../../apps/server/src/mcp/toolkits/threadMove/tools.ts";
 import { WorktreeToolkit } from "../../apps/server/src/mcp/toolkits/worktree/tools.ts";
 import {
   CLAUDE_PROVIDER,
@@ -590,6 +591,7 @@ const t3SourceTools: ReadonlyArray<Tool.Any> = [
   HomeWidgetToolkit,
   FeedbackToolkit,
   PreviewControlsToolkit,
+  ThreadMoveToolkit,
   WorktreeToolkit,
   PullRequestsToolkit,
   PreviewToolkit,
