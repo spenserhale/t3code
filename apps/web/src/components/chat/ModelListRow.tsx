@@ -13,6 +13,7 @@ import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { modelPickerModelKey } from "./modelPickerKeys";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+import { SubProviderIcon } from "./SubProviderIcon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ModelListRowStat } from "./ModelPickerStatsProvider";
 
@@ -28,6 +29,10 @@ export const ModelListRow = memo(function ModelListRow(props: {
   name: string;
   subProvider?: string | undefined;
   subProviderShortLabel?: string | undefined;
+  subProviderIconKey?: string | undefined;
+  /** Marks which harness runs the model, for lists that mix several. */
+  showHarnessBadge?: boolean | undefined;
+  subProviderIconLabel?: string | undefined;
   subProviderDisplay?: ModelPickerProviderDisplay | undefined;
   isMultiSubProviderInstance?: boolean | undefined;
   hideSubProviderLabel?: boolean | undefined;
@@ -88,7 +93,24 @@ export const ModelListRow = memo(function ModelListRow(props: {
       )}
     >
       {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}
-      {!props.hideHarnessBranding && (
+      {props.subProviderIconKey ? (
+        <SubProviderIcon
+          subProviderKey={props.subProviderIconKey}
+          subProviderLabel={
+            props.subProviderIconLabel ?? props.subProvider ?? props.providerDisplayName
+          }
+          driverKind={props.driverKind}
+          harnessDisplayName={props.providerDisplayName}
+          harnessAccentColor={props.providerAccentColor}
+          acpRegistryAgentId={props.acpRegistryAgentId}
+          acpRegistryIconUrl={props.acpRegistryIconUrl}
+          showHarnessBadge={props.showHarnessBadge === true && !props.hideHarnessBranding}
+          className="h-4"
+          size="compact"
+          iconClassName="size-4"
+          indicatorBackground="var(--popover)"
+        />
+      ) : !props.hideHarnessBranding ? (
         <ProviderInstanceIcon
           driverKind={props.driverKind}
           displayName={props.providerDisplayName}
@@ -102,7 +124,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
           iconClassName="size-4"
           indicatorBackground="var(--popover)"
         />
-      )}
+      ) : null}
       <div className="min-w-0 flex-1 text-left">
         <div
           className={cn(
