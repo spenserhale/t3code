@@ -80,12 +80,16 @@ export function SidebarDragBoundary(props: {
   label: string;
   visible: boolean;
   isDropTarget: boolean;
+  showRule?: boolean;
 }) {
   return (
     <SortableSidebarMarker
       marker={props.marker}
       data-testid={`sidebar-${props.marker}`}
-      className={cn("pointer-events-none relative mx-0.5 -mb-px", props.visible ? "h-6" : "h-0")}
+      className={cn(
+        "pointer-events-none relative mx-0.5 -mb-px",
+        props.visible ? "h-6" : props.showRule ? "flex h-2 items-center px-2" : "h-0",
+      )}
     >
       {props.visible ? (
         <div className="sidebar-drag-boundary-label absolute inset-x-2 top-1 flex h-4 items-center gap-2">
@@ -105,6 +109,8 @@ export function SidebarDragBoundary(props: {
             )}
           />
         </div>
+      ) : props.showRule ? (
+        <span aria-hidden className="h-px w-full bg-sidebar-border/60" />
       ) : null}
     </SortableSidebarMarker>
   );
