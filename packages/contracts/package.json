@@ -94,6 +94,7 @@
     "./threadSearch": "./src/threadSearch.ts",
     "./threadTitle": "./src/threadTitle.ts",
     "./threadUsage": "./src/threadUsage.ts",
+    "./threadWait": "./src/threadWait.ts",
     "./usage": "./src/usage.ts",
     "./usageLimitSourceId": "./src/usageLimitSourceId.ts",
     "./vcs": "./src/vcs.ts",
