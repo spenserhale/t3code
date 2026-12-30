@@ -3339,6 +3339,26 @@
   "157f65eb61ba8724": [["count", "plural", { "one": ["Tentative de réponse à ", ["count"], " demande de question en attente"], "other": ["Tentative de réponse à ", ["count"], " demandes de question en attente"] }]],
   "f3b26c9b5a357a8a": [["count", "plural", { "one": [["count"], " secret demandé"], "other": [["count"], " secrets demandés"] }]],
   "adf26ff82af9d40a": [["count", "plural", { "one": ["Tentative de demande de ", ["count"], " secret"], "other": ["Tentative de demande de ", ["count"], " secrets"] }]],
+  "948d60c1f09e8661": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " commande exécutée avec des secrets"],
+        "other": [["count"], " commandes exécutées avec des secrets"]
+      }
+    ]
+  ],
+  "d715e733e1166244": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’exécution de ", ["count"], " commande avec des secrets"],
+        "other": ["Tentative d’exécution de ", ["count"], " commandes avec des secrets"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [["count", "plural", { "one": ["Transféré vers ", ["count"], " worktree"], "other": ["Transféré vers ", ["count"], " worktrees"] }]],
   "c8b79ab24381d15e": [["count", "plural", { "one": ["Tentative de transfert vers ", ["count"], " worktree"], "other": ["Tentative de transfert vers ", ["count"], " worktrees"] }]],
   "2a9e02e3cc09dd32": [["count", "plural", { "one": [["count"], " projet lu"], "other": [["count"], " projets lus"] }]],
