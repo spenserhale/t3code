@@ -681,10 +681,11 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
   );
 
   it.effect(
-    "refreshes HTTP subscriptions on the interval without restarting an idle OpenCode 2 server",
+    "rereads every subscription on the interval while OpenCode 2 is idle, on a server without the user's config",
     () =>
       Effect.gen(function* () {
-        let serverStarts = 0;
+        const starts: Array<NodeJS.ProcessEnv | undefined> = [];
+        let goPercent = 20;
         let zaiReads = 0;
         let serverRunning = true;
         const server = HttpClient.make((request) => {
@@ -722,7 +723,7 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
                         resetsAt: Date.parse("2026-12-07T00:00:00Z"),
                       },
                       weekly: {
-                        percent: 20,
+                        percent: goPercent,
                         limited: false,
                         resetsAt: Date.parse("2026-12-07T00:00:00Z"),
                       },
@@ -753,12 +754,13 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
         const runtime = {
           ...openCode2Runtime,
           startOpenCodeServerProcess: ({
+            environment,
             verify,
           }: Parameters<
             OpenCodeRuntime.OpenCodeRuntime["Service"]["startOpenCodeServerProcess"]
           >[0]) =>
             Effect.gen(function* () {
-              serverStarts += 1;
+              starts.push(environment);
               const url = "http://127.0.0.1:4096";
               const version = verify ? yield* verify(url) : "2.0.18";
               return {
@@ -801,13 +803,14 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
         const [first] = Array.from(yield* Fiber.join(firstRead));
         assert.strictEqual(first?.windows.find((w) => w.id === "zai_weekly")?.usedPercent, 100);
         assert.strictEqual(first?.windows.find((w) => w.id === "go_weekly")?.usedPercent, 20);
-        const startsAfterInit = serverStarts;
+        const startsAfterInit = starts.length;
 
-        // OpenCode 2 stops after idle TTL; default cadence waits 15 minutes before refreshing Z.ai.
+        // OpenCode 2 stops after idle TTL; default cadence waits 15 minutes before rereading.
         serverRunning = false;
+        goPercent = 35;
         yield* TestClock.adjust("10 minutes");
         assert.strictEqual(zaiReads, 1);
-        assert.strictEqual(serverStarts, startsAfterInit);
+        assert.strictEqual(starts.length, startsAfterInit);
 
         const refreshed = yield* instance.snapshot.streamChanges.pipe(
           Stream.map((entry) => entry.usageLimits),
@@ -821,8 +824,12 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
         yield* TestClock.adjust("5 minutes");
         const [second] = Array.from(yield* Fiber.join(refreshed));
         assert.strictEqual(second?.windows.find((w) => w.id === "zai_weekly")?.usedPercent, 12);
-        assert.strictEqual(second?.windows.find((w) => w.id === "go_weekly")?.usedPercent, 20);
-        assert.strictEqual(serverStarts, startsAfterInit);
+        assert.strictEqual(second?.windows.find((w) => w.id === "go_weekly")?.usedPercent, 35);
+        // Any read on a server with the user's config starts every MCP server listed in it.
+        assert.strictEqual(starts.length, startsAfterInit + 1);
+        const rereadEnvironment = starts.at(-1);
+        assert.strictEqual(rereadEnvironment?.OPENCODE_CONFIG_CONTENT, "{}");
+        assert.include(rereadEnvironment?.OPENCODE_CONFIG_DIR, "t3-opencode-usage-");
         assert.strictEqual(zaiReads, 2);
       }).pipe(Effect.scoped, Effect.provide(TestClock.layer())),
   );

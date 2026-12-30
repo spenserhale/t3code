@@ -300,6 +300,7 @@ export const OpenCodeDriver: ProviderDriver<
     const httpClient = yield* HttpClient.HttpClient;
     const latestVersions = yield* ProviderLatestVersions.ProviderLatestVersions;
     const digest = yield* Digest.Digest;
+    const random = yield* SecureRandom.SecureRandom;
     const host = yield* ProviderHost.ProviderHost;
     const processEnv = yield* mergeProviderInstanceEnvironment(environment);
     const continuationIdentity = defaultProviderContinuationIdentity({
@@ -400,6 +401,9 @@ export const OpenCodeDriver: ProviderDriver<
           config: effectiveConfig,
         }),
     });
+    const openCode2Client = yield* OpenCode2Client.makeLazy.pipe(
+      Effect.provideService(HttpClient.HttpClient, httpClient),
+    );
     const openCode2Server = yield* OpenCode2Server.make({
       binaryPath: effectiveConfig.binaryPath,
       serverUrl: effectiveConfig.serverUrl,
@@ -417,12 +421,7 @@ export const OpenCodeDriver: ProviderDriver<
       }).pipe(Effect.orElseSucceed(() => true)),
     }).pipe(
       Effect.provideService(OpenCodeRuntime.OpenCodeRuntime, openCodeRuntime),
-      Effect.provideService(
-        OpenCode2Client.OpenCode2Client,
-        yield* OpenCode2Client.makeLazy.pipe(
-          Effect.provideService(HttpClient.HttpClient, httpClient),
-        ),
-      ),
+      Effect.provideService(OpenCode2Client.OpenCode2Client, openCode2Client),
     );
     const openCodeV2Adapter = yield* makeLazyProviderAdapter({
       instanceId,
@@ -653,6 +652,33 @@ export const OpenCodeDriver: ProviderDriver<
         })),
       ),
     );
+    // The shared server loads the user's config, and any read on it starts every MCP server listed
+    // there. A background reread must not, so this one gets an empty config and stops right after.
+    const idleWorkspaceLimits = Effect.gen(function* () {
+      const directory = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-opencode-usage-",
+      });
+      const server = yield* OpenCode2Server.make({
+        binaryPath: effectiveConfig.binaryPath,
+        serverUrl: "",
+        serverPassword: "",
+        directory,
+        environment: {
+          ...processEnv,
+          OPENCODE_CONFIG: undefined,
+          OPENCODE_CONFIG_CONTENT: "{}",
+          OPENCODE_CONFIG_DIR: directory,
+          OPENCODE_DISABLE_AUTOUPDATE: "1",
+        },
+      });
+      return yield* server.withConnection((connection) => connection.usageLimits(directory));
+    }).pipe(
+      Effect.scoped,
+      Effect.provideService(OpenCodeRuntime.OpenCodeRuntime, openCodeRuntime),
+      Effect.provideService(OpenCode2Client.OpenCode2Client, openCode2Client),
+      Effect.provideService(SecureRandom.SecureRandom, random),
+      Effect.orElseSucceed(() => undefined),
+    );
     const trackOpenRouterFreeLimits = host.settings.get.pipe(
       Effect.map((settings) => settings.trackOpenRouterFreeLimits),
       Effect.orElseSucceed(() => false),
@@ -665,6 +691,7 @@ export const OpenCodeDriver: ProviderDriver<
       environment: processEnv,
       openCodeLimits: checkUsageLimits,
       httpOnlyOpenCodeLimits: legacyUsageLimits,
+      idleWorkspaceLimits,
       trackOpenRouterFreeLimits,
     });
     const lastSubscriptionUsageReadAt = yield* Ref.make<number | undefined>(undefined);
@@ -853,9 +880,8 @@ export const OpenCodeDriver: ProviderDriver<
       checkProvider,
       checkUsageLimits: permittedUsageLimits,
       recoverUsageOnInterval: true,
-      // Starts no OpenCode 2 server only to reread limits: HTTP-only subscriptions (Z.ai, Ollama,
-      // Unlid, OpenRouter, Copilot, Go) still refresh while idle, reusing any cached Console read.
-      // Defaults to 15 minutes when Settings' provider health interval is untouched.
+      // Never starts the shared OpenCode 2 server only to reread limits; `idleUsageLimits` reads
+      // them without it. Defaults to 15 minutes when Settings' provider health interval is untouched.
       refreshUsageOnInterval: Effect.gen(function* () {
         const allowed = yield* usageAccess;
         if (allowed && !(yield* subscriptionRefreshDue)) return undefined;
@@ -866,7 +892,7 @@ export const OpenCodeDriver: ProviderDriver<
           runtime.value.version !== unsupportedUsageVersion;
         if (server && !(yield* openCode2Server.isRunning)) {
           return allowed
-            ? yield* markSubscriptionUsageRead(subscriptionLimits.httpOnlyUsageLimits)
+            ? yield* markSubscriptionUsageRead(subscriptionLimits.idleUsageLimits)
             : undefined;
         }
         return yield* permittedUsageLimits;

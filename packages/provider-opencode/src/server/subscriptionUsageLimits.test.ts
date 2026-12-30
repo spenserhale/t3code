@@ -1,6 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderUsageLimits } from "@t3tools/contracts/providerUsageLimits";
 import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { makeUnavailableUsageLimits } from "@t3tools/provider-core/server/usageLimits";
 import { assert, describe, it } from "@effect/vitest";
@@ -8,6 +9,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import * as TestClock from "effect/testing/TestClock";
 import * as HttpClient from "effect/http/HttpClient";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
@@ -265,9 +267,16 @@ describe("makeSubscriptionUsageLimits", () => {
   );
 
   it.effect(
-    "httpOnlyUsageLimits refreshes HTTP subscriptions without re-running a Console workspace probe",
+    "idleUsageLimits rereads HTTP subscriptions every time and a Console workspace every 15 minutes",
     () => {
       let openCodeReads = 0;
+      let idleReads = 0;
+      let idleWorkspace: ServerProviderUsageLimits | undefined;
+      const workspace = (usedPercent: number): ServerProviderUsageLimits => ({
+        checkedAt: "2026-12-28T08:00:00.000Z",
+        credentialFingerprint: "workspace:ws_1",
+        windows: [{ id: "go_weekly", kind: "weekly", label: "Go weekly", usedPercent }],
+      });
       let zaiPercent = 100;
       const layer = Layer.mergeAll(
         NodeServices.layer,
@@ -287,7 +296,7 @@ describe("makeSubscriptionUsageLimits", () => {
         ),
       );
       return Effect.gen(function* () {
-        const { usageLimits, httpOnlyUsageLimits } = yield* makeSubscriptionUsageLimits({
+        const { usageLimits, idleUsageLimits } = yield* makeSubscriptionUsageLimits({
           ...account(),
           environment: {
             OPENCODE_AUTH_CONTENT: encodeJson({
@@ -296,18 +305,7 @@ describe("makeSubscriptionUsageLimits", () => {
           },
           openCodeLimits: Effect.sync(() => {
             openCodeReads += 1;
-            return {
-              checkedAt: "2026-12-28T08:00:00.000Z",
-              credentialFingerprint: "workspace:ws_1",
-              windows: [
-                {
-                  id: "go_weekly",
-                  kind: "weekly" as const,
-                  label: "Go weekly",
-                  usedPercent: 25,
-                },
-              ],
-            };
+            return workspace(25);
           }),
           httpOnlyOpenCodeLimits: Effect.succeed(
             makeUnavailableUsageLimits({
@@ -315,17 +313,32 @@ describe("makeSubscriptionUsageLimits", () => {
               reason: "unsupported",
             }),
           ),
+          idleWorkspaceLimits: Effect.sync(() => {
+            idleReads += 1;
+            return idleWorkspace;
+          }),
         });
         const first = yield* usageLimits;
         assert.strictEqual(openCodeReads, 1);
         assert.strictEqual(first.windows.find((w) => w.id === "zai_weekly")?.usedPercent, 100);
 
         zaiPercent = 15;
-        const refreshed = yield* httpOnlyUsageLimits;
-        // Console workspace probe was not called again, yet both Console and fresh Z.ai bars stay.
+        const reread = Effect.map(idleUsageLimits, ({ windows }) => ({
+          go: windows.find((w) => w.id === "go_weekly")?.usedPercent,
+          zai: windows.find((w) => w.id === "zai_weekly")?.usedPercent,
+        }));
+        // A reread that fails keeps the last reading, and is not retried on the next tick.
+        assert.deepStrictEqual(yield* reread, { go: 25, zai: 15 });
+        idleWorkspace = workspace(40);
+        zaiPercent = 20;
+        yield* TestClock.adjust("5 minutes");
+        assert.deepStrictEqual(yield* reread, { go: 25, zai: 20 });
+        assert.strictEqual(idleReads, 1);
+
+        yield* TestClock.adjust("10 minutes");
+        assert.deepStrictEqual(yield* reread, { go: 40, zai: 20 });
+        assert.strictEqual(idleReads, 2);
         assert.strictEqual(openCodeReads, 1);
-        assert.strictEqual(refreshed.windows.find((w) => w.id === "go_weekly")?.usedPercent, 25);
-        assert.strictEqual(refreshed.windows.find((w) => w.id === "zai_weekly")?.usedPercent, 15);
       }).pipe(Effect.provide(layer));
     },
   );

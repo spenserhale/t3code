@@ -7,6 +7,7 @@ import {
 import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
 import { workspaceUsage } from "@t3tools/provider-core/server/usageLimits";
 import { resolveServerBackgroundActivitySettings } from "@t3tools/shared/backgroundActivitySettings";
+import * as Clock from "effect/Clock";
 import type * as Digest from "effect/crypto/Digest";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -27,6 +28,8 @@ import {
 } from "./zaiUsageLimits.ts";
 
 export const DEFAULT_OPENCODE_SUBSCRIPTION_REFRESH_INTERVAL = Duration.minutes(15);
+// Just under 15 minutes, because a 15 minute timer can fire slightly early.
+const IDLE_WORKSPACE_READ_SPACING_MS = Duration.toMillis("14.5 minutes");
 
 /**
  * Interval for periodic OpenCode subscription usage refreshes: 15 minutes by default, or the
@@ -66,6 +69,8 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
     readonly openCodeLimits: Effect.Effect<ServerProviderUsageLimits>;
     /** OpenCode's own probe without starting a managed server, used on periodic refreshes while idle. */
     readonly httpOnlyOpenCodeLimits?: Effect.Effect<ServerProviderUsageLimits> | undefined;
+    /** Rereads a Console workspace while idle. Starts a process, so it runs at most every 15 minutes. */
+    readonly idleWorkspaceLimits?: Effect.Effect<ServerProviderUsageLimits | undefined> | undefined;
     readonly trackOpenRouterFreeLimits?: Effect.Effect<boolean> | undefined;
   }) {
     const services = yield* Effect.context<
@@ -142,12 +147,33 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
         Effect.provide(services),
       );
     const usageLimits = readAllWithOpenCode(readOpenCodeLimits);
-    // Reuses a previously fetched Console workspace instead of starting OpenCode 2 while idle,
-    // while still refreshing HTTP-only subscriptions (Z.ai, Ollama, Unlid, OpenRouter, Copilot, Go).
-    const httpOnlyUsageLimits = readAllWithOpenCode(
+    let idleWorkspaceReadAt: number | undefined;
+    const rereadIdleWorkspace = Effect.fn("rereadIdleWorkspace")(function* (
+      last: ServerProviderUsageLimits,
+    ) {
+      if (input.idleWorkspaceLimits === undefined || last.windows.length === 0) return last;
+      const now = yield* Clock.currentTimeMillis;
+      if (
+        idleWorkspaceReadAt !== undefined &&
+        now >= idleWorkspaceReadAt &&
+        now - idleWorkspaceReadAt < IDLE_WORKSPACE_READ_SPACING_MS
+      )
+        return last;
+      idleWorkspaceReadAt = now;
+      const next = yield* input.idleWorkspaceLimits;
+      // A failed read, or a Console sign-out, is left for the next full check to report.
+      if (!next?.windows.length || !next.credentialFingerprint?.startsWith("workspace:"))
+        return last;
+      yield* Ref.set(lastOpenCodeRef, next);
+      return next;
+    });
+    // Rereads the HTTP-only subscriptions (Z.ai, Ollama, Unlid, OpenRouter, Copilot, a Go key) as
+    // often as asked, and a Console workspace, which only OpenCode itself can read, less often.
+    const idleUsageLimits = readAllWithOpenCode(
       Ref.get(lastOpenCodeRef).pipe(
         Effect.flatMap((last) => {
-          if (last?.credentialFingerprint?.startsWith("workspace:")) return Effect.succeed(last);
+          if (last?.credentialFingerprint?.startsWith("workspace:"))
+            return rereadIdleWorkspace(last);
           const fallbackWorkspace = last ? workspaceUsage.get(last) : undefined;
           return fallbackWorkspace
             ? readHttpOnlyOpenCodeLimits.pipe(
@@ -182,7 +208,7 @@ export const makeSubscriptionUsageLimits = Effect.fn("makeSubscriptionUsageLimit
         Effect.tap((outcome) => (outcome === "reset" ? refreshSnapshot : Effect.void)),
       );
 
-    return { usageLimits, httpOnlyUsageLimits, consumeResetCredit };
+    return { usageLimits, idleUsageLimits, consumeResetCredit };
   },
 );
 
