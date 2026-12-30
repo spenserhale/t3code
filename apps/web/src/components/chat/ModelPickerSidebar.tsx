@@ -274,6 +274,8 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
   onFocusSearch: () => void;
   instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
   sidebarTabs?: ReadonlyArray<ModelPickerSidebarTab>;
+  /** Off for a rail in the person's own order, where one provider's tabs need not be together. */
+  showGroupDividers?: boolean;
   /** Resolved over the picker's full instance list, so the rail matches the rows and trigger. */
   badgeTextByInstanceId: ReadonlyMap<ProviderInstanceId, string>;
   showFavorites?: boolean;
@@ -379,6 +381,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
             const prevIsSplit = prevTab ? splitInstanceIds.has(prevTab.entry.instanceId) : false;
             const currentIsSplit = splitInstanceIds.has(tab.entry.instanceId);
             const showGroupDivider =
+              props.showGroupDividers !== false &&
               prevTab !== undefined &&
               prevTab.entry.instanceId !== tab.entry.instanceId &&
               (prevIsSplit || currentIsSplit);

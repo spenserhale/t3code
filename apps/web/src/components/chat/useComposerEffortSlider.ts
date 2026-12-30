@@ -3,6 +3,7 @@ import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { createModelSelection } from "@t3tools/shared/model";
+import { modelPickerTabSlider } from "@t3tools/shared/modelPickerTabs";
 import { resolveProviderEffortSlider } from "@t3tools/shared/modelShortcuts";
 
 import { useEnvironmentModelShortcuts } from "~/hooks/useModelShortcuts";
@@ -25,10 +26,19 @@ export interface EffortSliderActions {
     readonly projectId: ProjectId | null;
     readonly projectOverrides: boolean;
     readonly driver: ProviderDriverKind | null;
+    /** The subscription whose own slider the link edits, where the environment keeps those. */
+    readonly subscriptionTabId?: string | null;
   };
 }
 
-export type ComposerEffortSliderForTab = (driver: ProviderDriverKind | null) => {
+/** The picker tab a slider is for. Null is Favorites. */
+export type EffortSliderTab = {
+  readonly driver: ProviderDriverKind;
+  /** Set on one subscription's tab, as settings name it. */
+  readonly subscriptionTabId: string | null;
+} | null;
+
+export type ComposerEffortSliderForTab = (tab: EffortSliderTab) => {
   slider: ModelPickerEffortSlider | null;
   actions: EffortSliderActions | null;
 } | null;
@@ -59,16 +69,23 @@ export function useComposerEffortSlider(
 ): ComposerEffortSliderForTab {
   const { environmentId, projectId, selectedModelSelection } = input;
   const shortcuts = useEnvironmentModelShortcuts(environmentId, projectId);
-  return (tabDriver) => {
+  return (tab) => {
     if (!shortcuts.effortSliderSupported || input.suspended) return null;
 
-    const driver = shortcuts.providerEffortSlidersSupported ? tabDriver : null;
+    const driver = shortcuts.providerEffortSlidersSupported && tab ? tab.driver : null;
+    const subscriptionTabId = shortcuts.modelPickerTabsSupported
+      ? (tab?.subscriptionTabId ?? null)
+      : null;
+    const subscriptionSteps =
+      subscriptionTabId === null
+        ? null
+        : modelPickerTabSlider(shortcuts.settings, subscriptionTabId);
     const providerSlider =
       shortcuts.settings && driver !== null
         ? resolveProviderEffortSlider(shortcuts.settings, projectId, driver)
         : null;
-    const sliderDriver = providerSlider ? driver : null;
-    const configured = providerSlider?.steps ?? shortcuts.effortSlider;
+    const sliderDriver = subscriptionSteps || providerSlider ? driver : null;
+    const configured = subscriptionSteps ?? providerSlider?.steps ?? shortcuts.effortSlider;
     const steps = resolveComposerEffortSteps(configured, input, sliderDriver);
     const activeIndex = findActiveComposerEffortStep(
       steps,
@@ -121,8 +138,12 @@ export function useComposerEffortSlider(
         settingsTarget: {
           environmentId,
           projectId,
-          projectOverrides: (providerSlider?.source ?? shortcuts.effortSliderSource) === "project",
+          // A subscription's slider belongs to the environment, so its link never opens a project.
+          projectOverrides:
+            subscriptionTabId === null &&
+            (providerSlider?.source ?? shortcuts.effortSliderSource) === "project",
           driver,
+          subscriptionTabId,
         },
       },
     };

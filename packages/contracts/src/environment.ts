@@ -146,6 +146,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
    */
   effortSlider: Schema.optionalKey(Schema.Boolean),
   providerEffortSliders: Schema.optionalKey(Schema.Boolean),
+  /** Stores `modelPickerTabs`; older servers drop it, so do not offer to edit it there. */
+  modelPickerTabs: Schema.optionalKey(Schema.Boolean),
   threadRestartContinuation: Schema.optionalKey(Schema.Boolean),
   projectSettingsOverrides: Schema.optionalKey(Schema.Boolean),
   /** Hide the switch when absent; older servers silently drop per-project provider patches. */

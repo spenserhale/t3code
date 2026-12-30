@@ -266,6 +266,7 @@ export const make = Effect.gen(function* () {
       threadAutoSettlementScope: true,
       effortSlider: true,
       providerEffortSliders: true,
+      modelPickerTabs: true,
       threadRestartContinuation: true,
       projectSettingsOverrides: true,
       projectProviderInstanceOverrides: true,

@@ -41,6 +41,7 @@ export function useEnvironmentModelShortcuts(
     settings,
     effortSliderSupported: capabilities?.effortSlider === true,
     providerEffortSlidersSupported: capabilities?.providerEffortSliders === true,
+    modelPickerTabsSupported: capabilities?.modelPickerTabs === true,
     ...resolveModelShortcuts(settings ?? DEFAULT_SERVER_SETTINGS, projectId, {
       favorites: legacyFavorites,
     }),

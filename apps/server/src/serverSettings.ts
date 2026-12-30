@@ -52,6 +52,7 @@ import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import { redactConfiguredUrl } from "@t3tools/shared/httpObservability";
 import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
 import { isAgentMcpServerOff } from "@t3tools/shared/agentTools";
+import { withoutModelPickerInstance } from "@t3tools/shared/modelPickerTabs";
 import * as ServerConfig from "./config.ts";
 import { type DeepPartial, deepMerge } from "@t3tools/shared/Struct";
 import { fromJsonStringPretty, fromLenientJson } from "@t3tools/shared/schemaJson";
@@ -294,11 +295,14 @@ export function applyProviderInstanceMutation(
   }
   const { [mutation.instanceId]: _preferences, ...providerModelPreferences } =
     settings.providerModelPreferences ?? {};
+  const { modelPickerTabs: _pickerTabs, ...withoutPickerTabs } = settings;
+  const modelPickerTabs = withoutModelPickerInstance(settings.modelPickerTabs, mutation.instanceId);
   const cleared = Object.fromEntries(
     NULLABLE_MODEL_SELECTION_KEYS.flatMap((key) => (names(settings[key]) ? [[key, null]] : [])),
   );
   return {
-    ...settings,
+    ...withoutPickerTabs,
+    ...(modelPickerTabs ? { modelPickerTabs } : {}),
     ...cleared,
     providerInstances,
     projectSettingsOverrides,

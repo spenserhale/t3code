@@ -42,6 +42,7 @@ import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { ComposerEffortSliderForTab, EffortSliderActions } from "./useComposerEffortSlider";
+import type { ModelPickerTabDefaultAction } from "./useModelPickerTabDefault";
 
 /** Holds the page still behind the open picker; its lifetime is the popup element's. */
 function lockBackgroundScroll(popup: HTMLElement | null) {
@@ -103,8 +104,10 @@ function lockBackgroundScroll(popup: HTMLElement | null) {
 export const DockedPickerContext = createContext<{
   modelLabel: string;
   sliderActions: EffortSliderActions | null;
+  /** Saves what the open provider tab opens with; null on Favorites. */
+  tabDefault: ModelPickerTabDefaultAction | null;
   onRequestClose: () => void;
-}>({ modelLabel: "", sliderActions: null, onRequestClose: () => {} });
+}>({ modelLabel: "", sliderActions: null, tabDefault: null, onRequestClose: () => {} });
 
 /** A pick that brings options along, such as a favorite's saved effort. */
 export interface ModelPick {
@@ -369,8 +372,11 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     modelList: ReactNode,
     slider: ModelPickerEffortSlider | null,
     sliderActions: EffortSliderActions | null,
+    tabDefault: ModelPickerTabDefaultAction | null,
   ) => (
-    <DockedPickerContext value={{ modelLabel: triggerTitle, sliderActions, onRequestClose }}>
+    <DockedPickerContext
+      value={{ modelLabel: triggerTitle, sliderActions, tabDefault, onRequestClose }}
+    >
       <div className="flex max-h-(--available-height) max-w-(--available-width) flex-col">
         {slider ? (
           <EffortSlider {...slider} />

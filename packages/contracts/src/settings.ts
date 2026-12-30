@@ -415,6 +415,30 @@ export const ProviderDefaultModelSelection = Schema.Struct({
   options: Schema.optionalKey(ProviderOptionSelections),
 });
 export type ProviderDefaultModelSelection = typeof ProviderDefaultModelSelection.Type;
+/**
+ * A provider's own tab in the model picker is its instance id; the tab of one subscription behind
+ * it is `<instance id>/<subscription key>`. Instance ids hold no slash.
+ */
+const ModelPickerTabId = TrimmedNonEmptyString;
+/** How the model picker's rail is arranged, and what each subscription tab opens with. */
+export const ModelPickerTabs = Schema.Struct({
+  /** Tabs in rail order. A tab it does not name follows them in the stock order. */
+  order: Schema.optionalKey(Schema.Array(ModelPickerTabId)),
+  hidden: Schema.optionalKey(Schema.Array(ModelPickerTabId)),
+  defaults: Schema.optionalKey(Schema.Record(ModelPickerTabId, ProviderDefaultModelSelection)),
+  sliders: Schema.optionalKey(Schema.Record(ModelPickerTabId, StoredEffortSliderSteps)),
+});
+export type ModelPickerTabs = typeof ModelPickerTabs.Type;
+/** `order` and `hidden` replace their list; `defaults` and `sliders` merge, `null` removing one. */
+const ModelPickerTabsPatch = Schema.Struct({
+  order: Schema.optionalKey(Schema.Array(ModelPickerTabId)),
+  hidden: Schema.optionalKey(Schema.Array(ModelPickerTabId)),
+  defaults: Schema.optionalKey(
+    Schema.Record(ModelPickerTabId, Schema.NullOr(ProviderDefaultModelSelection)),
+  ),
+  sliders: Schema.optionalKey(Schema.Record(ModelPickerTabId, Schema.NullOr(EffortSliderSteps))),
+});
+export type ModelPickerTabsPatch = typeof ModelPickerTabsPatch.Type;
 export const ProviderModelPreferences = Schema.Record(
   ProviderInstanceId,
   Schema.Struct({
@@ -1593,6 +1617,7 @@ export const ServerSettings = Schema.Struct({
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   effortSlider: StoredEffortSliderSteps.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   providerEffortSliders: Schema.optionalKey(ProviderEffortSliders),
+  modelPickerTabs: Schema.optionalKey(ModelPickerTabs),
   providerModelPreferences: Schema.NullOr(ProviderModelPreferences).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
@@ -2415,6 +2440,7 @@ export const ServerSettingsPatch = Schema.Struct({
       }),
     ),
   ),
+  setModelPickerTabs: Schema.optionalKey(ModelPickerTabsPatch),
   providerModelPreferences: Schema.optionalKey(ProviderModelPreferences),
   // Applied under the settings service's write lock, only while still unset.
   migrateModelPreferences: Schema.optionalKey(

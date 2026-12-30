@@ -46,14 +46,16 @@ interface ScopedSettingsEnvironment {
 }
 
 const SERVER_KEYS = new Set<string>(Object.keys(ServerSettings.fields));
-// These name a change to the favorites rather than a value to store, so the server applies them
+// These name a change to a stored list rather than a value to store, so the server applies them
 // under its settings lock and no stored key carries them. They reach environments only: a
 // project's list is written whole, like every other project override.
-const FAVORITE_INTENT_KEYS = [
+const INTENT_KEYS = [
   "setModelFavorites",
   "reorderModelFavorites",
+  "setModelPickerTabs",
+  "setProviderDefaultModel",
 ] as const satisfies ReadonlyArray<keyof ServerSettingsPatch>;
-const SERVER_BOUND_KEYS = new Set<string>([...SERVER_KEYS, ...FAVORITE_INTENT_KEYS]);
+const SERVER_BOUND_KEYS = new Set<string>([...SERVER_KEYS, ...INTENT_KEYS]);
 const CLIENT_KEYS = new Set<string>(Object.keys(ClientSettingsSchema.fields));
 const PROJECT_SCOPED_KEYS = new Set<string>(PROJECT_SCOPED_SERVER_SETTING_KEYS);
 

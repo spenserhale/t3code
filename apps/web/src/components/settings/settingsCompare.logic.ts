@@ -154,8 +154,9 @@ function summarizeItem(settings: ServerSettings, item: CompareItem): CompareSumm
 function describeSliderDifference(
   theirs: { readonly steps: readonly ModelSelection[]; readonly source?: string } | null,
   shown: readonly ModelSelection[],
+  withoutOwn = "uses the Favorites slider",
 ): string {
-  if (theirs === null) return "uses the Favorites slider";
+  if (theirs === null) return withoutOwn;
   if (theirs.steps.length === 0) return "has no steps";
   if (theirs.steps.length !== shown.length) {
     return `has ${count(theirs.steps.length, "step", "steps")}`;
@@ -200,6 +201,8 @@ export function sliderMixedNote(input: {
   readonly provider?: {
     readonly sliders: readonly ResolvedSlider[];
     readonly shown: ResolvedSlider;
+    /** Said of a target that keeps no slider for this tab. */
+    readonly withoutOwn?: string;
   };
 }): string | null {
   const { shown, provider } = input;
@@ -216,7 +219,7 @@ export function sliderMixedNote(input: {
     return slider?.source === provider.shown?.source &&
       Equal.equals(slider?.steps, provider.shown?.steps)
       ? []
-      : [`${target.label} ${describeSliderDifference(slider, input.steps)}.`];
+      : [`${target.label} ${describeSliderDifference(slider, input.steps, provider.withoutOwn)}.`];
   });
   if (sentences.length === 0) return null;
   return `Showing ${shown.label}'s ${input.sliderLabel} slider. ${sentences.join(" ")} Saving applies this list to each selected environment.`;
