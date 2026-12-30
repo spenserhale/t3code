@@ -41,7 +41,10 @@ export function useCompareEnvironments() {
   );
   const offline = environments
     .filter((environment) => !isConnectedWithConfig(environment))
-    .map((environment) => settingsScopeEnvironmentLabel(environment, environments));
+    .map((environment) => ({
+      environmentId: environment.environmentId,
+      label: settingsScopeEnvironmentLabel(environment, environments),
+    }));
   const defaultSource =
     connected.find((environment) => environment.environmentId === primaryEnvironmentId) ??
     connected[0] ??

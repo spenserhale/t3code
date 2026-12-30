@@ -649,6 +649,7 @@ it("deselects every machine blocking a model and keeps the search and save scope
 
 it("names the environment that missed a slider and copies the primary's slider to it", async () => {
   setup({ providerEffortSliders: { [openCode]: openCodeSteps } }, {});
+  addEnvironment(miniId, "LinkMini");
   await using _screen = await mountSettings(`/settings/threads?machine=${remoteId}`);
   await expect
     .element(page.getByText("Laptop differs from Mac mini on OpenCode slider."))

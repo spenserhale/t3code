@@ -24,6 +24,7 @@ import {
   describeDifferences,
   type ItemComparison,
   listLabels,
+  narrowComparison,
 } from "./settingsCompare.logic";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { useCompareEnvironments, useCopySettings } from "./useSettingsCopy";
@@ -73,7 +74,7 @@ function CompareDialogBody(props: {
       <DialogHeader>
         <DialogTitle>Compare environments</DialogTitle>
         <DialogDescription>
-          Favorites and effort sliders on each connected environment, compared with one source.
+          Favorites and effort sliders on the selected environments, compared with one source.
           Copying replaces the destination&apos;s list.
         </DialogDescription>
       </DialogHeader>
@@ -104,7 +105,7 @@ function CompareDialogBody(props: {
           </div>
           {differing.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Every connected environment matches {source.label}.
+              Every selected environment matches {source.label}.
             </p>
           ) : (
             differing.map((comparison) => {
@@ -137,7 +138,7 @@ function CompareDialogBody(props: {
                         key={row.environment.environmentId}
                         className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-sm"
                       >
-                        <span className="min-w-0 flex-1 truncate">{row.environment.label}</span>
+                        <span className="min-w-32 flex-1 truncate">{row.environment.label}</span>
                         <SummaryText summary={row.summary} />
                         {row.blockedReason === null ? (
                           <Button
@@ -195,12 +196,15 @@ function CompareDialogBody(props: {
 }
 
 /**
- * Says which environments keep different favorites or sliders than the primary one, whatever
- * the Settings selection, and opens a side-by-side comparison that copies lists between them.
+ * Says which of the selected environments keep different favorites or sliders than the primary
+ * one, and opens a side-by-side comparison that copies lists between them.
  */
 export function SettingsCompareBanner() {
   const { scope } = useSettingsScope();
-  const { connected, offline, defaultSource } = useCompareEnvironments();
+  const { connected, offline, defaultSource } = narrowComparison(
+    useCompareEnvironments(),
+    scope.environmentIds,
+  );
   const [open, setOpen] = useState(false);
   const environmentWide =
     scope.kind === "all" || scope.kind === "environment" || scope.kind === "environments";
@@ -230,7 +234,7 @@ export function SettingsCompareBanner() {
           {/* The popup mounts per open, so the source starts at the primary environment. */}
           <CompareDialogBody
             connected={connected}
-            offline={offline}
+            offline={offline.map(({ label }) => label)}
             initialSourceId={defaultSource.environmentId}
           />
         </DialogPopup>

@@ -10,6 +10,7 @@ import {
   compareWithSource,
   describeDifferences,
   missingSliderItem,
+  narrowComparison,
   planSettingsCopy,
 } from "./settingsCompare.logic";
 
@@ -53,6 +54,31 @@ const linkPro = environment("LinkPro", {
   favorites: [{ provider: codex, model: "sol", options: high }],
   effortSlider: slider,
   providerEffortSliders: { [openCode]: openCodeSlider },
+});
+
+describe("keeping a comparison to the selected environments", () => {
+  const [torrent, rw] = [environment("Torrent", {}), environment("RW", {})];
+  const mini = { environmentId: EnvironmentId.make("env-Mini"), label: "Mini" };
+  const narrow = (...selected: { readonly environmentId: EnvironmentId }[]) => {
+    const { connected, offline, defaultSource } = narrowComparison(
+      { connected: [linkPro, torrent, rw], offline: [mini], defaultSource: linkPro },
+      selected.map(({ environmentId }) => environmentId),
+    );
+    return [connected, offline]
+      .map((list) => list.map(({ label }) => label))
+      .concat([[defaultSource?.label ?? "none"]]);
+  };
+
+  it("leaves out the environments that are not selected", () => {
+    expect(narrow(linkPro, torrent, mini)).toEqual([["LinkPro", "Torrent"], ["Mini"], ["LinkPro"]]);
+    expect(narrow(torrent, rw)).toEqual([["Torrent", "RW"], [], ["Torrent"]]);
+  });
+
+  it("holds a single environment against the default source", () => {
+    expect(narrow(rw)).toEqual([["LinkPro", "RW"], [], ["LinkPro"]]);
+    expect(narrow(linkPro)).toEqual([["LinkPro"], [], ["LinkPro"]]);
+    expect(narrow(mini)).toEqual([[], ["Mini"], ["none"]]);
+  });
 });
 
 describe("comparing environments with a source", () => {

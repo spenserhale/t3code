@@ -307,6 +307,36 @@ export function describeDifferences(
   return `${listLabels(environments, 2)} ${verb} from ${source.label} on ${items}.`;
 }
 
+interface ComparisonSet {
+  readonly connected: readonly CompareEnvironment[];
+  readonly offline: readonly { readonly environmentId: EnvironmentId; readonly label: string }[];
+}
+
+/**
+ * Keeps a comparison to the environments Settings has selected. One environment has nothing to
+ * compare with, so it is held against the default source.
+ */
+export function narrowComparison(
+  all: ComparisonSet & { readonly defaultSource: CompareEnvironment | null },
+  selectedIds: readonly EnvironmentId[],
+): ComparisonSet & { readonly defaultSource: CompareEnvironment | null } {
+  const isSelected = ({ environmentId }: { readonly environmentId: EnvironmentId }) =>
+    selectedIds.includes(environmentId);
+  const selected = all.connected.filter(isSelected);
+  const connected =
+    selectedIds.length === 1 && selected.length === 1
+      ? all.connected.filter(
+          (environment) => isSelected(environment) || environment === all.defaultSource,
+        )
+      : selected;
+  return {
+    connected,
+    offline: all.offline.filter(isSelected),
+    defaultSource:
+      connected.find((environment) => environment === all.defaultSource) ?? connected[0] ?? null,
+  };
+}
+
 /**
  * Writes the source's lists to each destination, one write per destination, leaving out the
  * items that already match there and the ones that destination cannot store.
