@@ -21,8 +21,10 @@ import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { resolveEffortModelVariant } from "@t3tools/shared/effortModelNormalization";
+import { useClientSettings } from "~/hooks/useSettings";
 import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
 import { ModelPickerStatsProvider } from "./ModelPickerStatsProvider";
+import { analyzeInstanceSubProviders, hasProviderDisplay } from "./modelPickerSubProviders";
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
 import { EffortSlider, type ModelPickerEffortSlider } from "./EffortSlider";
@@ -241,6 +243,26 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     activeEntry !== null && showInstanceBadge
       ? resolveProviderInstanceInitials(activeEntry, props.instanceEntries)
       : undefined;
+  const subProviderDisplay = useClientSettings((settings) => settings.modelPickerProviderDisplay);
+  const showsTriggerSubProvider = hasProviderDisplay(subProviderDisplay);
+  const activeSubProviderSummary =
+    activeEntry !== null
+      ? analyzeInstanceSubProviders({
+          models: selectedInstanceOptions,
+          instanceDisplayName: activeEntry.displayName,
+          declaredSubProviders: activeEntry.snapshot.subProviders,
+        })
+      : null;
+  const activeResolvedSubProvider =
+    activeSubProviderSummary?.isMultiSubProvider && selectedModel
+      ? activeSubProviderSummary.bySlug.get(selectedModel.slug)
+      : undefined;
+  const triggerSubProviderLabel =
+    showsTriggerSubProvider && !props.selectedModels && props.triggerLabel === undefined
+      ? subProviderDisplay.shortTag
+        ? activeResolvedSubProvider?.shortLabel
+        : activeResolvedSubProvider?.label
+      : undefined;
 
   const setIsMenuOpen = (open: boolean) => {
     props.onOpenChange?.(open);
@@ -343,6 +365,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     : undefined;
   const triggerTooltipContent = [
     props.triggerLabel ?? allModelNames ?? triggerLabel,
+    !selectedEntries && props.triggerLabel === undefined
+      ? activeResolvedSubProvider?.label
+      : undefined,
     props.triggerDetail,
     shortcutLabel,
   ]
@@ -354,7 +379,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     className: cn(
       "min-w-0 flex-1 overflow-hidden truncate",
       // Long names such as "Fusion (Claude Opus 5.5 Medium + SWE-2 High)" would push the composer.
-      props.isComposerOwned && "max-w-56",
+      props.isComposerOwned && (showsTriggerSubProvider ? "max-w-96" : "max-w-56"),
     ),
     "data-chat-provider-model-picker-label": "true",
   } as const;
@@ -473,6 +498,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             ref={triggerRef}
             aria-label={[
               props.triggerAriaLabel ?? props.triggerLabel ?? allModelNames ?? triggerLabel,
+              !selectedEntries && props.triggerLabel === undefined
+                ? activeResolvedSubProvider?.label
+                : undefined,
               props.triggerDetail,
             ]
               .filter(Boolean)
@@ -494,7 +522,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               "min-w-0 shrink justify-between whitespace-nowrap",
               props.compact
                 ? "max-w-42 shrink-0"
-                : !props.isComposerOwned && "max-w-48 sm:max-w-56",
+                : !props.isComposerOwned &&
+                    (showsTriggerSubProvider ? "max-w-64 sm:max-w-88" : "max-w-48 sm:max-w-56"),
               props.triggerClassName,
             )}
             disabled={props.disabled}
@@ -561,6 +590,19 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               {triggerText}
             </SharedTooltipTrigger>
           )}
+          {triggerSubProviderLabel ? (
+            <span
+              data-chat-provider-model-picker-subprovider
+              className={cn(
+                "shrink-0 truncate",
+                subProviderDisplay.shortTag
+                  ? "max-w-24 rounded bg-foreground/[0.07] px-1.5 py-0.5 text-2xs font-medium leading-none text-muted-foreground"
+                  : "max-w-28 text-xs text-muted-foreground/75",
+              )}
+            >
+              {triggerSubProviderLabel}
+            </span>
+          ) : null}
           {props.triggerSuffix}
           {selectedModel?.isUnavailable && !selectedEntries && props.triggerLabel === undefined ? (
             <Badge variant="outline" size="sm">

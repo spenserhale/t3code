@@ -68,7 +68,8 @@ import {
   shortcutLabelForCommand,
 } from "../../keybindings";
 import { useEnvironmentModelShortcuts, useToggleModelFavorite } from "~/hooks/useModelShortcuts";
-import { useEnvironmentModelPreferences } from "~/hooks/useSettings";
+import { useClientSettings, useEnvironmentModelPreferences } from "~/hooks/useSettings";
+import { analyzeInstanceSubProviders, hasProviderDisplay } from "./modelPickerSubProviders";
 import { announce } from "~/lib/announce";
 import { cn } from "~/lib/utils";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
@@ -872,6 +873,17 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         : [],
     ),
   );
+  const subProviderDisplay = useClientSettings((settings) => settings.modelPickerProviderDisplay);
+  const subProviderSummaryByInstance = new Map(
+    instanceEntries.map((entry) => [
+      entry.instanceId,
+      analyzeInstanceSubProviders({
+        models: flatModels.filter((model) => model.instanceId === entry.instanceId),
+        instanceDisplayName: entry.displayName,
+        declaredSubProviders: entry.snapshot.subProviders,
+      }),
+    ]),
+  );
   const isLocked = lockedProvider !== null;
   const isSearching = searchQuery.trim().length > 0;
   // Fit the tallest tab so switching tabs never resizes the popup and moves the rail under the cursor.
@@ -1165,6 +1177,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     modelJumpLabelByKey,
     activeModelKey,
     selectedModelKeySet,
+    subProviderDisplay,
   };
 
   const onWindowKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -1233,7 +1246,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       <div
         ref={pickerContentRef}
         className={cn(
-          "relative flex w-screen max-w-90 flex-row overflow-hidden",
+          "relative flex w-screen flex-row overflow-hidden",
+          subProviderDisplay.wide ? "max-w-128" : "max-w-90",
           docked ? "max-sm:h-56 max-sm:w-full max-sm:max-w-none" : "max-h-86.5",
         )}
         // Docked, the popup sets the height; a minimum here would overflow short windows.
@@ -1514,13 +1528,22 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                   disabledReason && !model.isUnavailable
                     ? props.getModelDisabledAction?.(model.instanceId, model.slug)
                     : null;
+                const instanceSummary = subProviderSummaryByInstance.get(model.instanceId);
+                const resolvedSubProvider = instanceSummary?.bySlug.get(model.slug);
+                const rowSubProvider =
+                  hasProviderDisplay(subProviderDisplay) && instanceSummary?.isMultiSubProvider
+                    ? (resolvedSubProvider?.label ?? model.subProvider)
+                    : model.subProvider;
                 return (
                   <ModelListRow
                     key={modelKey}
                     index={index}
                     slug={model.slug}
                     name={model.name}
-                    subProvider={model.subProvider}
+                    subProvider={rowSubProvider}
+                    subProviderShortLabel={resolvedSubProvider?.shortLabel}
+                    subProviderDisplay={subProviderDisplay}
+                    isMultiSubProviderInstance={instanceSummary?.isMultiSubProvider}
                     instanceId={model.instanceId}
                     driverKind={model.driverKind}
                     providerDisplayName={model.instanceDisplayName}
