@@ -39,6 +39,7 @@ const inLimit = ({ vaults }: Config, vaultId: string | undefined) =>
 // `--cache=false` skips the `op daemon`, which hangs on prompts a background server cannot show.
 // A service account token reaches only this child's environment. `--account` is left out with it:
 // how `op` combines the two is undocumented.
+// Not detached: that starts a new process session, and 1Password asks again for each one.
 const runOnePassword = Effect.fn("OnePasswordDriver.runOnePassword")(function* (
   { account, serviceAccountToken }: OnePasswordSecretProviderConfig,
   command: "read" | "inject" | "item" | "vault",
@@ -54,6 +55,7 @@ const runOnePassword = Effect.fn("OnePasswordDriver.runOnePassword")(function* (
     ONE_PASSWORD_BINARY,
     ChildProcess.make(spawnCommand.command, spawnCommand.args, {
       shell: spawnCommand.shell,
+      detached: false,
       ...(serviceAccountToken
         ? {
             env: { OP_SERVICE_ACCOUNT_TOKEN: Redacted.make(serviceAccountToken) },
