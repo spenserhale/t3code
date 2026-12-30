@@ -87,7 +87,7 @@ function hasOneClickUpdateProviderCandidate(
     return false;
   }
 
-  // A null command is an installer T3 Code runs itself, such as a managed runtime.
+  // A null command is an installer SECode runs itself, such as a managed runtime.
   const updateCommands = new Set<string | null>();
   for (const provider of driverProviders) {
     if (!isProviderUpdateCandidate(provider)) {
@@ -112,7 +112,7 @@ export function canOneClickUpdateProviderCandidate(
   );
 }
 
-/** What "Update all" updates on one environment: each driver once, where T3 Code can do it itself. */
+/** What "Update all" updates on one environment: each driver once, where SECode can do it itself. */
 export const providerUpdateTargets = (
   providers: ReadonlyArray<ServerProvider>,
 ): ReadonlyArray<ProviderUpdateCandidate> =>

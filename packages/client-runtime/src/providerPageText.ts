@@ -47,7 +47,7 @@ export function providerPageStatus(
   const summary = getProviderInstanceSummary(provider, enabled, resolve);
   const text = summary.account ?? summary.headline;
   const dot = providerStatusTone(provider, enabled);
-  // The Account section offers the sign-in, and the install where T3 Code can do it.
+  // The Account section offers the sign-in, and the install where SECode can do it.
   if (
     state.kind !== "failed" ||
     provider === undefined ||

@@ -98,7 +98,7 @@ export const mayAskForUsageAccess = (
       config.settings.providerInstances[instanceId]?.usageAccess === undefined,
   ) ?? false;
 
-/** What usage access lets T3 Code read for an agent, as the short note beside its switch. */
+/** What usage access lets SECode read for an agent, as the short note beside its switch. */
 export function usageAccessReadsLabel(driver: string, resolve: M = mSource): string {
   switch (driver) {
     case "claudeAgent":
