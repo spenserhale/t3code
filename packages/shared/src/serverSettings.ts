@@ -38,7 +38,7 @@ import * as Schema from "effect/Schema";
 import { deepMerge } from "./Struct.ts";
 import { fromLenientJson } from "./schemaJson.ts";
 import { createModelSelection, readCustomModelEntries } from "./model.ts";
-import { patchModelPickerTabs } from "./modelPickerTabs.ts";
+import { parseModelPickerTabId, patchModelPickerTabs } from "./modelPickerTabs.ts";
 import {
   getBackgroundActivityBaseProfile,
   normalizeBackgroundActivitySettings,
@@ -513,6 +513,7 @@ export function applyServerSettingsPatch(
     reorderModelFavorites,
     setProviderEffortSliders,
     setModelPickerTabs,
+    environmentGroup: environmentGroupPatch,
     setModelsHidden,
     setProviderModelOrder,
     setProviderDefaultModel,
@@ -660,8 +661,16 @@ export function applyServerSettingsPatch(
       },
     };
   }
-  if (setProviderDefaultModel) {
-    const provider = setProviderDefaultModel.provider;
+  const ownTabDefaults = Object.entries(setModelPickerTabs?.defaults ?? {}).flatMap(
+    ([tabId, selection]) => {
+      const { instanceId, subscriptionKey } = parseModelPickerTabId(tabId);
+      return subscriptionKey === null ? [{ provider: instanceId, selection }] : [];
+    },
+  );
+  for (const { provider, selection } of [
+    ...(setProviderDefaultModel ? [setProviderDefaultModel] : []),
+    ...ownTabDefaults,
+  ]) {
     const existing = (nextModelPreferences !== null && Object.hasOwn(nextModelPreferences, provider)
       ? nextModelPreferences[provider]
       : undefined) ?? {
@@ -669,7 +678,6 @@ export function applyServerSettingsPatch(
       modelOrder: [],
     };
     const { defaultModelSelection: _removed, ...rest } = existing;
-    const selection = setProviderDefaultModel.selection;
     nextModelPreferences = {
       ...nextModelPreferences,
       [provider]: selection ? { ...rest, defaultModelSelection: selection } : rest,
@@ -877,16 +885,20 @@ export function applyServerSettingsPatch(
     nextWithReplacementsBase,
     setProviderEffortSliders,
   );
-  const { modelPickerTabs: _pickerTabs, ...nextWithoutPickerTabs } = withIdleCompaction(
-    nextWithSliders,
-    patchedIdleCompaction(current, patch),
-  );
+  const {
+    modelPickerTabs: _pickerTabs,
+    environmentGroup: _environmentGroup,
+    ...nextWithoutRemovable
+  } = withIdleCompaction(nextWithSliders, patchedIdleCompaction(current, patch));
   const modelPickerTabs = setModelPickerTabs
     ? patchModelPickerTabs(current.modelPickerTabs, setModelPickerTabs)
     : current.modelPickerTabs;
+  const environmentGroup =
+    environmentGroupPatch === undefined ? current.environmentGroup : environmentGroupPatch;
   const updated = {
-    ...nextWithoutPickerTabs,
+    ...nextWithoutRemovable,
     ...(modelPickerTabs ? { modelPickerTabs } : {}),
+    ...(environmentGroup ? { environmentGroup } : {}),
     codexMcpToolApprovals,
     ...deriveLegacyProjectOverrides(nextWithSliders),
     backgroundActivity: normalizedBackgroundActivity,

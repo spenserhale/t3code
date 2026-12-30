@@ -1948,6 +1948,14 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("add pair backend host code ssh config agent tunnel saved t3 connect")],
   },
   {
+    id: "environment-groups",
+    title: msg("Environment groups"),
+    to: "/settings/connections",
+    searchTerms: [
+      msg("group machines personal work sync share favorites effort slider model picker tabs main"),
+    ],
+  },
+  {
     id: "load-balancing",
     title: msg("Load balancing"),
     to: "/settings/connections",

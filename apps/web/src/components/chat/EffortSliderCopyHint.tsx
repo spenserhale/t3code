@@ -33,15 +33,19 @@ function CopyHintRow(props: {
 
 /**
  * Where a tab shows no slider here but the primary environment keeps one for it, offers to copy
- * that slider, so a machine that missed a save does not silently lose it.
+ * that slider, so a machine that missed a save does not silently lose it. A machine in a group
+ * gets its sliders from the one leading it.
  */
 export function EffortSliderCopyHint({
   target,
 }: {
   target: EffortSliderActions["settingsTarget"];
 }) {
-  const { connected, primaryEnvironmentId } = useCompareEnvironments();
+  const { connected, primaryEnvironmentId, groups } = useCompareEnvironments();
   if (target.projectOverrides || target.environmentId === primaryEnvironmentId) return null;
+  if (groups.some(({ environmentIds }) => environmentIds.includes(target.environmentId))) {
+    return null;
+  }
   const source = connected.find(
     (environment) => environment.environmentId === primaryEnvironmentId,
   );

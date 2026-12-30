@@ -1,4 +1,6 @@
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import type {
   ModelPickerTabs,
   ProviderDefaultModelSelection,
@@ -14,11 +16,12 @@ import {
 } from "@t3tools/shared/modelPickerTabs";
 
 import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "../../providerInstances";
-import type { ModelPickerSidebarTab } from "./ModelPickerSidebar";
+import { type ModelPickerSidebarTab, subProviderTabTitle } from "./ModelPickerSidebar";
 import { modelPickerSubProviderTabKey, parseModelPickerSubProviderTabKey } from "./modelPickerKeys";
 import {
   analyzeInstanceSubProviders,
   type InstanceSubProviderSummary,
+  normalizeSubProviderKey,
 } from "./modelPickerSubProviders";
 import type { ModelEsque } from "./providerIconUtils";
 
@@ -61,6 +64,33 @@ export function splitSummary(
     instanceDisplayName: entry.displayName,
     declaredSubProviders: entry.snapshot.subProviders,
   });
+}
+
+/** What each subscription tab is called, by tab id. */
+export function subscriptionTabLabels(
+  providers: ReadonlyArray<
+    Pick<ServerProvider, "instanceId" | "driver" | "displayName" | "models">
+  >,
+): ReadonlyMap<string, string> {
+  return new Map(
+    providers.flatMap((provider) =>
+      provider.models.flatMap(({ subProvider }): [string, string][] =>
+        subProvider
+          ? [
+              [
+                modelPickerTabId(provider.instanceId, normalizeSubProviderKey(subProvider)),
+                subProviderTabTitle(
+                  subProvider,
+                  provider.displayName ??
+                    PROVIDER_DISPLAY_NAMES[provider.driver] ??
+                    provider.instanceId,
+                ),
+              ],
+            ]
+          : [],
+      ),
+    ),
+  );
 }
 
 /** Every tab the rail can show, in stock order: a provider's own, then one per subscription. */

@@ -5,12 +5,18 @@ import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { persistClientSettingsPatch } from "../../hooks/useSettings";
-import { useEnvironments } from "../../state/environments";
+import {
+  type EnvironmentPresentation,
+  useEnvironmentProvidersIgnoringCheckedAt,
+  useEnvironments,
+} from "../../state/environments";
 import { localEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { serverEnvironment } from "../../state/server";
 import { readEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { subscriptionTabLabels } from "../chat/modelPickerTabs";
 import { toastManager } from "../ui/toast";
+import { resolveEnvironmentGroups } from "./environmentGroups.logic";
 import { isConnectedWithConfig, persistScopedSettingsPatch } from "./scopedSettings";
 import {
   type CompareEnvironment,
@@ -21,9 +27,21 @@ import {
 } from "./settingsCompare.logic";
 import { settingsScopeEnvironmentLabel } from "./settingsScopeAxis";
 
+/** The groups every known environment is in, from the settings of the ones that lead them. */
+export function environmentGroupsOf(
+  environments: ReadonlyArray<Pick<EnvironmentPresentation, "environmentId" | "serverConfig">>,
+) {
+  return resolveEnvironmentGroups(
+    environments.flatMap(({ environmentId, serverConfig }) =>
+      serverConfig ? [{ environmentId, settings: serverConfig.settings }] : [],
+    ),
+  );
+}
+
 /** Every known environment: the connected ones with their own lists, and the rest by name. */
 export function useCompareEnvironments() {
   const { environments } = useEnvironments();
+  const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   // The environment Settings opens on: the primary, or this computer's service when Local is off.
   const primaryEnvironmentId = useAtomValue(localEnvironmentIdAtom);
   const connected = environments.flatMap((environment): CompareEnvironment[] =>
@@ -35,6 +53,13 @@ export function useCompareEnvironments() {
             serverVersion: environment.serverConfig.environment.serverVersion,
             settings: environment.serverConfig.settings,
             capabilities: environment.serverConfig.environment.capabilities,
+            ...(environment.serverConfig.settings.modelPickerTabs?.sliders
+              ? {
+                  tabLabels: subscriptionTabLabels(
+                    providersByEnvironment.get(environment.environmentId) ?? [],
+                  ),
+                }
+              : {}),
           },
         ]
       : [],
@@ -49,7 +74,13 @@ export function useCompareEnvironments() {
     connected.find((environment) => environment.environmentId === primaryEnvironmentId) ??
     connected[0] ??
     null;
-  return { connected, offline, defaultSource, primaryEnvironmentId };
+  return {
+    connected,
+    offline,
+    defaultSource,
+    primaryEnvironmentId,
+    groups: environmentGroupsOf(environments),
+  };
 }
 
 /**

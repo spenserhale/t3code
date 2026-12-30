@@ -34,6 +34,14 @@ Run `t3 connect request status` to check progress or `t3 connect request cancel`
 
 Environments use their machine's name. To rename one on every device, choose **Rename…** from its menu in **Settings → Environments**, run `t3 environment name "Big Box"` on the host, or set `"environmentName"` in its `userdata/settings.json`. Connected devices show the new name right away.
 
+### Group environments
+
+Put environments in a group, such as Personal and Work, to keep the same favorite models, effort sliders and [model picker tabs](composer.md#favorites-and-the-effort-slider) on all of them. Choose **New group** under **Settings → Environments → Environment groups** on web or desktop, then pick the main environment and the members.
+
+Members start with the main environment's lists in place of their own. After that, a change on any of them goes to the main environment and on to the others, as long as an app connected to them is open. An environment that was offline takes the main environment's lists when it is back, so a change made on it in the meantime is replaced. While the main environment is offline, the group waits for it.
+
+An environment can be in one group. The groups also appear in the environment menu at the top of Settings, where choosing one selects all of its environments. An environment on an older version may share only its favorites.
+
 ### Approve new devices
 
 By default, any device signed into your T3 Connect account can connect. Turn on **Require approval for new devices** in **Settings → Sharing & access** on the host so new devices must present a short code (valid 10 minutes) that you approve from an existing device or via `t3 auth connect-device approve <code>`. Revoke devices anytime in **Settings → Sharing & access** or `t3 auth connect-device revoke <code>`.

@@ -3,13 +3,17 @@ import { PROVIDER_DISPLAY_NAMES, type ProviderOptionSelection } from "@t3tools/c
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { isProviderDriverKind, type ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import {
+  DEFAULT_SERVER_SETTINGS,
   MAX_EFFORT_SLIDER_STEPS,
   type ModelFavorite,
+  type ProviderDefaultModelSelection,
   type ServerSettings,
   type ServerSettingsPatch,
 } from "@t3tools/contracts/settings";
+import { modelPickerTabSlider } from "@t3tools/shared/modelPickerTabs";
 import * as Equal from "effect/Equal";
 
+import type { EnvironmentGroup } from "./environmentGroups.logic";
 import { planFavoritesWrite } from "./modelShortcutsSettings.logic";
 
 /** A connected environment's own lists, as stored on it, with what it can store. */
@@ -21,13 +25,19 @@ export interface CompareEnvironment {
   readonly capabilities: {
     readonly effortSlider?: boolean | undefined;
     readonly providerEffortSliders?: boolean | undefined;
+    readonly modelPickerTabs?: boolean | undefined;
   };
+  /** What this environment calls each subscription tab, by tab id. */
+  readonly tabLabels?: ReadonlyMap<string, string> | undefined;
 }
 
 export type CompareItem =
   | { readonly kind: "favorites" }
   | { readonly kind: "effortSlider" }
-  | { readonly kind: "providerSlider"; readonly driver: ProviderDriverKind };
+  | { readonly kind: "providerSlider"; readonly driver: ProviderDriverKind }
+  | { readonly kind: "subscriptionSlider"; readonly tabId: string; readonly label: string }
+  /** The model picker's tab order, hidden tabs, and what each tab opens with. */
+  | { readonly kind: "pickerTabs" };
 
 export interface CompareSummary {
   readonly text: string;
@@ -52,7 +62,14 @@ export interface ItemComparison {
 type Entry = ModelFavorite | ModelSelection;
 
 export function compareItemKey(item: CompareItem): string {
-  return item.kind === "providerSlider" ? `provider:${item.driver}` : item.kind;
+  switch (item.kind) {
+    case "providerSlider":
+      return `provider:${item.driver}`;
+    case "subscriptionSlider":
+      return `subscription:${item.tabId}`;
+    default:
+      return item.kind;
+  }
 }
 
 export function compareItemLabel(item: CompareItem): string {
@@ -63,6 +80,10 @@ export function compareItemLabel(item: CompareItem): string {
       return "Favorites slider";
     case "providerSlider":
       return `${PROVIDER_DISPLAY_NAMES[item.driver] ?? item.driver} slider`;
+    case "subscriptionSlider":
+      return `${item.label} slider`;
+    case "pickerTabs":
+      return "Model picker tabs";
   }
 }
 
@@ -93,9 +114,30 @@ function providerSteps(settings: ServerSettings, driver: ProviderDriverKind) {
   return sliders && Object.hasOwn(sliders, driver) ? visibleSteps(sliders[driver] ?? []) : null;
 }
 
+/** Order, hidden tabs, and defaults, with each provider's default model under its own tab. */
+function readPickerTabs({ modelPickerTabs, providerModelPreferences }: ServerSettings) {
+  const defaults: Record<string, ProviderDefaultModelSelection> = {};
+  const add = (tabId: string, { model, options }: ProviderDefaultModelSelection) => {
+    defaults[tabId] = options?.length ? { model, options } : { model };
+  };
+  for (const [instanceId, preferences] of Object.entries(providerModelPreferences ?? {})) {
+    if (preferences.defaultModelSelection) add(instanceId, preferences.defaultModelSelection);
+  }
+  for (const [tabId, selection] of Object.entries(modelPickerTabs?.defaults ?? {})) {
+    add(tabId, selection);
+  }
+  return {
+    order: modelPickerTabs?.order ?? [],
+    hidden: (modelPickerTabs?.hidden ?? []).toSorted(),
+    defaults,
+  };
+}
+
+type ListItem = Exclude<CompareItem, { readonly kind: "pickerTabs" }>;
+
 function readItem(
   settings: ServerSettings,
-  item: CompareItem,
+  item: ListItem,
   keepOptions = true,
 ): readonly Entry[] | null {
   switch (item.kind) {
@@ -109,15 +151,32 @@ function readItem(
       const steps = providerSteps(settings, item.driver);
       return steps === null ? null : withoutEmptyOptions(steps);
     }
+    case "subscriptionSlider": {
+      const steps = modelPickerTabSlider(settings, item.tabId);
+      return steps === null ? null : withoutEmptyOptions(steps);
+    }
   }
 }
 
-function sameItem(source: CompareEnvironment, other: CompareEnvironment, item: CompareItem) {
+/** What the environment stores for an item, in a form that compares by value. */
+export function compareItemValue(
+  settings: ServerSettings,
+  item: CompareItem,
+  keepOptions = true,
+): unknown {
+  return item.kind === "pickerTabs"
+    ? readPickerTabs(settings)
+    : readItem(settings, item, keepOptions);
+}
+
+export function sameItem(source: CompareEnvironment, other: CompareEnvironment, item: CompareItem) {
   // A server without favorite efforts drops them, so its list matches once the models do.
-  const keepOptions = item.kind !== "favorites" || other.capabilities.effortSlider === true;
+  const keepOptions =
+    item.kind !== "favorites" ||
+    (source.capabilities.effortSlider === true && other.capabilities.effortSlider === true);
   return Equal.equals(
-    readItem(source.settings, item, keepOptions),
-    readItem(other.settings, item, keepOptions),
+    compareItemValue(source.settings, item, keepOptions),
+    compareItemValue(other.settings, item, keepOptions),
   );
 }
 
@@ -129,14 +188,39 @@ function count(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+function summarizePickerTabs(settings: ServerSettings): CompareSummary {
+  const { order, hidden, defaults } = readPickerTabs(settings);
+  const opensWith = Object.entries(defaults);
+  const parts = [
+    ...(order.length > 0 ? ["own order"] : []),
+    ...(hidden.length > 0 ? [`${hidden.length} hidden`] : []),
+    ...(opensWith.length > 0 ? [`${opensWith.length} with a model`] : []),
+  ];
+  return {
+    text: parts.length > 0 ? parts.join(", ") : "As installed",
+    detail: [
+      ...(hidden.length > 0 ? [`Hidden: ${hidden.join(", ")}`] : []),
+      ...opensWith.map(
+        ([tabId, selection]) => `${tabId}: ${selection.model}${effortText(selection.options)}`,
+      ),
+    ].join(". "),
+  };
+}
+
 function summarizeItem(settings: ServerSettings, item: CompareItem): CompareSummary {
+  if (item.kind === "pickerTabs") return summarizePickerTabs(settings);
   const entries = readItem(settings, item);
   const detail = (entries ?? [])
     .map((entry) => `${entry.model}${effortText(entry.options)}`)
     .join(", ");
   if (entries === null) {
     return {
-      text: item.kind === "favorites" ? "Not saved yet" : "Uses Favorites slider",
+      text:
+        item.kind === "favorites"
+          ? "Not saved yet"
+          : item.kind === "subscriptionSlider"
+            ? "No slider of its own"
+            : "Uses Favorites slider",
       detail,
     };
   }
@@ -225,8 +309,22 @@ export function sliderMixedNote(input: {
   return `Showing ${shown.label}'s ${input.sliderLabel} slider. ${sentences.join(" ")} Saving applies this list to each selected environment.`;
 }
 
+function missingSupport(environment: CompareEnvironment, item: CompareItem): string | null {
+  const { effortSlider, providerEffortSliders, modelPickerTabs } = environment.capabilities;
+  if (item.kind === "favorites") return null;
+  if (item.kind === "pickerTabs" || item.kind === "subscriptionSlider") {
+    return modelPickerTabs === true
+      ? null
+      : `${environment.label} runs a version without model picker tab settings.`;
+  }
+  if (effortSlider !== true) return `${environment.label} runs a version without effort sliders.`;
+  return item.kind === "providerSlider" && providerEffortSliders !== true
+    ? `${environment.label} runs a version without provider sliders.`
+    : null;
+}
+
 /** Why the source's value cannot be written to this destination, or null. */
-function copyBlockedReason(
+export function copyBlockedReason(
   source: CompareEnvironment,
   destination: CompareEnvironment,
   item: CompareItem,
@@ -236,27 +334,39 @@ function copyBlockedReason(
       ? `${source.label} has not saved its favorites yet.`
       : null;
   }
-  if (destination.capabilities.effortSlider !== true) {
-    return `${destination.label} runs a version without effort sliders.`;
-  }
-  if (item.kind === "providerSlider" && destination.capabilities.providerEffortSliders !== true) {
-    return `${destination.label} runs a version without provider sliders.`;
-  }
-  return null;
+  // A source that never stored the list reads as an empty one, which is not what it "has".
+  return missingSupport(destination, item) ?? missingSupport(source, item);
 }
 
-/** Favorite models, the Favorites slider, then every provider slider one of them has. */
-function compareItems(environments: readonly CompareEnvironment[]): CompareItem[] {
+/** Favorites, picker tabs, the Favorites slider, then each slider one of them keeps for a tab. */
+export function compareItems(environments: readonly CompareEnvironment[]): CompareItem[] {
   const drivers = new Set<ProviderDriverKind>();
+  const tabIds = new Set<string>();
   for (const { settings } of environments) {
     for (const key of Object.keys(settings.providerEffortSliders ?? {})) {
       if (isProviderDriverKind(key)) drivers.add(key);
     }
+    for (const tabId of Object.keys(settings.modelPickerTabs?.sliders ?? {})) tabIds.add(tabId);
   }
-  const providerItems = [...drivers]
-    .map((driver): CompareItem => ({ kind: "providerSlider", driver }))
-    .toSorted((a, b) => compareItemLabel(a).localeCompare(compareItemLabel(b)));
-  return [{ kind: "favorites" }, { kind: "effortSlider" }, ...providerItems];
+  const tabSliders = [
+    ...[...drivers].map((driver): CompareItem => ({ kind: "providerSlider", driver })),
+    ...[...tabIds].map((tabId): CompareItem => ({
+      kind: "subscriptionSlider",
+      tabId,
+      label:
+        environments.find(({ tabLabels }) => tabLabels?.has(tabId))?.tabLabels?.get(tabId) ?? tabId,
+    })),
+  ].toSorted((a, b) => compareItemLabel(a).localeCompare(compareItemLabel(b)));
+  const arranged = environments.some(
+    ({ settings }) =>
+      !Equal.equals(readPickerTabs(settings), readPickerTabs(DEFAULT_SERVER_SETTINGS)),
+  );
+  return [
+    { kind: "favorites" },
+    ...(arranged ? [{ kind: "pickerTabs" } as const] : []),
+    { kind: "effortSlider" },
+    ...tabSliders,
+  ];
 }
 
 export function compareWithSource(
@@ -317,27 +427,51 @@ interface ComparisonSet {
 
 /**
  * Keeps a comparison to the environments Settings has selected. One environment has nothing to
- * compare with, so it is held against the default source.
+ * compare with, so it is held against the one leading its group, else the default source. Groups
+ * differ on purpose, so with nothing narrowed the other groups are left out.
  */
 export function narrowComparison(
   all: ComparisonSet & { readonly defaultSource: CompareEnvironment | null },
-  selectedIds: readonly EnvironmentId[],
+  selection: {
+    readonly ids: readonly EnvironmentId[];
+    /** Settings has all environments selected rather than a choice of them. */
+    readonly all: boolean;
+  },
+  groups: readonly EnvironmentGroup[] = [],
 ): ComparisonSet & { readonly defaultSource: CompareEnvironment | null } {
-  const isSelected = ({ environmentId }: { readonly environmentId: EnvironmentId }) =>
-    selectedIds.includes(environmentId);
+  type Named = { readonly environmentId: EnvironmentId };
+  const groupOf = ({ environmentId }: Named) =>
+    groups.find((group) => group.environmentIds.includes(environmentId)) ?? null;
+  const sourceGroup = all.defaultSource && groupOf(all.defaultSource);
+  const isSelected = (environment: Named) =>
+    selection.ids.includes(environment.environmentId) &&
+    (!selection.all || [null, sourceGroup].includes(groupOf(environment)));
   const selected = all.connected.filter(isSelected);
-  const connected =
-    selectedIds.length === 1 && selected.length === 1
-      ? all.connected.filter(
-          (environment) => isSelected(environment) || environment === all.defaultSource,
-        )
-      : selected;
+  const only = selection.ids.length === 1 ? selected[0] : undefined;
+  const onlyGroup = only && groupOf(only);
+  const reference = onlyGroup
+    ? all.connected.find(({ environmentId }) => environmentId === onlyGroup.mainId)
+    : all.defaultSource;
+  const connected = only
+    ? all.connected.filter((environment) => environment === only || environment === reference)
+    : selected;
   return {
     connected,
     offline: all.offline.filter(isSelected),
     defaultSource:
-      connected.find((environment) => environment === all.defaultSource) ?? connected[0] ?? null,
+      connected.find((environment) => environment === (only ? reference : all.defaultSource)) ??
+      connected[0] ??
+      null,
   };
+}
+
+/** Copies every default, and removes the ones only the destination has. */
+function pickerTabsPatch(source: ServerSettings, destination: ServerSettings) {
+  const { order, hidden, defaults } = readPickerTabs(source);
+  const removed = Object.keys(readPickerTabs(destination).defaults)
+    .filter((tabId) => !Object.hasOwn(defaults, tabId))
+    .map((tabId) => [tabId, null] as const);
+  return { order, hidden, defaults: { ...Object.fromEntries(removed), ...defaults } };
 }
 
 /**
@@ -365,19 +499,34 @@ export function planSettingsCopy(
       const steps = providerSteps(source.settings, item.driver);
       return [{ driver: item.driver, steps: steps === null ? null : [...steps] }];
     });
+    const tabSliders = copied.flatMap((item) => {
+      if (item.kind !== "subscriptionSlider") return [];
+      const steps = modelPickerTabSlider(source.settings, item.tabId);
+      return [[item.tabId, steps === null ? null : [...steps]] as const];
+    });
+    const tabsPatch = {
+      ...(copied.some((item) => item.kind === "pickerTabs")
+        ? pickerTabsPatch(source.settings, destination.settings)
+        : {}),
+      ...(tabSliders.length > 0 ? { sliders: Object.fromEntries(tabSliders) } : {}),
+    };
     const patch: ServerSettingsPatch = {
       ...(copied.some((item) => item.kind === "favorites")
-        ? planFavoritesWrite({
-            scope: "all",
-            destination: { listOnServer: true, reorderSupported: true },
-            list: source.settings.favorites ?? [],
-            edit: { kind: "replace" },
-          })
+        ? source.capabilities.effortSlider === true
+          ? planFavoritesWrite({
+              scope: "all",
+              destination: { listOnServer: true, reorderSupported: true },
+              list: source.settings.favorites ?? [],
+              edit: { kind: "replace" },
+            })
+          : // Without options a favorite keeps the effort the destination has for it.
+            { favorites: withoutEmptyOptions(source.settings.favorites ?? [], false) }
         : {}),
       ...(copied.some((item) => item.kind === "effortSlider")
         ? { effortSlider: [...visibleSteps(source.settings.effortSlider)] }
         : {}),
       ...(providerEdits.length > 0 ? { setProviderEffortSliders: providerEdits } : {}),
+      ...(Object.keys(tabsPatch).length > 0 ? { setModelPickerTabs: tabsPatch } : {}),
     };
     if (copied.length === 0) return [];
     return [

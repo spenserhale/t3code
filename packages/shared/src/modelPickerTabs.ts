@@ -93,7 +93,15 @@ export function patchModelPickerTabs(
 ): ModelPickerTabs | undefined {
   const order = patch.order === undefined ? current?.order : [...new Set(patch.order)];
   const hidden = patch.hidden === undefined ? current?.hidden : [...new Set(patch.hidden)];
-  const defaults = patchEntries(current?.defaults, patch.defaults);
+  const defaults = patchEntries(
+    current?.defaults,
+    patch.defaults &&
+      Object.fromEntries(
+        Object.entries(patch.defaults).filter(
+          ([tabId]) => parseModelPickerTabId(tabId).subscriptionKey !== null,
+        ),
+      ),
+  );
   const sliders = patchEntries(current?.sliders, patch.sliders);
   return compactModelPickerTabs({
     ...(order ? { order } : {}),
