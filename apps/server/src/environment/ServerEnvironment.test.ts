@@ -125,6 +125,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
           threadAutoSettlementScope: true,
           effortSlider: true,
           providerEffortSliders: true,
+          modelPickerTabs: true,
         });
       }
     }),

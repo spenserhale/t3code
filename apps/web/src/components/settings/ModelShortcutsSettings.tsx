@@ -6,18 +6,20 @@ import {
   stableListKeys,
 } from "@t3tools/client-runtime/effort-slider";
 import { PROVIDER_DISPLAY_NAMES, type ProviderOptionSelection } from "@t3tools/contracts/model";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
   isProviderDriverKind,
   type ProviderDriverKind,
   type ProviderInstanceId,
 } from "@t3tools/contracts/providerInstance";
-import { MAX_EFFORT_SLIDER_STEPS } from "@t3tools/contracts/settings";
+import { MAX_EFFORT_SLIDER_STEPS, type ServerSettings } from "@t3tools/contracts/settings";
 import { createModelSelection } from "@t3tools/shared/model";
+import { modelPickerTabSlider, parseModelPickerTabId } from "@t3tools/shared/modelPickerTabs";
 import { resolveProviderEffortSlider } from "@t3tools/shared/modelShortcuts";
 import { useLocation, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import * as Equal from "effect/Equal";
-import { useMessages } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
@@ -25,6 +27,7 @@ import { cn } from "../../lib/utils";
 import { getCustomModelOptionsByInstance } from "../../modelSelection";
 import {
   isProviderInstancePickerReady,
+  isProviderInstancePickerVisible,
   providerInstanceEntriesFor,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
@@ -33,6 +36,13 @@ import {
   useEnvironments,
 } from "../../state/environments";
 import { EMPTY_SERVER_PROVIDERS } from "../../state/server";
+import {
+  modelPickerTabIdOfKey,
+  narrowToSubscription,
+  splitSummary,
+  stockModelPickerTabs,
+} from "../chat/modelPickerTabs";
+import { subProviderTabTitle } from "../chat/ModelPickerSidebar";
 import { getDisplayModelName } from "../chat/providerIconUtils";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
@@ -69,6 +79,8 @@ import {
 } from "./useScopedSettings";
 
 import { EffortSliderEditor } from "./EffortSliderEditor";
+import { isEffortSliderTarget, isSubscriptionTabId } from "./effortSliderTarget";
+import { ModelPickerTabsRow } from "./ModelPickerTabsRow";
 import { SettingsCompareBanner } from "./SettingsCompare";
 import { favoritesMixedNote, sliderMixedNote } from "./settingsCompare.logic";
 
@@ -267,6 +279,7 @@ function ProjectListControl(props: {
 }
 
 export function ModelShortcutsSettings() {
+  const gt = useGT();
   const messages = useMessages();
   const searchableSetting = useSearchableSetting();
   const { scope, search, selectScope, target, targets, connectedEnvironments } = useSettingsScope();
@@ -302,7 +315,28 @@ export function ModelShortcutsSettings() {
       (environment) =>
         environment.serverConfig?.environment.capabilities.providerEffortSliders === true,
     );
-  const requestedDriver = useSearch({
+  const tablessLabels = connectedEnvironments
+    .filter(
+      (environment) => environment.serverConfig?.environment.capabilities.modelPickerTabs !== true,
+    )
+    .map((environment) => environment.label);
+  const pickerTabs = stockModelPickerTabs(
+    entries.filter(isProviderInstancePickerVisible),
+    (entry) => {
+      const summary = splitSummary(entry, modelOptions.get(entry.instanceId) ?? []);
+      return settings.modelPickerSplitSubProviders &&
+        isProviderInstancePickerReady(entry) &&
+        summary.isMultiSubProvider
+        ? summary
+        : undefined;
+    },
+  );
+  // A subscription's slider is kept per environment, so a project offers only provider sliders.
+  const subscriptionTabs =
+    isProjectScope || !supportsProviderSliders || tablessLabels.length > 0
+      ? []
+      : pickerTabs.flatMap((tab) => (tab.kind === "subProvider" ? [tab] : []));
+  const requestedSlider = useSearch({
     strict: false,
     select: (search) => search.effortSliderProvider,
   });
@@ -320,21 +354,37 @@ export function ModelShortcutsSettings() {
       if (isProviderDriverKind(key)) sliderDrivers.add(key);
     }
   }
+  const subscription =
+    subscriptionTabs.find((tab) => modelPickerTabIdOfKey(tab.key) === requestedSlider) ?? null;
+  const subscriptionTabId = subscription && modelPickerTabIdOfKey(subscription.key);
+  const requestedDriver =
+    subscription?.entry.driverKind ??
+    // Where a subscription's slider cannot be edited, its provider's is the nearest one.
+    (isSubscriptionTabId(requestedSlider)
+      ? entries.find(
+          (entry) => entry.instanceId === parseModelPickerTabId(requestedSlider).instanceId,
+        )?.driverKind
+      : requestedSlider);
   const driver =
     supportsProviderSliders && requestedDriver !== undefined && sliderDrivers.has(requestedDriver)
       ? requestedDriver
       : null;
-  const driverLabel = driver === null ? "Favorites" : (PROVIDER_DISPLAY_NAMES[driver] ?? driver);
-  const providerSlider =
-    driver === null
-      ? null
-      : resolveProviderEffortSlider(settings, target?.projectId ?? null, driver);
+  const harnessLabel = driver === null ? "Favorites" : (PROVIDER_DISPLAY_NAMES[driver] ?? driver);
+  const driverLabel = subscription?.subProviderLabel ?? harnessLabel;
+  const sliderOf = (from: ServerSettings, projectId: ProjectId | null) => {
+    if (driver === null) return null;
+    if (subscriptionTabId === null) return resolveProviderEffortSlider(from, projectId, driver);
+    const own = modelPickerTabSlider(from, subscriptionTabId);
+    return own && { steps: own, source: "environment" as const };
+  };
+  const providerSlider = sliderOf(settings, target?.projectId ?? null);
   const scopedProviderSliders =
-    driver === null
-      ? []
-      : targets.map((target) =>
-          resolveProviderEffortSlider(target.settings, target.projectId, driver),
-        );
+    driver === null ? [] : targets.map((target) => sliderOf(target.settings, target.projectId));
+  // What a tab without its own slider shows instead.
+  const fallbackSliderLabel =
+    subscription !== null && driver !== null && resolveProviderEffortSlider(settings, null, driver)
+      ? harnessLabel
+      : "Favorites";
   const mixedProviderSlider = scopedProviderSliders.some(
     (slider) =>
       slider?.source !== providerSlider?.source ||
@@ -374,8 +424,18 @@ export function ModelShortcutsSettings() {
       ? isProjectScope && sliderSource === "environment"
       : !canWrite || inheritsProviderSlider;
 
-  const sliderEntries =
-    driver === null ? entries : entries.filter((entry) => entry.driverKind === driver);
+  const narrowed =
+    subscription &&
+    narrowToSubscription(
+      subscription.entry,
+      modelOptions.get(subscription.entry.instanceId) ?? [],
+      subscription.subProviderKey,
+    );
+  const sliderEntries = narrowed
+    ? [narrowed.entry]
+    : driver === null
+      ? entries
+      : entries.filter((entry) => entry.driverKind === driver);
   const scopedEntry = driver !== null && sliderEntries.length === 1 ? sliderEntries[0] : undefined;
 
   const describe = (instanceId: ProviderInstanceId, slug: string, harnessName?: string) => {
@@ -452,10 +512,19 @@ export function ModelShortcutsSettings() {
     );
   };
 
+  /** Null goes back to the slider the tab shows without one. */
+  const saveOwnSlider = (next: readonly ModelSelection[] | null, onFailed?: () => void) => {
+    if (subscriptionTabId !== null) {
+      updateSettings(
+        { setModelPickerTabs: { sliders: { [subscriptionTabId]: next && [...next] } } },
+        onFailed ? { onFailed } : undefined,
+      );
+    } else if (driver !== null) updateProviderSlider(driver, next, ...(onFailed ? [onFailed] : []));
+  };
   const writeSteps = (next: readonly ModelSelection[], onFailed?: () => void) => {
     if (driver === null)
       updateSettings({ effortSlider: next }, onFailed ? { onFailed } : undefined);
-    else updateProviderSlider(driver, next.length === 0 ? null : next, onFailed);
+    else saveOwnSlider(next.length === 0 ? null : next, onFailed);
   };
   const router = useRouter();
   const composerSelection = useLocation({
@@ -559,6 +628,27 @@ export function ModelShortcutsSettings() {
         )}
       </SettingsRow>
 
+      <ModelPickerTabsRow
+        tabs={pickerTabs}
+        settings={settings}
+        modelOptions={modelOptions}
+        environmentId={representative?.environmentId ?? null}
+        notice={
+          isProjectScope
+            ? gt`Tabs are arranged for each environment. Select an environment to change them.`
+            : tablessLabels.length > 0
+              ? gt`Arranging tabs needs a newer version on ${{ environments: tablessLabels.join(", ") }}.`
+              : null
+        }
+        mixed={targets.some(
+          (candidate) =>
+            !Equal.equals(candidate.settings.modelPickerTabs, settings.modelPickerTabs),
+        )}
+        disabled={!canWrite}
+        getModelDisabledReason={disabledReason}
+        onChange={updateSettings}
+      />
+
       <SettingsRow
         serverScoped={driver === null}
         settingKeys={driver === null ? ["effortSlider"] : []}
@@ -583,7 +673,11 @@ export function ModelShortcutsSettings() {
           <>
             {editorOpen && !sliderReadOnly && canWrite && (
               <EffortSliderEditor
-                key={JSON.stringify([driver, target?.environmentId, target?.projectId])}
+                key={JSON.stringify([
+                  subscriptionTabId ?? driver,
+                  target?.environmentId,
+                  target?.projectId,
+                ])}
                 title={`Edit ${driverLabel} slider`}
                 scopeLabel={scope.label}
                 mixed={driver === null ? mixedSlider : mixedProviderSlider}
@@ -591,7 +685,9 @@ export function ModelShortcutsSettings() {
                 initialSelection={composerSelection ?? null}
                 entries={sliderEntries}
                 scopedEntry={scopedEntry}
-                models={modelOptions}
+                models={
+                  narrowed ? new Map([[narrowed.entry.instanceId, narrowed.options]]) : modelOptions
+                }
                 environmentId={representative?.environmentId ?? null}
                 projectId={target?.projectId ?? null}
                 disabledReason={disabledReason}
@@ -621,7 +717,7 @@ export function ModelShortcutsSettings() {
             {supportsProviderSliders && sliderDrivers.size > 0 ? (
               <div className="flex flex-wrap items-center gap-2 px-2 pb-2">
                 <Select
-                  value={driver ?? FAVORITES_SLIDER}
+                  value={subscriptionTabId ?? driver ?? FAVORITES_SLIDER}
                   onValueChange={(value) => {
                     void navigate({
                       to: "/settings/threads",
@@ -630,7 +726,7 @@ export function ModelShortcutsSettings() {
                         machine: search.machine,
                         machines: search.machines,
                         checkout: search.checkout,
-                        ...(isProviderDriverKind(value) ? { effortSliderProvider: value } : {}),
+                        ...(isEffortSliderTarget(value) ? { effortSliderProvider: value } : {}),
                       },
                       hash: true,
                       replace: true,
@@ -639,33 +735,39 @@ export function ModelShortcutsSettings() {
                   }}
                 >
                   <SelectTrigger aria-label="Slider to edit" size="sm">
-                    <SelectValue>{driverLabel}</SelectValue>
+                    <SelectValue>
+                      {subscription
+                        ? subProviderTabTitle(
+                            subscription.subProviderLabel,
+                            subscription.entry.displayName,
+                          )
+                        : driverLabel}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectPopup alignItemWithTrigger={false}>
                     <SelectItem value={FAVORITES_SLIDER}>Favorites</SelectItem>
-                    {[...sliderDrivers].map((kind) => (
+                    {[...sliderDrivers].flatMap((kind) => [
                       <SelectItem key={kind} value={kind}>
                         {PROVIDER_DISPLAY_NAMES[kind] ?? kind}
-                      </SelectItem>
-                    ))}
+                      </SelectItem>,
+                      ...subscriptionTabs
+                        .filter((tab) => tab.entry.driverKind === kind)
+                        .map((tab) => (
+                          <SelectItem key={tab.key} value={modelPickerTabIdOfKey(tab.key)}>
+                            {subProviderTabTitle(tab.subProviderLabel, tab.entry.displayName)}
+                          </SelectItem>
+                        )),
+                    ])}
                   </SelectPopup>
                 </Select>
                 {driver !== null && inheritsProviderSlider && canWrite ? (
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    onClick={() => updateProviderSlider(driver, steps)}
-                  >
+                  <Button size="xs" variant="outline" onClick={() => saveOwnSlider(steps)}>
                     Customize for this project
                   </Button>
                 ) : null}
                 {driver !== null && canResetProviderSlider && canWrite ? (
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    onClick={() => updateProviderSlider(driver, null)}
-                  >
-                    {isProjectScope ? "Use the environment’s" : "Use Favorites slider"}
+                  <Button size="xs" variant="ghost" onClick={() => saveOwnSlider(null)}>
+                    {isProjectScope ? "Use the environment’s" : `Use ${fallbackSliderLabel} slider`}
                   </Button>
                 ) : null}
               </div>
@@ -692,7 +794,13 @@ export function ModelShortcutsSettings() {
                   steps,
                   ...(driver === null
                     ? {}
-                    : { provider: { sliders: scopedProviderSliders, shown: providerSlider } }),
+                    : {
+                        provider: {
+                          sliders: scopedProviderSliders,
+                          shown: providerSlider,
+                          ...(subscription ? { withoutOwn: "has no slider of its own" } : {}),
+                        },
+                      }),
                 }) ??
                   "The selected targets have different slider settings. Saving applies the displayed list to each target."}
               </p>
@@ -702,7 +810,7 @@ export function ModelShortcutsSettings() {
                 {driver === null
                   ? "No steps yet. Open Edit slider to add a model and effort."
                   : providerSlider === null
-                    ? `The ${driverLabel} tab uses the Favorites slider. Add a step to customize it.`
+                    ? `The ${driverLabel} tab uses the ${fallbackSliderLabel} slider. Add a step to customize it.`
                     : "No steps yet. Add two steps to show this slider."}
               </p>
             ) : (

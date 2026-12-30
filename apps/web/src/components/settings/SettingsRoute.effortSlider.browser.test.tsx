@@ -171,7 +171,12 @@ function environment(
         label,
         platform: { os: "darwin", arch: "arm64" },
         serverVersion: "0.1.9",
-        capabilities: { repositoryIdentity: true, effortSlider: true, providerEffortSliders: true },
+        capabilities: {
+          repositoryIdentity: true,
+          effortSlider: true,
+          providerEffortSliders: true,
+          modelPickerTabs: true,
+        },
       },
       auth: {
         policy: "loopback-browser",
@@ -796,4 +801,97 @@ it("opens the composer selection in the editor and returns to chat after inserti
     .toHaveAttribute("aria-pressed", "true");
   await dialog.getByRole("button", { name: "Done" }).click();
   await vi.waitFor(() => expect(screen.router.state.location.pathname).toBe("/"));
+});
+
+const subscriptionModels = [
+  { ...modelShortcutProviders[1]!.models[0]!, slug: "ollama-cloud/kimi", name: "Kimi" },
+  { ...modelShortcutProviders[1]!.models[0]!, slug: "opencode-go/subq", name: "SubQ" },
+].map((model, index) => ({ ...model, subProvider: index === 0 ? "Ollama Cloud" : "OpenCode Go" }));
+
+function setupSubscriptions(primary: Partial<ServerSettings>) {
+  setup(primary);
+  __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, modelPickerSplitSubProviders: true });
+  state.providers = new Map(
+    [primaryId, remoteId].map((environmentId) => [
+      environmentId,
+      modelShortcutProviders.map((provider) =>
+        provider.instanceId === openCodeInstanceId
+          ? { ...provider, models: subscriptionModels }
+          : provider,
+      ),
+    ]),
+  );
+}
+
+it("arranges, hides and presets the model picker's tabs for the selected environment", async () => {
+  const goTab = "opencode/opencode-go";
+  setupSubscriptions({ modelPickerTabs: { order: ["opencode/signed-out", "opencode"] } });
+  await using _screen = await mountSettings(`/settings/threads?machine=${primaryId}`, 1280, 900);
+  const rows = page.getByRole("list", { name: "Model picker tabs" }).getByRole("listitem");
+  await vi.waitFor(() => expect(rows.elements()).toHaveLength(4));
+  const lastPatch = () => state.writeSettings.mock.lastCall?.[0];
+
+  await page.getByRole("button", { name: "Move OpenCode Go up" }).click();
+  // A subscription that is signed out now stays in the saved order.
+  expect(lastPatch()).toEqual({
+    environmentId: primaryId,
+    input: {
+      patch: {
+        setModelPickerTabs: {
+          order: ["opencode", goTab, "codex", "opencode/ollama-cloud", "opencode/signed-out"],
+        },
+      },
+    },
+  });
+
+  await page.getByRole("switch", { name: "Show the All OpenCode models tab" }).click();
+  expect(lastPatch()).toEqual({
+    environmentId: primaryId,
+    input: { patch: { setModelPickerTabs: { hidden: ["opencode"] } } },
+  });
+
+  await page.getByRole("button", { name: "OpenCode Go opens with" }).click();
+  await expect.element(page.getByRole("option", { name: /Kimi/ })).not.toBeInTheDocument();
+  await page.getByRole("option", { name: /SubQ/ }).click();
+  await vi.waitFor(() =>
+    expect(lastPatch().input.patch).toEqual({
+      setModelPickerTabs: { defaults: { [goTab]: { model: "opencode-go/subq" } } },
+    }),
+  );
+});
+
+it("edits one subscription's slider apart from its provider's", async () => {
+  const goSlider = [lowEffort, highEffort].map((options) => ({
+    instanceId: openCodeInstanceId,
+    model: "opencode-go/subq",
+    options,
+  }));
+  setupSubscriptions({
+    providerEffortSliders: { [openCode]: openCodeSteps },
+    modelPickerTabs: { sliders: { "opencode/opencode-go": goSlider } },
+  });
+  await using screen = await mountSettings(`/settings/threads?machine=${primaryId}`);
+  await selectSlider("OpenCode Go");
+  expect(screen.router.state.location.search).toMatchObject({
+    effortSliderProvider: "opencode/opencode-go",
+  });
+  await vi.waitFor(() => expect(sliderSteps().elements()).toHaveLength(2));
+  await page.getByRole("button", { name: "Remove SubQ" }).first().click();
+  expect(state.writeSettings.mock.lastCall?.[0]).toEqual({
+    environmentId: primaryId,
+    input: {
+      patch: { setModelPickerTabs: { sliders: { "opencode/opencode-go": [goSlider[1]] } } },
+    },
+  });
+  await page.getByRole("button", { name: "Use OpenCode slider" }).click();
+  await vi.waitFor(() =>
+    expect(state.writeSettings.mock.lastCall?.[0].input.patch).toEqual({
+      setModelPickerTabs: { sliders: { "opencode/opencode-go": null } },
+    }),
+  );
+
+  await selectSlider("Ollama Cloud · OpenCode");
+  await expect
+    .element(page.getByText(/The Ollama Cloud tab uses the OpenCode slider/))
+    .toBeVisible();
 });

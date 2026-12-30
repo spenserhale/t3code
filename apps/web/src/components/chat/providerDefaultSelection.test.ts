@@ -60,4 +60,43 @@ describe("providerDefaultForSwitch", () => {
       }),
     ).toBeNull();
   });
+
+  it("switches between two subscriptions of one provider by the clicked one's default", () => {
+    const opencode = ProviderInstanceId.make("opencode");
+    const base = {
+      nextInstanceId: opencode,
+      activeInstanceId: opencode,
+      preferences: {
+        [opencode]: {
+          hiddenModels: [],
+          modelOrder: [],
+          defaultModelSelection: { model: "ollama-cloud/a" },
+        },
+      },
+      isSelectable: (_: ProviderInstanceId, model: string) => model.startsWith("opencode-go/"),
+    };
+    const defaultSelection = {
+      model: "opencode-go/b",
+      options: [{ id: "effort", value: "high" }],
+    };
+    expect(
+      providerDefaultForSwitch({
+        ...base,
+        subscription: { defaultSelection, listsActiveModel: false },
+      }),
+    ).toEqual({ instanceId: opencode, ...defaultSelection });
+    expect(
+      providerDefaultForSwitch({
+        ...base,
+        subscription: { defaultSelection, listsActiveModel: true },
+      }),
+    ).toBeNull();
+    // The provider's own default belongs to another subscription, so it is not used here.
+    expect(
+      providerDefaultForSwitch({
+        ...base,
+        subscription: { defaultSelection: null, listsActiveModel: false },
+      }),
+    ).toBeNull();
+  });
 });

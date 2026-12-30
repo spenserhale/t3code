@@ -708,7 +708,6 @@ export function EnvironmentProviderSettings({
           <ProviderDefaultModelControl
             environmentId={environmentId}
             instanceId={row.instanceId}
-            driverKind={row.driver}
             settings={{
               ...settings,
               providerModelPreferences:

@@ -78,6 +78,7 @@
     "./String": "./src/String.ts",
     "./projectScripts": "./src/projectScripts.ts",
     "./projectSettings": "./src/projectSettings.ts",
+    "./modelPickerTabs": "./src/modelPickerTabs.ts",
     "./modelShortcuts": "./src/modelShortcuts.ts",
     "./t3ProjectFile": "./src/t3ProjectFile.ts",
     "./orchestrationTiming": "./src/orchestrationTiming.ts",

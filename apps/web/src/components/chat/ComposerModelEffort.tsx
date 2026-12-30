@@ -14,6 +14,7 @@ import {
   CheckIcon,
   ChevronRightIcon,
   ChevronUpIcon,
+  PinIcon,
   SlidersHorizontalIcon,
   WorkflowIcon,
 } from "lucide-react";
@@ -39,6 +40,7 @@ import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
 import { ActiveModelEffortStat } from "./ModelPickerStatsProvider";
 import { DockedPickerContext } from "./ProviderModelPicker";
 import type { EffortSliderActions } from "./useComposerEffortSlider";
+import type { ModelPickerTabDefaultAction } from "./useModelPickerTabDefault";
 import { useOpenModelShortcutsSettings } from "./useOpenModelShortcutsSettings";
 import {
   getTraitsSectionVisibility,
@@ -564,6 +566,35 @@ function NoEffortRow() {
   );
 }
 
+function TabDefaultButton({ action }: { action: ModelPickerTabDefaultAction }) {
+  const gt = useGT();
+  const tab = action.tabLabel;
+  return (
+    <div className="shrink-0 border-t border-border/70 px-2 py-1.5">
+      <SharedTooltipTrigger
+        render={
+          <Button
+            size="xs"
+            variant="ghost-muted"
+            className="w-full justify-start"
+            aria-pressed={action.isDefault}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={action.onToggle}
+          />
+        }
+        label={
+          action.isDefault
+            ? gt`Switching to ${{ tab }} selects this model and effort. Press to stop.`
+            : gt`Select this model and effort whenever you switch to ${{ tab }}.`
+        }
+      >
+        <PinIcon aria-hidden="true" className={action.isDefault ? "fill-current" : undefined} />
+        {action.isDefault ? gt`Tab opens with this` : gt`Open tab with this`}
+      </SharedTooltipTrigger>
+    </div>
+  );
+}
+
 /** Neither shortcut takes focus from the search box the picker opened on. */
 function EffortSliderShortcuts(props: { actions: EffortSliderActions }) {
   const { actions } = props;
@@ -641,6 +672,7 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
       >
         {props.traits ? <EffortLevels traits={props.traits} /> : <NoEffortRow />}
       </div>
+      {picker.tabDefault ? <TabDefaultButton action={picker.tabDefault} /> : null}
       {picker.sliderActions ? <EffortSliderShortcuts actions={picker.sliderActions} /> : null}
     </>
   );
