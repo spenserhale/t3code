@@ -1433,7 +1433,8 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
 });
 
 // Each check starts a codex app-server whose startup work outlives the probe. Healthy and
-// signed-out instances update from turns, auth watches and explicit refreshes instead.
+// signed-out instances update from turns, auth watches and explicit refreshes instead. The driver
+// also rereads a healthy instance's limits, on Codex versions that start cheaply.
 export const shouldRefreshCodexProviderOnInterval = (snapshot: ServerProvider): boolean =>
   snapshot.auth.status !== "unauthenticated" &&
   (snapshot.status !== "ready" || snapshot.usageLimits?.unavailable?.reason === "probeFailed");
