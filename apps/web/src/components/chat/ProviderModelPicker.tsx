@@ -7,8 +7,10 @@ import { RegistryContext } from "@effect/atom-react";
 import { T, useGT, plural, part } from "gt-react";
 import {
   createContext,
+  lazy,
   memo,
   type ReactNode,
+  Suspense,
   useContext,
   useEffect,
   useEffectEvent,
@@ -26,6 +28,8 @@ import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPick
 import { ModelPickerStatsProvider } from "./ModelPickerStatsProvider";
 import { analyzeInstanceSubProviders, hasProviderDisplay } from "./modelPickerSubProviders";
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
+import { OpenRouterPickerControl } from "../openRouter/OpenRouterPickerControl";
+import type { OpenRouterRoutesTarget } from "../openRouter/OpenRouterRoutesDialog";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
 import { EffortSlider, type ModelPickerEffortSlider } from "./EffortSlider";
 import { EffortSliderCopyHint } from "./EffortSliderCopyHint";
@@ -45,6 +49,12 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { ComposerEffortSliderForTab, EffortSliderActions } from "./useComposerEffortSlider";
 import type { ModelPickerTabDefaultAction } from "./useModelPickerTabDefault";
+
+const OpenRouterRoutesDialog = lazy(() =>
+  import("../openRouter/OpenRouterRoutesDialog").then((module) => ({
+    default: module.OpenRouterRoutesDialog,
+  })),
+);
 
 /** Holds the page still behind the open picker; its lifetime is the popup element's. */
 function lockBackgroundScroll(popup: HTMLElement | null) {
@@ -277,6 +287,26 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   };
   const onRequestClose = () => setIsMenuOpen(false);
 
+  // Its dialog renders outside the popup, which closes when the dialog opens.
+  const [openRouterTarget, setOpenRouterTarget] = useState<OpenRouterRoutesTarget | null>(null);
+  const modelControls =
+    props.selectedModels === undefined ? (
+      <>
+        <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} />
+        {props.disabled ? null : (
+          <OpenRouterPickerControl
+            environmentId={props.environmentId}
+            entry={activeEntry}
+            model={props.model}
+            onOpen={(target) => {
+              setIsMenuOpen(false);
+              setOpenRouterTarget(target);
+            }}
+          />
+        )}
+      </>
+    ) : null;
+
   /**
    * Focuses the selected reasoning level, else the first level. With `rows: "any"` it falls back
    * to the column's first enabled option. False when nothing took focus.
@@ -483,15 +513,13 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               ? { effortSliderForTab: props.effortSliderForTab }
               : {}),
             // Inside the fixed height, so switching to or from a ChatGPT plan never resizes it.
-            ...(props.selectedModels === undefined
-              ? { listFooter: <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} /> }
-              : {}),
+            ...(modelControls === null ? {} : { listFooter: modelControls }),
           }
         : {})}
     />
   );
 
-  return (
+  const popover = (
     <Popover
       open={isMenuOpen}
       onOpenChange={(open) => {
@@ -670,10 +698,27 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         >
           {picker}
         </ModelPickerStatsProvider>
-        {props.selectedModels === undefined && !docked ? (
-          <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} />
-        ) : null}
+        {docked ? null : modelControls}
       </PopoverPopup>
     </Popover>
+  );
+  return (
+    <>
+      {popover}
+      {openRouterTarget !== null && props.environmentId !== null && activeEntry !== null ? (
+        <Suspense fallback={null}>
+          <OpenRouterRoutesDialog
+            environmentId={props.environmentId}
+            instanceId={activeInstanceId}
+            models={activeEntry.models}
+            target={openRouterTarget}
+            onSaved={(id, listed) => {
+              if (listed) props.onInstanceModelChange(activeInstanceId, `openrouter/${id}`);
+            }}
+            onClose={() => setOpenRouterTarget(null)}
+          />
+        </Suspense>
+      ) : null}
+    </>
   );
 });
