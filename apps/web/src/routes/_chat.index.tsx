@@ -93,7 +93,7 @@ function IndexDraftLanding() {
     void handleNewThread(readNewThreadProjectRef(projectRef), { replace: true })
       .then((opened) => {
         if (opened === null) {
-          setStartState((state) => ({ ...state, retryRequest: state.retryRequest + 1 }));
+          setStartState((state) => ({ ...state, failed: true }));
         }
       })
       .catch(() => {
