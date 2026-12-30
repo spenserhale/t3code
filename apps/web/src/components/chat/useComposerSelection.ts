@@ -35,6 +35,7 @@ import {
   deriveLockedProvider,
   makeModelDisabledReason,
 } from "../ChatView.logic";
+
 interface ComposerSelectionInput {
   readonly environmentId: EnvironmentId;
   readonly composerDraftTarget: ComposerThreadTarget;
@@ -67,8 +68,13 @@ export function rememberedModelOptions(instanceId: ProviderInstanceId, model: st
 
 export interface ProviderModelSelectOptions {
   readonly focusComposer?: boolean;
-  /** Options to open the model with (a favorite's or slider step's effort), over what was last used. */
+  /** Options to open the model with (a favorite's, slider step's, or provider default's effort), over what was last used. */
   readonly modelOptions?: ReadonlyArray<ProviderOptionSelection>;
+  /**
+   * A provider default with no effort of its own. Use only this model's remembered
+   * options, so the switch does not inherit another model's.
+   */
+  readonly useRememberedOptionsOnly?: boolean;
 }
 
 /**
@@ -217,24 +223,34 @@ export function useComposerSelection(input: ComposerSelectionInput) {
       return;
     }
     const rememberedOptions = rememberedModelOptions(instanceId, resolvedModel);
+    const stickyOptions =
+      rememberedOptions !== undefined && rememberedOptions.length > 0
+        ? rememberedOptions
+        : undefined;
     const threadSelection = activeThread.modelSelection;
     // This pick replaces the stored options, so the thread's own model carries them over.
     const carriedOptions =
-      rememberedOptions !== undefined && rememberedOptions.length > 0
-        ? rememberedOptions
-        : threadSelection.instanceId === instanceId &&
-            entry !== undefined &&
-            isSameModel(
-              { providers: providerStatuses, selectedProvider: entry.driver, settings },
-              threadSelection,
-              { instanceId, model: resolvedModel },
-            )
-          ? threadSelection.options
-          : undefined;
-    const pickOptions =
-      options?.modelOptions === undefined
-        ? carriedOptions
-        : resolveFavoritePickOptions(carriedOptions, { options: options.modelOptions });
+      stickyOptions ??
+      (threadSelection.instanceId === instanceId &&
+      entry !== undefined &&
+      isSameModel(
+        { providers: providerStatuses, selectedProvider: entry.driver, settings },
+        threadSelection,
+        { instanceId, model: resolvedModel },
+      )
+        ? threadSelection.options
+        : undefined);
+    const namedOptions = options?.modelOptions;
+    // A provider default with no effort of its own keeps only this model's remembered
+    // options. A named list overlays them: a favorite, a slider step, or a saved default.
+    let pickOptions: ReadonlyArray<ProviderOptionSelection> | undefined;
+    if (options?.useRememberedOptionsOnly) {
+      pickOptions = stickyOptions;
+    } else if (namedOptions !== undefined) {
+      pickOptions = resolveFavoritePickOptions(carriedOptions, { options: namedOptions });
+    } else {
+      pickOptions = carriedOptions;
+    }
     const nextModelSelection = normalizeSelectionOptions(
       createModelSelection(instanceId, resolvedModel, pickOptions),
       entry?.driver,

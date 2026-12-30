@@ -118,6 +118,7 @@ import { AddProviderInstanceDialog } from "./AddProviderInstanceDialog";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
+import { ProviderDefaultModelControl } from "./ProviderDefaultModelControl";
 import { ProviderInstanceDetail } from "./ProviderInstanceDetail";
 import { ProviderInstanceRow } from "./ProviderInstanceRow";
 import { useSecretSources } from "./SecretSourceInput";
@@ -703,6 +704,25 @@ export function EnvironmentProviderSettings({
         modelPreferences={modelSettings.providerModelPreferences?.[row.instanceId]}
         favorites={favorites}
         actions={actions}
+        defaultModelControl={
+          <ProviderDefaultModelControl
+            environmentId={environmentId}
+            instanceId={row.instanceId}
+            driverKind={row.driver}
+            settings={{
+              ...settings,
+              providerModelPreferences:
+                modelSettings.providerModelPreferences ?? settings.providerModelPreferences,
+            }}
+            providers={serverProviders}
+            readOnly={readOnly || !canWriteSettings}
+            onChange={(selection) => {
+              void actions.updateModelPreferences({
+                setProviderDefaultModel: { provider: row.instanceId, selection },
+              });
+            }}
+          />
+        }
       />
     );
   };
@@ -968,6 +988,7 @@ function ProviderInstanceEntry({
   modelPreferences,
   favorites,
   actions,
+  defaultModelControl,
 }: {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
@@ -990,6 +1011,7 @@ function ProviderInstanceEntry({
     | undefined;
   readonly favorites: UnifiedSettings["favorites"];
   readonly actions: ProviderInstanceRowActions;
+  readonly defaultModelControl?: ReactNode;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -1202,6 +1224,7 @@ function ProviderInstanceEntry({
           setProviderModelOrder: { provider: instanceId, modelOrder: nextOrder },
         });
       }}
+      defaultModelControl={defaultModelControl}
     />
   );
 }
