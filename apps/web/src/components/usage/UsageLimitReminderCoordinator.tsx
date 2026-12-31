@@ -1,5 +1,6 @@
 import type { AnyRouter } from "@tanstack/react-router";
 import {
+  applyLimitAccountMerges,
   carryOverLimitGroups,
   formerHubAccountKeys,
   limitGroupOf,
@@ -189,17 +190,24 @@ export function startUsageLimitReminders(
     }
   };
 
-  let recorded: readonly LimitAccount[] | null = null;
+  let recordedAccounts: readonly LimitAccount[] | null = null;
+  let recordedMergesKey = "";
   const evaluate = () => {
     const now = Date.now();
+    const savedGroups = readUsageLimitGroups();
+    const carriedGroups = carryOverLimitGroups(savedGroups, accounts, hubKeys);
+    const mergedForHistory = applyLimitAccountMerges(accounts, carriedGroups.merges);
+    const mergesKey = carriedGroups.merges ? JSON.stringify(carriedGroups.merges) : "";
     // Readings go in first, so a window is always named by its recorded instance, even when
     // a look begins inside this one (the migration's write below tells the groups' subscribers).
     const history =
-      recorded === accounts ? readUsageLimitHistory() : recordUsageLimitHistory(accounts, now);
-    recorded = accounts;
+      recordedAccounts === accounts && recordedMergesKey === mergesKey
+        ? readUsageLimitHistory()
+        : recordUsageLimitHistory(mergedForHistory, now);
+    recordedAccounts = accounts;
+    recordedMergesKey = mergesKey;
     // What an account saved under an id it had before is its own now.
-    const savedGroups = readUsageLimitGroups();
-    if (carryOverLimitGroups(savedGroups, accounts, hubKeys) !== savedGroups) {
+    if (carriedGroups !== savedGroups) {
       updateUsageLimitGroups((current) => carryOverLimitGroups(current, accounts, hubKeys));
     }
     const settings = readReminderSettings();
@@ -209,8 +217,9 @@ export function startUsageLimitReminders(
       return;
     }
     const groups = readUsageLimitGroups();
+    const merged = applyLimitAccountMerges(accounts, groups.merges);
     const items = windowsToUseToday({
-      accounts,
+      accounts: merged,
       groups,
       settings,
       history,
@@ -236,7 +245,7 @@ export function startUsageLimitReminders(
       }
     }
     if (settings.mode !== "inApp") {
-      const ticketExpiries = accounts.flatMap((account) =>
+      const ticketExpiries = merged.flatMap((account) =>
         reportedResetTicketExpiries(account.limits.resetCredits).flatMap((expiry) => {
           const tag = `reset-ticket:${limitSubscriptionId(account)}:${expiry}`;
           return state.sent[tag] === undefined && resetTicketExpiresSoon(expiry, now)
