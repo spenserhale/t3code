@@ -9,7 +9,7 @@ import {
   DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT,
   MAX_WORKFLOW_SKIPPED_RUNS_KEPT,
 } from "@t3tools/contracts/settings";
-import { T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages } from "gt-react";
 
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { isElectron } from "~/env";
@@ -54,6 +54,7 @@ export function LabsSettingsPanel() {
         <ThreadGroupTintRow />
         <SidebarSearchFiltersRow />
         <BroadcastModeRow />
+        <ModelPickerProviderDisplayRows />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
@@ -503,6 +504,59 @@ function FastWorktreeCheckoutRow() {
       }
     />
   );
+}
+
+const MODEL_PICKER_PROVIDER_DISPLAY_ROWS = [
+  {
+    option: "wide",
+    searchId: "model-picker-wide",
+    title: msg("Wider model picker"),
+    description: msg(
+      "Makes room for long model names. The provider beside a name is never cut off.",
+    ),
+  },
+  {
+    option: "secondLine",
+    searchId: "model-picker-second-line",
+    title: msg("Second line in the model picker"),
+    description: msg(
+      "A long model name and its provider continue on a second line instead of being cut off.",
+    ),
+  },
+  {
+    option: "shortTag",
+    searchId: "model-picker-provider-short-tag",
+    title: msg("Short provider tag"),
+    description: msg(
+      "In harnesses with several providers, like OpenCode and Pi, shows the provider as a short tag, such as Ollama for Ollama Cloud.",
+    ),
+  },
+] as const;
+
+function ModelPickerProviderDisplayRows() {
+  const searchableSetting = useSearchableSetting();
+  const { modelPickerProviderDisplay: display } = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const m = useMessages();
+  return MODEL_PICKER_PROVIDER_DISPLAY_ROWS.map(({ option, searchId, title, description }) => (
+    <SettingsRow
+      key={option}
+      {...searchableSetting(searchId)}
+      devicePreference
+      description={m(description)}
+      control={
+        <Switch
+          checked={display[option]}
+          onCheckedChange={(checked) =>
+            updateSettings({
+              modelPickerProviderDisplay: { ...display, [option]: Boolean(checked) },
+            })
+          }
+          aria-label={m(title)}
+        />
+      }
+    />
+  ));
 }
 
 function DeleteOldToolCallsRow() {
