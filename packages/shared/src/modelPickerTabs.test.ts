@@ -79,6 +79,18 @@ describe("model picker tabs", () => {
     expect(cleared).not.toHaveProperty("modelPickerTabs");
   });
 
+  it("stores the default of a provider's own tab with that provider's preferences", () => {
+    const saved = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+      setModelPickerTabs: {
+        defaults: { opencode: { model: "zen" }, [go]: { model: "opencode-go/a" } },
+      },
+    });
+    expect(saved.providerModelPreferences?.[opencode]?.defaultModelSelection).toEqual({
+      model: "zen",
+    });
+    expect(saved.modelPickerTabs).toEqual({ defaults: { [go]: { model: "opencode-go/a" } } });
+  });
+
   it("forgets every tab of a removed provider", () => {
     const tabs = {
       order: ["codex", go],

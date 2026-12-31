@@ -62,7 +62,7 @@ describe("keeping a comparison to the selected environments", () => {
   const narrow = (...selected: { readonly environmentId: EnvironmentId }[]) => {
     const { connected, offline, defaultSource } = narrowComparison(
       { connected: [linkPro, torrent, rw], offline: [mini], defaultSource: linkPro },
-      selected.map(({ environmentId }) => environmentId),
+      { ids: selected.map(({ environmentId }) => environmentId), all: false },
     );
     return [connected, offline]
       .map((list) => list.map(({ label }) => label))
@@ -78,6 +78,29 @@ describe("keeping a comparison to the selected environments", () => {
     expect(narrow(rw)).toEqual([["LinkPro", "RW"], [], ["LinkPro"]]);
     expect(narrow(linkPro)).toEqual([["LinkPro"], [], ["LinkPro"]]);
     expect(narrow(mini)).toEqual([[], ["Mini"], ["none"]]);
+  });
+
+  it("compares within a group unless environments of several were chosen", () => {
+    const [pilot, loose] = [environment("Pilot", {}), environment("Loose", {})];
+    const connected = [linkPro, torrent, rw, pilot, loose];
+    const group = (name: string, [main, ...members]: CompareEnvironment[]) => ({
+      name,
+      mainId: main!.environmentId,
+      environmentIds: [main!, ...members].map(({ environmentId }) => environmentId),
+    });
+    const narrow = (selected: CompareEnvironment[], all = false) => {
+      const comparison = narrowComparison(
+        { connected, offline: [], defaultSource: linkPro },
+        { ids: selected.map(({ environmentId }) => environmentId), all },
+        [group("Personal", [linkPro, torrent]), group("Work", [rw, pilot])],
+      );
+      return [comparison.defaultSource?.label, ...comparison.connected.map(({ label }) => label)];
+    };
+    expect(narrow(connected, true)).toEqual(["LinkPro", "LinkPro", "Torrent", "Loose"]);
+    expect(narrow([linkPro, rw])).toEqual(["LinkPro", "LinkPro", "RW"]);
+    expect(narrow([pilot])).toEqual(["RW", "RW", "Pilot"]);
+    expect(narrow([rw])).toEqual(["RW", "RW"]);
+    expect(narrow([loose])).toEqual(["LinkPro", "LinkPro", "Loose"]);
   });
 });
 

@@ -74,8 +74,8 @@ function CompareDialogBody(props: {
       <DialogHeader>
         <DialogTitle>Compare environments</DialogTitle>
         <DialogDescription>
-          Favorites and effort sliders on the selected environments, compared with one source.
-          Copying replaces the destination&apos;s list.
+          Favorites, picker tabs and effort sliders on the selected environments, compared with one
+          source. Copying replaces the destination&apos;s list.
         </DialogDescription>
       </DialogHeader>
       <DialogPanel>
@@ -201,9 +201,11 @@ function CompareDialogBody(props: {
  */
 export function SettingsCompareBanner() {
   const { scope } = useSettingsScope();
+  const environments = useCompareEnvironments();
   const { connected, offline, defaultSource } = narrowComparison(
-    useCompareEnvironments(),
-    scope.environmentIds,
+    environments,
+    { ids: scope.environmentIds, all: scope.kind === "all" },
+    environments.groups,
   );
   const [open, setOpen] = useState(false);
   const environmentWide =
