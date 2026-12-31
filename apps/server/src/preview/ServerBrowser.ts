@@ -526,6 +526,8 @@ interface ServerTab {
   /** The reported title a watch in the main document's isolated world waits to change from. */
   titleWatch: { readonly contextId: number; readonly title: string } | null;
   lastReport: PreviewReportStatusInput | null;
+  loginSourceUrl: string | undefined;
+  loginSelection: ServerBrowserLoginFill.LoginSelection | undefined;
 
   abortedNavigation: {
     readonly url: string;
@@ -1464,6 +1466,8 @@ const make = Effect.gen(function* () {
       stoppedGeneration: null,
       titleWatch: null,
       lastReport: null,
+      loginSourceUrl: "url" in snapshot.navStatus ? snapshot.navStatus.url : undefined,
+      loginSelection: undefined,
       abortedNavigation: null,
       captureLock: Promise.resolve(),
       capturing: 0,
@@ -2575,6 +2579,9 @@ const make = Effect.gen(function* () {
     startedAt = performance.now(),
   ) => {
     tab.pendingInitialRequestUrl = null;
+    // First, so a navigation that throws before it starts keeps no earlier choice.
+    tab.loginSourceUrl = url;
+    tab.loginSelection = undefined;
     const remaining = () => Math.max(1, timeout - (performance.now() - startedAt));
     await leaveBusyPage(tab, tab.cdp, remaining() / 2);
     // Chromium would still open the page, although the agent hears that it did not.
@@ -4019,6 +4026,8 @@ const make = Effect.gen(function* () {
         if (typeof message.url === "string") {
           const url = normalizePreviewUrl(message.url);
           tab.pendingInitialRequestUrl = null;
+          tab.loginSourceUrl = url;
+          tab.loginSelection = undefined;
           await leaveBusyPage(tab, session);
           tab.control.trackUntilHandoff(
             settleOnAuth(tab, () => tab.page.goto(url, VIEWER_NAVIGATION_OPTIONS)),
@@ -4032,6 +4041,8 @@ const make = Effect.gen(function* () {
         )
           return;
         tab.pendingInitialRequestUrl = null;
+        tab.loginSourceUrl = undefined;
+        tab.loginSelection = undefined;
         await leaveBusyPage(tab, session);
         tab.control.trackUntilHandoff(
           settleOnAuth(tab, () =>
@@ -4051,6 +4062,8 @@ const make = Effect.gen(function* () {
       }
       case "reload":
         tab.pendingInitialRequestUrl = null;
+        tab.loginSourceUrl = tab.crash ? (tab.crashedUrl ?? tab.crash.url) : tab.page.url();
+        tab.loginSelection = undefined;
         if (tab.crash) {
           tab.control.trackUntilHandoff(
             tab.page.goto(tab.crashedUrl ?? tab.crash.url, VIEWER_NAVIGATION_OPTIONS),
