@@ -27,11 +27,13 @@ function WindowMeter({
   window,
   now,
   paired,
+  dimmed,
   ticketBadge,
 }: {
   readonly window: LimitGlanceWindow;
   readonly now: number;
   readonly paired: boolean;
+  readonly dimmed: boolean;
   readonly ticketBadge: ReactNode;
 }) {
   const gt = useGT();
@@ -42,7 +44,8 @@ function WindowMeter({
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
   const outlook = window.pace?.outlook;
   const runsOutIn = outlook?.kind === "runsOut" ? outlook.inMs : null;
-  const warning = runsOutIn !== null || window.remainingPercent === 0;
+  const exhausted = window.remainingPercent === 0;
+  const warning = !exhausted && runsOutIn !== null;
   const resetTimeUnreported = gt`Reset time unreported`;
   const description = [
     gt`${{ remaining: window.remainingPercent }}% left`,
@@ -73,7 +76,15 @@ function WindowMeter({
         className={cn(
           "inline-flex items-center justify-end gap-1.5 font-medium whitespace-nowrap tabular-nums",
           paired ? "col-start-2 row-start-2" : "col-start-3 row-start-1",
-          warning ? "text-warning-foreground" : "text-foreground",
+          exhausted
+            ? "text-destructive-foreground"
+            : warning
+              ? dimmed
+                ? "text-warning-foreground/70"
+                : "text-warning-foreground"
+              : dimmed
+                ? "text-muted-foreground"
+                : "text-foreground",
         )}
       >
         {window.remainingPercent}%{ticketBadge}
@@ -95,11 +106,22 @@ function WindowMeter({
             />
           }
         >
-          <span className="block h-1 overflow-hidden rounded-full bg-muted">
+          <span
+            className={cn(
+              "block h-1 overflow-hidden rounded-full",
+              exhausted ? "bg-destructive/15" : "bg-muted",
+            )}
+          >
             <span
               className={cn(
                 "block h-full rounded-full",
-                warning ? "bg-warning-foreground" : "bg-foreground/60",
+                warning
+                  ? dimmed
+                    ? "bg-warning-foreground/50"
+                    : "bg-warning-foreground"
+                  : dimmed
+                    ? "bg-muted-foreground/35"
+                    : "bg-foreground/60",
               )}
               style={{ width: `${window.remainingPercent}%` }}
             />
@@ -107,7 +129,10 @@ function WindowMeter({
           {expected === null ? null : (
             <span
               aria-hidden
-              className="pointer-events-none absolute -top-0.5 h-2 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+              className={cn(
+                "pointer-events-none absolute -top-0.5 h-2 w-0.5 -translate-x-1/2 rounded-full",
+                exhausted || dimmed ? "bg-muted-foreground/50" : "bg-foreground",
+              )}
               style={{ left: `${expected}%` }}
             />
           )}
@@ -202,13 +227,17 @@ export function UsageLimitsGlance({
                     (presentation) => presentation.driverKind === row.account.driver,
                   )?.color ??
                   "var(--foreground)";
+                const railColor = row.exhausted
+                  ? `color-mix(in srgb, ${color} 28%, transparent)`
+                  : color;
                 return (
                   <div key={row.account.key} className="py-1 first:pt-0 last:pb-0">
                     <div
                       role="group"
                       aria-label={row.name}
+                      data-exhausted={row.exhausted ? "true" : undefined}
                       className="min-w-0 border-l-2 pl-2.5"
-                      style={{ borderColor: color }}
+                      style={{ borderColor: railColor }}
                     >
                       {row.resetSinceChecked ? (
                         <div className="grid grid-cols-1 items-center gap-x-2.5 gap-y-0.5 py-0.5 @lg:grid-cols-[8.25rem_minmax(0,1fr)]">
@@ -241,14 +270,19 @@ export function UsageLimitsGlance({
                                   )}
                                 >
                                   {index === 0 ? (
-                                    <span className="font-medium wrap-anywhere text-foreground">
+                                    <span
+                                      className={cn(
+                                        "font-medium wrap-anywhere",
+                                        row.exhausted ? "text-muted-foreground" : "text-foreground",
+                                      )}
+                                    >
                                       {row.name}
                                     </span>
                                   ) : (
                                     <span
                                       aria-hidden
                                       className="size-1 shrink-0 self-center rounded-full"
-                                      style={{ backgroundColor: color }}
+                                      style={{ backgroundColor: railColor }}
                                     />
                                   )}
                                   {showScope ? (
@@ -284,6 +318,7 @@ export function UsageLimitsGlance({
                                       window={window}
                                       now={now}
                                       paired={pool.windows.length > 1}
+                                      dimmed={row.exhausted}
                                       ticketBadge={
                                         index === 0 && window === pool.windows.at(-1)
                                           ? ticketBadge
