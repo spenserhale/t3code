@@ -16,9 +16,11 @@ import {
   type WindowPace,
 } from "@t3tools/shared/usageLimitPace";
 import type { LimitAccount, LimitPoolWindow } from "@t3tools/shared/usageLimits";
+import { useMessages } from "gt-react";
 import { GaugeIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import { createContext, use } from "react";
 
+import { formatRunOut } from "./usageLimitRunOut";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
 /** What pace is judged by, for the bars and cards that show it. */
@@ -80,16 +82,18 @@ const PACE_ICONS = {
   under: TrendingDownIcon,
 } as const;
 
-export function PaceBadge({ pace }: { readonly pace: WindowPace }) {
+export function PaceBadge({ pace, now }: { readonly pace: WindowPace; readonly now: number }) {
+  const m = useMessages();
   const Icon = PACE_ICONS[pace.state];
-  const outlook = paceOutlook(pace);
+  const runsOut = (inMs: number) => formatRunOut(inMs, now, m);
+  const outlook = paceOutlook(pace, runsOut);
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <span
             role="img"
-            aria-label={`${paceSummary(pace)} | ${PACE_REFERENCE_TEXT[pace.reference]}`}
+            aria-label={`${paceSummary(pace, runsOut)} | ${PACE_REFERENCE_TEXT[pace.reference]}`}
             className="inline-flex text-muted-foreground"
           />
         }
@@ -108,14 +112,19 @@ export function PaceBadge({ pace }: { readonly pace: WindowPace }) {
   );
 }
 
-/** How the window is pacing in words, with a warning when it is on course to run out. */
-export function PaceText({ pace }: { readonly pace: WindowPace }) {
+/**
+ * How the window is pacing in words, with a warning, by when it runs out, when it is on course to.
+ */
+export function PaceText({ pace, now }: { readonly pace: WindowPace; readonly now: number }) {
+  const m = useMessages();
   const outlook = pace.outlook;
   return (
     <>
       <span className="text-xs text-muted-foreground">{paceLabel(pace)}</span>
       {outlook?.kind === "runsOut" ? (
-        <span className="text-xs font-medium text-warning-foreground">{paceOutlook(pace)}</span>
+        <span className="text-xs font-medium text-warning-foreground">
+          {formatRunOut(outlook.inMs, now, m)}
+        </span>
       ) : null}
     </>
   );
