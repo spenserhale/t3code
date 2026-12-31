@@ -151,6 +151,8 @@ const ListedItem = Schema.Struct({
   title: Schema.String,
   vault: ItemVault,
   urls: Schema.optional(Schema.Array(Schema.Struct({ href: Schema.String }))),
+  /** A login's username, so naming the logins to choose from takes no read of each one. */
+  additional_information: Schema.optional(Schema.String),
 });
 const decodeListedItems = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Array(ListedItem)),
@@ -203,10 +205,12 @@ const toLogins = (listed: ReadonlyArray<ListedVaultItem>): ReadonlyArray<SecretP
     const urls = (item.urls ?? []).map((url) => url.href).filter((href) => href.length > 0);
     if (urls.length === 0) return [];
     const vault = item.vault?.name;
+    const username = item.additional_information?.trim();
     return [
       {
         id: item.id,
         title: item.title,
+        ...(username ? { username } : {}),
         ...(vault ? { vault } : {}),
         ...(vaultId === undefined ? {} : { vaultId }),
         urls,
@@ -765,7 +769,11 @@ const lookupItem = Effect.fn("OnePasswordDriver.lookupItem")(function* (
     ...(vault ? { vault } : {}),
     ...(vaultId ? { vaultId } : {}),
   };
-  return { named, urls: (item.urls ?? []).map((url) => url.href).filter((href) => href) };
+  return {
+    named,
+    username: parseLoginValues(result.stdout, ["username"])?.username,
+    urls: (item.urls ?? []).map((url) => url.href).filter((href) => href),
+  };
 });
 
 const readIdentity = Effect.fn("OnePasswordDriver.readIdentity")(function* (
@@ -836,7 +844,14 @@ export const driver = defineSecretProviderDriver({
     read: (config, login, fields) => boundedItem("login", readLogin(config, login, fields)),
     lookup: (config, reference) =>
       boundedItem("login", lookupItem(config, reference, "LOGIN")).pipe(
-        Effect.map((found) => found && { ...found.named, urls: found.urls }),
+        Effect.map(
+          (found) =>
+            found && {
+              ...found.named,
+              ...(found.username ? { username: found.username } : {}),
+              urls: found.urls,
+            },
+        ),
       ),
     create: Effect.fn("OnePasswordDriver.create")(function* (config, login) {
       const saved = yield* boundedItem("login", saveLogin(config, login));
