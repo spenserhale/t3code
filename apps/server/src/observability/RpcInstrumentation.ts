@@ -1,3 +1,4 @@
+import { CENTRAL_WS_METHODS } from "@t3tools/contracts/central";
 import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
 import { WS_METHODS, WsRpcGroup } from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
@@ -92,6 +93,10 @@ const RPC_AGGREGATES = {
   [WS_METHODS.threadHandoffCancel]: "threadHandoff",
   [WS_METHODS.threadHandoffAdopt]: "threadHandoff",
   [WS_METHODS.serverUpdateSettings]: "server",
+  [CENTRAL_WS_METHODS.subscribe]: "central",
+  [CENTRAL_WS_METHODS.write]: "central",
+  [CENTRAL_WS_METHODS.syncNow]: "central",
+  [CENTRAL_WS_METHODS.configure]: "central",
   [WS_METHODS.serverSearchAcpRegistry]: "server",
   [WS_METHODS.serverPrepareAcpRegistryAgent]: "server",
   [WS_METHODS.serverUninstallAcpRegistryManagedBinary]: "server",
