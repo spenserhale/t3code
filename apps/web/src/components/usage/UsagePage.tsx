@@ -91,7 +91,7 @@ import {
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import type { UsageAccessPrompt } from "@t3tools/client-runtime/state/usage-access";
 import { UsageAccessQuestion } from "./UsageAccessDialog";
-import { UsageLimitGroupsButton } from "./UsageLimitGroupsDialog";
+import { UsageLimitControls } from "./UsageLimitControls";
 import { UsageLimitsSection } from "./UsageLimits";
 import { UsagePriceOverrides } from "./UsagePriceOverrides";
 import { UsageProviderChart } from "./UsageProviderChart";
@@ -399,7 +399,7 @@ export function UsagePage() {
   const metricOptionLabel = METRIC_OPTIONS.find((option) => option.value === metric)?.label;
   // First in its row, so the controls after it stay put when Limits opens.
   const limitGroupsButton = showingLimits ? (
-    <UsageLimitGroupsButton
+    <UsageLimitControls
       selectedEnvironmentIds={selectedEnvironmentIds}
       hiddenProviders={hiddenProviders}
       now={limitsNow}
