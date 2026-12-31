@@ -9,12 +9,13 @@ import { msg, type M, mSource } from "gt-react-native";
 import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import { isManagedDriverAllowed } from "@t3tools/contracts/managedPolicy";
 import type { ModelCapabilities } from "@t3tools/contracts/model";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { DefaultModelSelection, ModelSelection } from "@t3tools/contracts/modelSelection";
 import { isProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import type { ServerConfig as T3ServerConfig } from "@t3tools/contracts/server";
 import { resolveReportedProviderEnabled } from "@t3tools/contracts/settings";
 import { normalizeSelectionOptions } from "@t3tools/shared/model";
+import { resolveModelFamilyDefault } from "@t3tools/shared/modelFamilyDefault";
 import { withStoredModelOptions } from "@t3tools/client-runtime/model-option-memory";
 import { resolveModelShortName } from "@t3tools/client-runtime/provider-clients";
 import { resolveProvidersForCwd } from "@t3tools/client-runtime/providerSkills";
@@ -284,10 +285,14 @@ export function resolveSelectableModelSelection(
 
 export function resolveDefaultableModelSelection(
   config: T3ServerConfig | null | undefined,
-  selection: ModelSelection | null,
+  selection: DefaultModelSelection | null,
   projectId: ProjectId | null,
 ): ModelSelection | null {
-  const usable = resolveSelectableModelSelection(config, selection, projectId);
+  const usable = resolveSelectableModelSelection(
+    config,
+    resolveModelFamilyDefault(selection, config?.providers ?? [], config?.settings),
+    projectId,
+  );
   if (!usable || !config) {
     return usable;
   }
