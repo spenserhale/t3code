@@ -95,7 +95,8 @@ it("hides blocked 5h windows, colors 0% red, and dims fully exhausted rows", asy
   const zaiGroup = page.getByRole("group", { name: "OpenCode · Z.ai" });
   await expect.element(zaiGroup).toBeVisible();
   expect(zaiGroup.element().getAttribute("data-exhausted")).toBe("true");
-  expect(zaiGroup.element().textContent).not.toContain("5h");
+  // Exact, because the weekly reset countdown can itself read "26663d 5h".
+  expect(zaiGroup.getByText("5h", { exact: true }).query()).toBeNull();
   expect(zaiGroup.element().textContent).not.toContain("5-hour");
   expect(zaiGroup.element().textContent).not.toContain("100%");
   const zaiTitle = zaiGroup.getByText("OpenCode · Z.ai");
