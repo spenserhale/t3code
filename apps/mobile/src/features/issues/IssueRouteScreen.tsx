@@ -5,15 +5,16 @@ import { sourceControlClients } from "@t3tools/client-runtime/source-control-cli
 import { createIssueCommentPager } from "@t3tools/client-runtime/state/issues";
 import { visibleLinkedThreads } from "@t3tools/client-runtime/state/threads";
 import { workflowRunsAboutIssue } from "@t3tools/client-runtime/workflows";
-import type {
-  IssueComment,
-  IssueCommentAudience,
-  IssueEvent,
-  IssueEventReference,
-  IssueLinkedPullRequest,
-  IssueReaction,
-  IssueState,
-  IssueSummary,
+import {
+  issueDisplayBody,
+  type IssueComment,
+  type IssueCommentAudience,
+  type IssueEvent,
+  type IssueEventReference,
+  type IssueLinkedPullRequest,
+  type IssueReaction,
+  type IssueState,
+  type IssueSummary,
 } from "@t3tools/contracts/issue";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT, useMessages, plural, part } from "gt-react-native";
@@ -735,7 +736,7 @@ function IssueRoute({ params }: { readonly params: IssueParams }) {
                 ) : (
                   <>
                     <PullRequestDescription
-                      markdown={detail.body}
+                      markdown={issueDisplayBody(detail)}
                       footer={
                         detail.reactions !== undefined ? (
                           <IssueReactions

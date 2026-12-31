@@ -32,6 +32,7 @@ import * as IssueTrackerBindings from "../persistence/IssueTrackerBindings.ts";
 import * as IssueService from "./IssueService.ts";
 import {
   decodeIssueTrackerCredential,
+  unpackJiraCredential,
   encodeIssueTrackerCredential,
   issueTrackerSecretName,
 } from "./IssueTrackerHostLive.ts";
@@ -159,7 +160,7 @@ const make = Effect.gen(function* () {
       Effect.flatMap((stored) =>
         Option.isNone(stored)
           ? Effect.succeed(disconnected(api, accountId))
-          : status(api, accountId, decodeIssueTrackerCredential(stored.value)),
+          : status(api, accountId, decodeIssueTrackerCredential(stored.value, api.kind)),
       ),
     );
 
@@ -304,7 +305,13 @@ const make = Effect.gen(function* () {
       const stored = yield* secrets
         .get(issueTrackerSecretName(api.kind, other))
         .pipe(Effect.mapError(secretFailure(api.kind, "The stored credential could not be read.")));
-      if (Option.isSome(stored) && decoder.decode(stored.value) === wanted) return true;
+      if (
+        Option.isSome(stored) &&
+        decoder.decode(
+          encodeIssueTrackerCredential(decodeIssueTrackerCredential(stored.value, api.kind)),
+        ) === wanted
+      )
+        return true;
     }
     return false;
   });
@@ -330,7 +337,9 @@ const make = Effect.gen(function* () {
       );
     }
     const wanted = api.standalone.credential.fields ?? [];
-    const missing = wanted.find((field) => input.fields?.[field.key] === undefined);
+    const packed = input.fields === undefined ? unpackJiraCredential(api.kind, token) : undefined;
+    const fields = input.fields ?? packed?.fields ?? {};
+    const missing = wanted.find((field) => fields[field.key] === undefined);
     if (missing !== undefined) {
       return yield* new IssueTrackerConnectionError({
         tracker: input.tracker,
@@ -339,8 +348,8 @@ const make = Effect.gen(function* () {
       });
     }
     const credential: IssueTrackerCredential = {
-      token,
-      fields: Object.fromEntries(wanted.map((field) => [field.key, input.fields![field.key]!])),
+      token: packed?.token ?? token,
+      fields: Object.fromEntries(wanted.map((field) => [field.key, fields[field.key]!])),
     };
     const disconnectEpoch =
       input.accountId === undefined && !addAccount
