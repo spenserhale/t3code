@@ -102,6 +102,7 @@ import {
 } from "@t3tools/contracts/relayClient";
 import { type RpcScopeAuthorization, WS_METHODS, WsRpcGroup } from "@t3tools/contracts/rpc";
 import type { ScheduledTaskListResult } from "@t3tools/contracts/scheduledTask";
+import { SecretProviderVaultsError } from "@t3tools/contracts/secretProviderVaults";
 import {
   type CompactServerConfig,
   type ServerConfig as ClientServerConfig,
@@ -194,6 +195,7 @@ import * as DocumentText from "./provider/DocumentText.ts";
 import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
 import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
+import * as SecretProviderVaults from "./secrets/SecretProviderVaults.ts";
 import * as SecretRelay from "./secrets/SecretRelay.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
 import * as FeedbackStore from "./feedback/FeedbackStore.ts";
@@ -2322,6 +2324,10 @@ export const layerServerConfigWsRpc = (options: {
         ),
       });
       const secretResolver = yield* SecretResolver.SecretResolver;
+      // Optional, so the capability is reported only when this socket can list vaults.
+      const secretProviderVaults = yield* Effect.serviceOption(
+        SecretProviderVaults.SecretProviderVaults,
+      );
       const projectService = yield* ProjectService.ProjectService;
       const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
       const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
@@ -2498,6 +2504,7 @@ export const layerServerConfigWsRpc = (options: {
             secretProviders: featureFlags.secretProviders,
           },
           secretProviderCredentials: true,
+          secretProviderVaults: Option.isSome(secretProviderVaults),
           secretRelay: true,
           secretRelayLoginChoice: true,
           ...Option.match(scratchWorkspaceRoot, {
@@ -3502,6 +3509,9 @@ const layerWsRpc = (
         // Optional, so a socket built without the relay answers nothing and finds no device.
         const secretRelay = yield* Effect.serviceOption(SecretRelay.SecretRelay);
         const secretRelayDevice = yield* Effect.serviceOption(SecretRelayDevice.SecretRelayDevice);
+        const secretProviderVaults = yield* Effect.serviceOption(
+          SecretProviderVaults.SecretProviderVaults,
+        );
         const guestShares = yield* GuestShareService.GuestShareService;
         const pullRequests = yield* PullRequestService.PullRequestService;
         const issues = yield* IssueService.IssueService;
@@ -4517,6 +4527,14 @@ const layerWsRpc = (
           [WS_METHODS.serverGetWrappedHistory]: () => wrapped.read(),
           [WS_METHODS.serverCheckOtlpEndpoint]: (input) => otlpEndpointCheck.check(input),
           [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
+          [WS_METHODS.serverListSecretProviderVaults]: (input) =>
+            Option.match(secretProviderVaults, {
+              onNone: () =>
+                Effect.fail(
+                  new SecretProviderVaultsError({ message: "This server cannot list vaults." }),
+                ),
+              onSome: (vaults) => vaults.list(input.secretProviderId),
+            }),
           [WS_METHODS.serverPrepareTriage]: (input) => triage.prepare(input),
           [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),
           [WS_METHODS.cloudGetRelayClientStatus]: (_input) => relayClient.resolve,
@@ -5354,6 +5372,9 @@ export const layer = Layer.unwrap(
     const threadHandoff = yield* ThreadHandoff.ThreadHandoff;
     const secretRelay = yield* Effect.serviceOption(SecretRelay.SecretRelay);
     const secretRelayDevice = yield* Effect.serviceOption(SecretRelayDevice.SecretRelayDevice);
+    const secretProviderVaults = yield* Effect.serviceOption(
+      SecretProviderVaults.SecretProviderVaults,
+    );
     const sql = yield* SqlClient.SqlClient;
     return makeWsRoute((connection) =>
       RpcServer.make(ServerWsRpcGroup, WS_RPC_SERVER_OPTIONS).pipe(
@@ -5404,9 +5425,15 @@ export const layer = Layer.unwrap(
               Layer.provide(Layer.succeed(PeerThreadRelay.PeerThreadRelay, peerThreadRelay)),
               Layer.provide(Layer.succeed(PeerClientPairing.PeerClientPairing, peerClientPairing)),
               Layer.provide(Layer.succeed(ThreadHandoff.ThreadHandoff, threadHandoff)),
-              // Server-wide, so a device's answer reaches the call waiting on another socket.
+              // A socket sees only what is handed to it here, not what the routes were built with.
+              // The relay is server-wide, so a device's answer reaches a call on another socket.
               Layer.provide(
                 Layer.mergeAll(
+                  Option.match(secretProviderVaults, {
+                    onNone: () => Layer.empty,
+                    onSome: (vaults) =>
+                      Layer.succeed(SecretProviderVaults.SecretProviderVaults, vaults),
+                  }),
                   Option.match(secretRelay, {
                     onNone: () => Layer.empty,
                     onSome: (relay) => Layer.succeed(SecretRelay.SecretRelay, relay),

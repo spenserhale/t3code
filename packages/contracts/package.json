@@ -75,6 +75,7 @@
     "./rpc": "./src/rpc.ts",
     "./scheduledTask": "./src/scheduledTask.ts",
     "./secretCommand": "./src/secretCommand.ts",
+    "./secretProviderVaults": "./src/secretProviderVaults.ts",
     "./secretReference": "./src/secretReference.ts",
     "./secretRelay": "./src/secretRelay.ts",
     "./secretRequest": "./src/secretRequest.ts",
