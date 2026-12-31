@@ -124,6 +124,11 @@ export interface RemoteT3RunnerOptions {
   readonly nodeEngineRange?: string | null;
   readonly archiveVersion?: string | null;
   readonly releaseBaseUrl?: string | null;
+  /** Used instead of the archive above on Linux x64 hosts, the only ones it is published for. */
+  readonly linuxX64Archive?: {
+    readonly archiveVersion: string;
+    readonly releaseBaseUrl: string;
+  };
 }
 
 export interface SshEnvironmentManagerOptions {
@@ -680,6 +685,9 @@ if [ -n "$T3_NODE_SCRIPT_PATH" ]; then
   exec node "$T3_NODE_SCRIPT_PATH" "$@"
 fi
 T3_ARCHIVE_VERSION=@@T3_ARCHIVE_VERSION@@
+T3_RELEASE_BASE_URL=@@T3_RELEASE_BASE_URL@@
+T3_RELEASE_BASE_URL_SHOWN=@@T3_RELEASE_BASE_URL_SHOWN@@
+@@T3_LINUX_X64_ARCHIVE_SCRIPT@@
 if [ -z "$T3_ARCHIVE_VERSION" ]; then
   printf 'No t3 release version was provided for the remote runtime.\\n' >&2
   exit 1
@@ -692,8 +700,6 @@ if [ -n "$T3_SYSTEM_EXECUTABLE" ] && T3_SYSTEM_VERSION="$("$T3_SYSTEM_EXECUTABLE
 fi
 # Self-contained release archive: no Node, npm, or compiler on the remote.
 # Unpacked into the pinned-runtime layout so \`t3 service install\` reuses it.
-T3_RELEASE_BASE_URL=@@T3_RELEASE_BASE_URL@@
-T3_RELEASE_BASE_URL_SHOWN=@@T3_RELEASE_BASE_URL_SHOWN@@
 T3_RUNTIME_DIR="$HOME/.t3/runtime/versions/$T3_ARCHIVE_VERSION"
 t3_runtime_ready() {
   [ -x "$T3_RUNTIME_DIR/t3" ] && [ "$(cat "$T3_RUNTIME_DIR/.install-complete" 2>/dev/null)" = "$T3_ARCHIVE_VERSION" ]
@@ -1459,6 +1465,21 @@ export class SshMissingRunnerError extends Schema.TaggedError<SshMissingRunnerEr
   }
 }
 
+function buildLinuxX64ArchiveScript(archive: RemoteT3RunnerOptions["linuxX64Archive"]): string {
+  if (archive === undefined) return "";
+  const { archiveVersion, releaseBaseUrl } = archive;
+  if (!EXACT_ARCHIVE_VERSION.test(archiveVersion)) {
+    throw new SshInvalidArchiveVersionError({ archiveVersion });
+  }
+  return `case "$(uname -s) $(uname -m)" in
+  "Linux x86_64" | "Linux amd64")
+    T3_ARCHIVE_VERSION=${shellSingleQuote(archiveVersion)}
+    T3_RELEASE_BASE_URL=${shellSingleQuote(releaseBaseUrl)}
+    T3_RELEASE_BASE_URL_SHOWN=${shellSingleQuote(redactConfiguredUrl(releaseBaseUrl))}
+    ;;
+esac`;
+}
+
 export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string {
   const nodeScriptPath = input?.nodeScriptPath?.trim() || "";
   const archiveVersion = input?.archiveVersion?.trim() || "";
@@ -1480,6 +1501,7 @@ export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string
       // The download error reaches the desktop's error and trace, so it names the mirror
       // without its credentials.
       T3_RELEASE_BASE_URL_SHOWN: shellSingleQuote(redactConfiguredUrl(releaseBaseUrl)),
+      T3_LINUX_X64_ARCHIVE_SCRIPT: buildLinuxX64ArchiveScript(input?.linuxX64Archive),
       T3_ARCHIVE_LOCK_WAIT_SECONDS: String(REMOTE_ARCHIVE_LOCK_WAIT_SECONDS),
       T3_ARCHIVE_DOWNLOAD_SECONDS: String(REMOTE_ARCHIVE_DOWNLOAD_SECONDS),
       T3_ARCHIVE_CHECKSUMS_SECONDS: String(REMOTE_ARCHIVE_CHECKSUMS_SECONDS),
