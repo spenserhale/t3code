@@ -1,12 +1,15 @@
 import { resolveProviderProbeTimeoutMs } from "@t3tools/provider-core/server/snapshotProbe";
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ServerProviderModel } from "@t3tools/contracts/server";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { settingsSecretLiteral } from "@t3tools/contracts/settingsSecretValue";
 import { OpenCodeSettings } from "../settings.ts";
 import * as Cause from "effect/Cause";
+import * as Clock from "effect/Clock";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
@@ -15,6 +18,7 @@ import * as Option from "effect/Option";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
+import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
@@ -43,7 +47,10 @@ import { openCodeUsageReader, type OpenCodeUsageReaderEnv } from "./usage.ts";
 import { withUsageAccess, workspaceUsage } from "@t3tools/provider-core/server/usageLimits";
 import { readOpenCodeGoUsageLimits } from "./usageLimits.ts";
 import { makeOpenRouterAliasController } from "./openRouterAliasController.ts";
-import { makeSubscriptionUsageLimits } from "./subscriptionUsageLimits.ts";
+import {
+  makeSubscriptionUsageLimits,
+  resolveOpenCodeSubscriptionRefreshInterval,
+} from "./subscriptionUsageLimits.ts";
 import { loadOpenCode2Catalog, loadOpenCode2DirectoryCatalog } from "./openCode2Catalog.ts";
 import {
   checkOpenCodeProviderStatus,
@@ -294,6 +301,7 @@ export const OpenCodeDriver: ProviderDriver<
     const httpClient = yield* HttpClient.HttpClient;
     const latestVersions = yield* ProviderLatestVersions.ProviderLatestVersions;
     const digest = yield* Digest.Digest;
+    const random = yield* SecureRandom.SecureRandom;
     const host = yield* ProviderHost.ProviderHost;
     const processEnv = yield* mergeProviderInstanceEnvironment(environment);
     const continuationIdentity = defaultProviderContinuationIdentity({
@@ -394,6 +402,9 @@ export const OpenCodeDriver: ProviderDriver<
           config: effectiveConfig,
         }),
     });
+    const openCode2Client = yield* OpenCode2Client.makeLazy.pipe(
+      Effect.provideService(HttpClient.HttpClient, httpClient),
+    );
     const openCode2Server = yield* OpenCode2Server.make({
       binaryPath: effectiveConfig.binaryPath,
       serverUrl: effectiveConfig.serverUrl,
@@ -411,12 +422,7 @@ export const OpenCodeDriver: ProviderDriver<
       }).pipe(Effect.orElseSucceed(() => true)),
     }).pipe(
       Effect.provideService(OpenCodeRuntime.OpenCodeRuntime, openCodeRuntime),
-      Effect.provideService(
-        OpenCode2Client.OpenCode2Client,
-        yield* OpenCode2Client.makeLazy.pipe(
-          Effect.provideService(HttpClient.HttpClient, httpClient),
-        ),
-      ),
+      Effect.provideService(OpenCode2Client.OpenCode2Client, openCode2Client),
     );
     const openCodeV2Adapter = yield* makeLazyProviderAdapter({
       instanceId,
@@ -647,6 +653,33 @@ export const OpenCodeDriver: ProviderDriver<
         })),
       ),
     );
+    // The shared server loads the user's config, and any read on it starts every MCP server listed
+    // there. A background reread must not, so this one gets an empty config and stops right after.
+    const idleWorkspaceLimits = Effect.gen(function* () {
+      const directory = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-opencode-usage-",
+      });
+      const server = yield* OpenCode2Server.make({
+        binaryPath: effectiveConfig.binaryPath,
+        serverUrl: "",
+        serverPassword: "",
+        directory,
+        environment: {
+          ...processEnv,
+          OPENCODE_CONFIG: undefined,
+          OPENCODE_CONFIG_CONTENT: "{}",
+          OPENCODE_CONFIG_DIR: directory,
+          OPENCODE_DISABLE_AUTOUPDATE: "1",
+        },
+      });
+      return yield* server.withConnection((connection) => connection.usageLimits(directory));
+    }).pipe(
+      Effect.scoped,
+      Effect.provideService(OpenCodeRuntime.OpenCodeRuntime, openCodeRuntime),
+      Effect.provideService(OpenCode2Client.OpenCode2Client, openCode2Client),
+      Effect.provideService(SecureRandom.SecureRandom, random),
+      Effect.orElseSucceed(() => undefined),
+    );
     const trackOpenRouterFreeLimits = host.settings.get.pipe(
       Effect.map((settings) => settings.trackOpenRouterFreeLimits),
       Effect.orElseSucceed(() => false),
@@ -658,10 +691,33 @@ export const OpenCodeDriver: ProviderDriver<
       serverUrl: effectiveConfig.serverUrl,
       environment: processEnv,
       openCodeLimits: checkUsageLimits,
+      httpOnlyOpenCodeLimits: legacyUsageLimits,
+      idleWorkspaceLimits,
       trackOpenRouterFreeLimits,
     });
+    const lastSubscriptionUsageReadAt = yield* Ref.make<number | undefined>(undefined);
+    const markSubscriptionUsageRead = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+      Clock.currentTimeMillis.pipe(
+        Effect.tap((now) => Ref.set(lastSubscriptionUsageReadAt, now)),
+        Effect.andThen(effect),
+      );
+    const subscriptionRefreshDue = Effect.gen(function* () {
+      const settings = yield* host.settings.get.pipe(
+        Effect.orElseSucceed(() => DEFAULT_SERVER_SETTINGS),
+      );
+      const { interval, customized } = resolveOpenCodeSubscriptionRefreshInterval(settings);
+      // Customized Settings intervals already drive ManagedServerProvider's timer directly.
+      if (customized) return true;
+      const lastReadAt = yield* Ref.get(lastSubscriptionUsageReadAt);
+      if (lastReadAt === undefined) return true;
+      const now = yield* Clock.currentTimeMillis;
+      const targetMs = Duration.toMillis(interval);
+      const skewAllowanceMs = Math.min(30_000, Math.floor(targetMs / 10));
+      const elapsedMs = now - lastReadAt;
+      return elapsedMs < 0 || elapsedMs >= targetMs - skewAllowanceMs;
+    });
     const permittedUsageLimits = Effect.flatMap(usageAccess, (allowed) =>
-      allowed ? subscriptionLimits.usageLimits : checkUsageLimits,
+      allowed ? markSubscriptionUsageRead(subscriptionLimits.usageLimits) : checkUsageLimits,
     );
     const checkProvider = Effect.all(
       {
@@ -825,15 +881,21 @@ export const OpenCodeDriver: ProviderDriver<
       checkProvider,
       checkUsageLimits: permittedUsageLimits,
       recoverUsageOnInterval: true,
-      // Starts no OpenCode 2 server only to reread limits: they refresh while a session keeps
-      // one up, and whenever the Usage page asks.
+      // Never starts the shared OpenCode 2 server only to reread limits; `idleUsageLimits` reads
+      // them without it. Defaults to 15 minutes when Settings' provider health interval is untouched.
       refreshUsageOnInterval: Effect.gen(function* () {
+        const allowed = yield* usageAccess;
+        if (allowed && !(yield* subscriptionRefreshDue)) return undefined;
         const runtime = yield* runtimeProbe.lastSuccess;
         const server =
           Option.isSome(runtime) &&
           runtime.value.generation === "v2" &&
           runtime.value.version !== unsupportedUsageVersion;
-        if (server && !(yield* openCode2Server.isRunning)) return undefined;
+        if (server && !(yield* openCode2Server.isRunning)) {
+          return allowed
+            ? yield* markSubscriptionUsageRead(subscriptionLimits.idleUsageLimits)
+            : undefined;
+        }
         return yield* permittedUsageLimits;
       }),
       awaitEnrichmentOnRefresh: true,
