@@ -1,19 +1,42 @@
 import type { RemoteT3RunnerOptions } from "@t3tools/ssh/tunnel";
 
 /**
- * The upstream release whose archive SECode installs and runs on SSH remotes.
- *
- * SECode is built from upstream `main`, so its package version still names
- * the last stable release while its wire protocol and database have moved on.
- * A remote running that stable archive is a server this client refuses, and
- * one that mints pairing tokens where the SECode already running on that
- * machine never looks. Upstream cuts a nightly from the commit `main` is on;
- * its archive is this build's server code.
- *
- * Name the nightly tagged on the commit `secode` was rebuilt from.
+ * The nightly tagged on the commit `secode` was rebuilt from, for SSH hosts SECode publishes no server
+ * for. The last stable release, which the app version names, lags its protocol and database.
  */
 export const SECODE_REMOTE_RUNTIME_VERSION = "0.1.18-nightly.20261226.6805";
 
-/** A release runner asks for that archive instead of the app version; a dev node script is kept. */
-export const withSecodeRemoteRuntime = (runner: RemoteT3RunnerOptions) =>
-  runner.nodeScriptPath ? runner : { ...runner, archiveVersion: SECODE_REMOTE_RUNTIME_VERSION };
+declare const __SECODE_LINUX_RUNTIME_VERSION__: string | undefined;
+
+/**
+ * SECode's own server for Linux x64, published with the release this app was built for. Empty in
+ * every other build, which has no such archive to point at and falls back to the nightly.
+ */
+const LINUX_RUNTIME_VERSION =
+  typeof __SECODE_LINUX_RUNTIME_VERSION__ === "undefined"
+    ? ""
+    : (__SECODE_LINUX_RUNTIME_VERSION__ ?? "");
+
+// The runner adds `/v<version>/<file>`, so these releases are tagged `secode-server/v<version>`.
+const LINUX_RUNTIME_BASE_URL =
+  "https://github.com/spenserhale/t3code/releases/download/secode-server";
+
+/** A release runner asks for those archives instead of the app version; a dev node script is kept. */
+export const withSecodeRemoteRuntime = (
+  runner: RemoteT3RunnerOptions,
+  linuxVersion: string = LINUX_RUNTIME_VERSION,
+): RemoteT3RunnerOptions =>
+  runner.nodeScriptPath
+    ? runner
+    : {
+        ...runner,
+        archiveVersion: SECODE_REMOTE_RUNTIME_VERSION,
+        ...(linuxVersion === ""
+          ? {}
+          : {
+              linuxX64Archive: {
+                archiveVersion: linuxVersion,
+                releaseBaseUrl: LINUX_RUNTIME_BASE_URL,
+              },
+            }),
+      };
