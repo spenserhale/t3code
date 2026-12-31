@@ -85,6 +85,10 @@ shared slider and can include models from several providers. A provider tab uses
 configured and falls back to Favorites otherwise. To restore the fallback, choose **Use Favorites
 slider** in the provider's editor.
 
+When one provider reaches models through several subscriptions and the model picker shows a tab for
+each, every subscription tab can have its own slider too. Without one it uses the provider's
+slider, then Favorites.
+
 Each slider holds up to six model and effort steps. It appears above search when at least two steps
 are usable. Click or drag it, or press Left and Right in an empty search, to change the model and
 effort together. **Edit slider** opens the editor for the selected tab. The gear opens Threads
@@ -95,7 +99,12 @@ In the editor, select a step on the top strip, then choose a model and its effor
 replaces it. Drag a step into place, or hover or focus it to reveal its move and remove buttons.
 Edits save as you go. Choose **Done** to close the editor.
 
-Favorites and sliders follow the scope chosen at the top of Settings. **All environments** applies
+**Model picker tabs** in the same section arranges the tabs on the left of the model picker. Drag
+them into order, turn off the ones you do not use, and pick what each one **opens with**: the model
+and effort selected as soon as you switch to that tab. You can also set that from the model picker
+with **Open tab with this**. Models of a hidden tab stay available in Favorites and search.
+
+Favorites, tabs, and sliders follow the scope chosen at the top of Settings. **All environments** applies
 the list being edited to each connected environment. You can also change the environment selection
 in the slider editor. If a model is unavailable on some selected environments, hover over it to see
 which ones and choose **Deselect**. You can then pick the model and save to the remaining selection.

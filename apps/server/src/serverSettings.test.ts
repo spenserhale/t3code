@@ -217,6 +217,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
           [removed]: { hiddenModels: ["openai/o3"], modelOrder: ["anthropic/claude-fable-5-2"] },
           [kept]: { hiddenModels: ["astra"], modelOrder: [] },
         },
+        setModelPickerTabs: { order: [`${removed}/anthropic`, kept], hidden: [removed] },
         projectSettingsOverrides: {
           [projectId]: {
             defaultModelSelection: createModelSelection(removed, "anthropic/claude-fable-5-2"),
@@ -243,6 +244,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       assert.deepEqual(settings.providerModelPreferences, {
         [kept]: { hiddenModels: ["astra"], modelOrder: [] },
       });
+      assert.deepEqual(settings.modelPickerTabs, { order: [kept] });
       const project = settings.projectSettingsOverrides[projectId];
       assert.isUndefined(project?.defaultModelSelection);
       assert.deepEqual(settings.effortSlider, [keptStep]);

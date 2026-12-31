@@ -14,6 +14,7 @@ import {
   buildEffortModelIndex,
   type EffortModelIndex,
 } from "@t3tools/shared/effortModelNormalization";
+import { modelPickerTabDefault, modelPickerTabId } from "@t3tools/shared/modelPickerTabs";
 import { useAtomValue } from "@effect/atom-react";
 import {
   formatProviderUpdateRequiredNotice,
@@ -42,6 +43,15 @@ import {
   subProviderTabTitle,
   type ModelPickerSidebarTab,
 } from "./ModelPickerSidebar";
+import {
+  arrangeModelPickerTabs,
+  openingSubscriptionTabKey,
+  stockModelPickerTabs,
+} from "./modelPickerTabs";
+import {
+  type ModelPickerTabDefaultAction,
+  useModelPickerTabDefault,
+} from "./useModelPickerTabDefault";
 import { providerDefaultForSwitch } from "./providerDefaultSelection";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
 import { getProviderStatusMessage, hasProviderSetup } from "./ProviderStatusBanner";
@@ -403,6 +413,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     modelList: ReactNode,
     slider: ModelPickerEffortSlider | null,
     sliderActions: EffortSliderActions | null,
+    tabDefault: ModelPickerTabDefaultAction | null,
   ) => ReactNode;
   onPickWithoutEffort?: () => void;
   /** Right at the end of the search text moves into the popup's effort column. */
@@ -438,7 +449,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   useLayoutEffect(() => registerModelPickerContent(view.document), [view]);
   const highlightedModelKeyRef = useRef<string | null>(null);
   const pendingScrollKeyRef = useRef<string | null>(null);
-  const { favorites, effortSliderSupported } = useEnvironmentModelShortcuts(
+  const { favorites, effortSliderSupported, settings } = useEnvironmentModelShortcuts(
     props.environmentId,
     props.projectId ?? null,
   );
@@ -531,6 +542,15 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     );
   const subProviderDisplay = useClientSettings((settings) => settings.modelPickerProviderDisplay);
   const splitSubProviders = useClientSettings((settings) => settings.modelPickerSplitSubProviders);
+  const openingProviderTabKey =
+    (splitSubProviders
+      ? openingSubscriptionTabKey({
+          entry: activeEntry,
+          options: modelOptionsByInstance.get(props.activeInstanceId) ?? [],
+          model: activeModelSlug,
+          hidden: settings?.modelPickerTabs?.hidden,
+        })
+      : null) ?? props.activeInstanceId;
   const [selectedTabKey, setSelectedTabKey] = useState<string>(() => {
     if (
       props.preferActiveProvider ||
@@ -538,7 +558,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       activeInstanceHasSelectableUnavailableModel ||
       activeInstanceNeedsSetup
     ) {
-      return props.activeInstanceId;
+      return openingProviderTabKey;
     }
     const hasPickableFavorite = favorites.some((favorite) => {
       const entry = entryByInstanceId.get(favorite.provider);
@@ -556,7 +576,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         )
       );
     });
-    return hasPickableFavorite ? "favorites" : props.activeInstanceId;
+    return hasPickableFavorite ? "favorites" : openingProviderTabKey;
   });
   const selectedInstanceId = modelPickerTabInstanceId(selectedTabKey);
   const { scanning: workspaceModelsScanning } = useProviderWorkspaceSnapshotRefresh({
@@ -568,7 +588,15 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     selectedInstanceId === "favorites"
       ? null
       : (entryByInstanceId.get(selectedInstanceId)?.driverKind ?? null);
-  const effort = props.effortSliderForTab?.(tabDriver);
+  const selectedSubscription = parseModelPickerSubProviderTabKey(selectedTabKey);
+  const effort = props.effortSliderForTab?.(
+    tabDriver && {
+      driver: tabDriver,
+      subscriptionTabId: selectedSubscription
+        ? modelPickerTabId(selectedSubscription.instanceId, selectedSubscription.subProviderKey)
+        : null,
+    },
+  );
   const slider = effort?.slider ?? null;
   const rawFavoritesSet = new Set(
     favorites.map((fav) => providerModelKey(fav.provider, fav.model)),
@@ -639,12 +667,36 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const handleSelectInstance = (tabKey: string) => {
     const subTab = parseModelPickerSubProviderTabKey(tabKey);
     const nextInstanceId = modelPickerTabInstanceId(tabKey);
+    const subscriptionKeyOf = (instanceId: ProviderInstanceId, model: string) => {
+      const entry = instanceEntries.find((candidate) => candidate.instanceId === instanceId);
+      return entry
+        ? analyzeInstanceSubProviders({
+            models: modelOptionsByInstance.get(instanceId) ?? [],
+            instanceDisplayName: entry.displayName,
+            declaredSubProviders: entry.snapshot.subProviders,
+          }).bySlug.get(model)?.key
+        : undefined;
+    };
     const selection =
-      onToggleModel || !onApplyProviderDefault
+      props.selectedModels !== undefined || !onApplyProviderDefault
         ? null
         : providerDefaultForSwitch({
             nextInstanceId,
             activeInstanceId: props.activeInstanceId,
+            ...(subTab
+              ? {
+                  subscription: {
+                    defaultSelection: modelPickerTabDefault(
+                      settings,
+                      modelPickerTabId(subTab.instanceId, subTab.subProviderKey),
+                    ),
+                    listsActiveModel:
+                      subTab.instanceId === props.activeInstanceId &&
+                      subscriptionKeyOf(subTab.instanceId, activeModelSlug) ===
+                        subTab.subProviderKey,
+                  },
+                }
+              : {}),
             preferences: providerModelPreferences,
             isSelectable: (candidateInstanceId, model) => {
               const entry = entryByInstanceId.get(candidateInstanceId);
@@ -661,13 +713,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               ) {
                 return false;
               }
-              if (subTab) {
-                const summary = analyzeInstanceSubProviders({
-                  models: options,
-                  instanceDisplayName: entry.displayName,
-                  declaredSubProviders: entry.snapshot.subProviders,
-                });
-                if (summary.bySlug.get(model)?.key !== subTab.subProviderKey) return false;
+              if (
+                subTab &&
+                subscriptionKeyOf(candidateInstanceId, model) !== subTab.subProviderKey
+              ) {
+                return false;
               }
               return !getModelDisabledReason?.(candidateInstanceId, model);
             },
@@ -984,45 +1034,24 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     }
     return [...available, ...disabled];
   })();
-  const sidebarTabs = ((): ReadonlyArray<ModelPickerSidebarTab> => {
-    if (!splitSubProviders) {
-      return sidebarInstanceEntries.map((entry) => ({
-        kind: "instance" as const,
-        key: entry.instanceId,
-        entry,
-      }));
-    }
-    const tabs: ModelPickerSidebarTab[] = [];
-    for (const entry of sidebarInstanceEntries) {
-      tabs.push({ kind: "instance", key: entry.instanceId, entry });
-      const summary = subProviderSummaryByInstance.get(entry.instanceId);
-      if (!splitInstanceIds.has(entry.instanceId) || !summary) continue;
-      const unavailableByName = new Map(
-        (entry.snapshot.subProviders ?? []).flatMap((sp) =>
-          sp.unavailableReason !== undefined ? [[sp.name, sp.unavailableReason] as const] : [],
-        ),
-      );
-      for (const subProvider of summary.subProviders) {
-        const unavailableReason = unavailableByName.get(subProvider.label);
-        tabs.push({
-          kind: "subProvider",
-          key: modelPickerSubProviderTabKey(entry.instanceId, subProvider.key),
-          entry,
-          subProviderKey: subProvider.key,
-          subProviderLabel: subProvider.label,
-          ...(unavailableReason !== undefined ? { unavailableReason } : {}),
-        });
-      }
-    }
-    return tabs;
-  })();
+  const sidebarTabs = arrangeModelPickerTabs(
+    stockModelPickerTabs(sidebarInstanceEntries, (entry) =>
+      splitInstanceIds.has(entry.instanceId)
+        ? subProviderSummaryByInstance.get(entry.instanceId)
+        : undefined,
+    ),
+    settings?.modelPickerTabs,
+    lockedDisabledInstanceIds,
+  );
   const sidebarTabByKey = new Map(sidebarTabs.map((tab) => [tab.key, tab] as const));
   const effectiveSelectedTabKey =
     selectedTabKey === "favorites" || sidebarTabByKey.has(selectedTabKey)
       ? selectedTabKey
       : selectedInstanceId !== "favorites" && sidebarTabByKey.has(selectedInstanceId)
         ? selectedInstanceId
-        : (sidebarTabs.find((tab) => tab.entry.instanceId === selectedInstanceId)?.key ??
+        : ((selectedSubscription === null
+            ? undefined
+            : sidebarTabs.find((tab) => tab.entry.instanceId === selectedInstanceId)?.key) ??
           selectedTabKey);
   const selectedSubProviderTab = parseModelPickerSubProviderTabKey(effectiveSelectedTabKey);
   const effectiveSelectedInstanceId = modelPickerTabInstanceId(effectiveSelectedTabKey);
@@ -1033,6 +1062,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     (model.instanceId === selectedSubProviderTab.instanceId &&
       subProviderSummaryByInstance.get(model.instanceId)?.bySlug.get(model.slug)?.key ===
         selectedSubProviderTab.subProviderKey);
+  const selectedTabListsActiveModel =
+    effectiveSelectedInstanceId === props.activeInstanceId &&
+    (selectedSubProviderTab === null ||
+      subProviderSummaryByInstance.get(props.activeInstanceId)?.bySlug.get(activeModelSlug)?.key ===
+        selectedSubProviderTab.subProviderKey);
+  const tabDefault = useModelPickerTabDefault({
+    environmentId: props.environmentId,
+    tab: selectedTabListsActiveModel ? sidebarTabByKey.get(effectiveSelectedTabKey) : undefined,
+    selection: effort?.actions?.selection ?? null,
+  });
   const instanceOrder = instanceEntries.map((entry) => entry.instanceId);
 
   const filteredModels = (() => {
@@ -1340,7 +1379,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
 
   const renderLayout = (modelList: ReactNode) =>
     props.renderDockedLayout
-      ? props.renderDockedLayout(modelList, slider, effort?.actions ?? null)
+      ? props.renderDockedLayout(modelList, slider, effort?.actions ?? null, tabDefault)
       : modelList;
   return renderLayout(
     <TooltipProvider>
@@ -1371,6 +1410,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             onFocusSearch={focusSearchInput}
             instanceEntries={sidebarInstanceEntries}
             sidebarTabs={sidebarTabs}
+            showGroupDividers={!settings?.modelPickerTabs?.order?.length}
             badgeTextByInstanceId={badgeTextByInstanceId}
             showFavorites
             {...(props.onAddProvider ? { onAddProvider: props.onAddProvider } : {})}

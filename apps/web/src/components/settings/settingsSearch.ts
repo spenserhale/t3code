@@ -367,6 +367,16 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: ["star order picker effort reasoning level favorites list"],
   },
   {
+    id: "model-picker-tabs",
+    title: msg("Model picker tabs"),
+    to: "/settings/threads",
+    scope: "environment-defaults",
+    searchTerms: [
+      msg("provider subscription rail order reorder hide show default model opens with"),
+    ],
+    environmentOnly: true,
+  },
+  {
     id: "effort-slider",
     title: "Effort slider",
     to: "/settings/threads",

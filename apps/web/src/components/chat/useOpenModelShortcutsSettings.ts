@@ -1,6 +1,7 @@
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { useNavigate } from "@tanstack/react-router";
 
+import { isEffortSliderTarget } from "../settings/effortSliderTarget";
 import { useSettingsProjectGroups } from "../settings/useSettingsProjectGroups";
 import { modelShortcutsSettingsSearch } from "./composerEffortSlider.logic";
 import type { EffortSliderActions } from "./useComposerEffortSlider";
@@ -18,12 +19,13 @@ declare module "@tanstack/react-router" {
 export function useOpenModelShortcutsSettings(target: EffortSliderActions["settingsTarget"]) {
   const navigate = useNavigate();
   const groups = useSettingsProjectGroups();
+  const slider = target.subscriptionTabId ?? target.driver;
   return (selection?: ModelSelection) => {
     void navigate({
       to: "/settings/threads",
       search: {
         ...modelShortcutsSettingsSearch(target, groups),
-        ...(target.driver === null ? {} : { effortSliderProvider: target.driver }),
+        ...(isEffortSliderTarget(slider) ? { effortSliderProvider: slider } : {}),
       },
       ...(selection ? { state: { sliderEditorSelection: selection } } : { hash: "effort-slider" }),
     });

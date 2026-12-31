@@ -38,6 +38,7 @@ import * as Schema from "effect/Schema";
 import { deepMerge } from "./Struct.ts";
 import { fromLenientJson } from "./schemaJson.ts";
 import { createModelSelection, readCustomModelEntries } from "./model.ts";
+import { patchModelPickerTabs } from "./modelPickerTabs.ts";
 import {
   getBackgroundActivityBaseProfile,
   normalizeBackgroundActivitySettings,
@@ -511,6 +512,7 @@ export function applyServerSettingsPatch(
     setModelFavorites,
     reorderModelFavorites,
     setProviderEffortSliders,
+    setModelPickerTabs,
     setModelsHidden,
     setProviderModelOrder,
     setProviderDefaultModel,
@@ -875,8 +877,16 @@ export function applyServerSettingsPatch(
     nextWithReplacementsBase,
     setProviderEffortSliders,
   );
+  const { modelPickerTabs: _pickerTabs, ...nextWithoutPickerTabs } = withIdleCompaction(
+    nextWithSliders,
+    patchedIdleCompaction(current, patch),
+  );
+  const modelPickerTabs = setModelPickerTabs
+    ? patchModelPickerTabs(current.modelPickerTabs, setModelPickerTabs)
+    : current.modelPickerTabs;
   const updated = {
-    ...withIdleCompaction(nextWithSliders, patchedIdleCompaction(current, patch)),
+    ...nextWithoutPickerTabs,
+    ...(modelPickerTabs ? { modelPickerTabs } : {}),
     codexMcpToolApprovals,
     ...deriveLegacyProjectOverrides(nextWithSliders),
     backgroundActivity: normalizedBackgroundActivity,
