@@ -20,6 +20,7 @@ import {
   ALL_ENVIRONMENTS_VALUE,
   projectScopeMenuGroups,
   selectEnvironmentAxis,
+  settingsScopeMachines,
 } from "./settingsScopeAxis";
 import { textDirection } from "~/textDirection";
 
@@ -31,7 +32,7 @@ export function ProjectsSettings() {
       <SettingsPageContainer>
         <div className="flex flex-col items-start gap-3">
           <p className="text-sm text-muted-foreground">{scope.message}</p>
-          {value.machine || value.checkout ? (
+          {value.machine || value.machines !== undefined || value.checkout ? (
             <Button
               variant="outline"
               size="xs"
@@ -57,6 +58,7 @@ export function ProjectsSettings() {
         <ProjectSettingsPanel
           projectKey={value.project}
           environmentId={value.machine ? EnvironmentId.make(value.machine) : null}
+          environmentIds={value.machines}
           checkoutKey={value.checkout ?? null}
           unavailable={unavailable}
         />
@@ -96,6 +98,7 @@ export function ProjectsSettings() {
 function ProjectList() {
   const gt = useGT();
   const { search, groups } = useSettingsScope();
+  const machines = settingsScopeMachines(search);
   const removeProjectMembers = useRemoveProjectMembers();
   const editableIds = useEnvironmentsWithScope(
     groups.flatMap((group) => group.memberProjects),
@@ -107,7 +110,7 @@ function ProjectList() {
       target="project"
       renderProjectAction={(group) => {
         const members = group.memberProjects.filter(
-          (member) => search.machine === undefined || member.environmentId === search.machine,
+          (member) => machines === undefined || machines.includes(member.environmentId),
         );
         if (!members.every((member) => editableIds.has(member.environmentId))) return null;
         const scopedGroup = scopeProjectSettingsGroup(group, members);

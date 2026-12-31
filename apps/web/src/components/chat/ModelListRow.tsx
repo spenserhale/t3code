@@ -1,3 +1,4 @@
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -13,6 +14,12 @@ import { modelPickerModelKey } from "./modelPickerKeys";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+export interface ModelDisabledAction {
+  label: string;
+  ariaLabel: string;
+  onClick: () => void;
+}
+
 export const ModelListRow = memo(function ModelListRow(props: {
   index: number;
   slug: string;
@@ -21,10 +28,13 @@ export const ModelListRow = memo(function ModelListRow(props: {
   instanceId: ProviderInstanceId;
   driverKind: ProviderDriverKind;
   providerDisplayName: string;
+  hideHarnessBranding?: boolean;
   providerAccentColor?: string | undefined;
   acpRegistryAgentId?: string | undefined;
   acpRegistryIconUrl?: string | undefined;
   isFavorite: boolean;
+  /** The effort a favorite opens at, when it saved one. */
+  favoriteEffort?: string | null;
   /** In Favorites every row is starred, so the star shows only on hover. */
   favoriteStarOnHover?: boolean;
   isSelected: boolean;
@@ -36,6 +46,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
   notice?: string | undefined;
   jumpLabel?: string | null;
   disabledReason?: string | null;
+  disabledAction?: ModelDisabledAction | null;
   onToggleFavorite: (instanceId: ProviderInstanceId, slug: string) => void;
 }) {
   const gt = useGT();
@@ -44,6 +55,10 @@ export const ModelListRow = memo(function ModelListRow(props: {
     name: props.name,
     subProvider: props.subProvider,
   };
+
+  const displayName = getDisplayModelName(model, {
+    harnessName: props.hideHarnessBranding ? PROVIDER_DISPLAY_NAMES[props.driverKind] : undefined,
+  });
 
   const row = (
     <ComboboxItem
@@ -59,19 +74,21 @@ export const ModelListRow = memo(function ModelListRow(props: {
       )}
     >
       {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}
-      <ProviderInstanceIcon
-        driverKind={props.driverKind}
-        displayName={props.providerDisplayName}
-        accentColor={props.providerAccentColor}
-        acpRegistryAgentId={props.acpRegistryAgentId}
-        acpRegistryIconUrl={props.acpRegistryIconUrl}
-        showBadge={props.showInstanceBadge}
-        badgeText={props.providerBadgeText}
-        className="h-4"
-        size="compact"
-        iconClassName="size-4"
-        indicatorBackground="var(--popover)"
-      />
+      {!props.hideHarnessBranding && (
+        <ProviderInstanceIcon
+          driverKind={props.driverKind}
+          displayName={props.providerDisplayName}
+          accentColor={props.providerAccentColor}
+          acpRegistryAgentId={props.acpRegistryAgentId}
+          acpRegistryIconUrl={props.acpRegistryIconUrl}
+          showBadge={props.showInstanceBadge}
+          badgeText={props.providerBadgeText}
+          className="h-4"
+          size="compact"
+          iconClassName="size-4"
+          indicatorBackground="var(--popover)"
+        />
+      )}
       <div className="min-w-0 flex-1 text-left">
         <div className="flex min-w-0 items-center gap-2">
           <div
@@ -79,12 +96,14 @@ export const ModelListRow = memo(function ModelListRow(props: {
             // Names the row in full on hover only when it is cut off.
             onPointerEnter={(event) => {
               const name = event.currentTarget;
-              name.title = name.scrollWidth > name.clientWidth ? getDisplayModelName(model) : "";
+              name.title = name.scrollWidth > name.clientWidth ? displayName : "";
             }}
           >
-            {getDisplayModelName(model)}
+            {displayName}
             {/* The logo is decorative, so name the provider for screen readers. */}
-            <span className="sr-only">, {props.providerDisplayName}</span>
+            {!props.hideHarnessBranding && (
+              <span className="sr-only">, {props.providerDisplayName}</span>
+            )}
           </div>
           {props.isSelected ? <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
           {props.subProvider ? (
@@ -99,6 +118,12 @@ export const ModelListRow = memo(function ModelListRow(props: {
             >
               {gt({ context: "badge on a newly added model" })`New`}
             </span>
+          ) : null}
+          {props.favoriteEffort ? (
+            <Badge variant="outline" size="sm" className="shrink-0">
+              {props.favoriteEffort}
+              <span className="sr-only"> effort</span>
+            </Badge>
           ) : null}
           {props.unavailable ? (
             <Badge variant="outline" size="sm">
@@ -154,7 +179,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
     return row;
   }
 
-  return (
+  const disabledRow = (
     <SharedTooltipTrigger
       render={row}
       label={props.disabledReason}
@@ -162,5 +187,17 @@ export const ModelListRow = memo(function ModelListRow(props: {
       align="center"
       disabled={false}
     />
+  );
+  const action = props.disabledAction;
+  if (!action) return disabledRow;
+  return (
+    <div className="group/blocked flex items-center gap-1">
+      <div className="min-w-0 flex-1">{disabledRow}</div>
+      <div className="pointer-events-none opacity-0 group-hover/blocked:pointer-events-auto group-hover/blocked:opacity-100 group-focus-within/blocked:pointer-events-auto group-focus-within/blocked:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100">
+        <Button size="xs" variant="outline" aria-label={action.ariaLabel} onClick={action.onClick}>
+          {action.label}
+        </Button>
+      </div>
+    </div>
   );
 });
