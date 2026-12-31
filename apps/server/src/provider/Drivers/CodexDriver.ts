@@ -1,6 +1,7 @@
 import { resolveProviderProbeTimeoutMs } from "@t3tools/provider-core/server/snapshotProbe";
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { CodexSettings } from "@t3tools/contracts/settings";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -89,9 +90,14 @@ import * as CodexManagedTokenBroker from "../CodexManagedTokenBroker.ts";
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { compareSemverVersions } from "@t3tools/shared/semver";
 const decodeCodexSettings = Schema.decodeSync(CodexSettings);
 
 const DRIVER_KIND = ProviderDriverKind.make("codex");
+// Older app-servers download Codex's ~90 MB plugin catalog on every start.
+const CODEX_LIGHT_STARTUP_VERSION = "0.169.0";
+// At most one read per 15 minutes; a 15 minute timer can fire slightly early.
+const USAGE_REREAD_SPACING_MS = Duration.toMillis("14.5 minutes");
 const CODEX_STANDALONE_HOME_PATTERN = /^(.*)\/packages\/standalone\//is;
 
 function codexStandaloneHome(commandPath: string): string | null {
@@ -356,6 +362,23 @@ export const CodexDriver: ProviderDriver<
       codexSettings: effectiveConfig,
       environment: processEnv,
     }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+    let usageRereadAt: number | undefined;
+    // Usage spent outside this server, such as in a terminal or on another device, reaches a healthy
+    // instance only through a read, and every read starts an app-server.
+    const rereadUsageLimits: typeof checkUsageLimits = Effect.gen(function* () {
+      const { version } = yield* snapshot.getSnapshot;
+      if (!version || compareSemverVersions(version, CODEX_LIGHT_STARTUP_VERSION) < 0)
+        return undefined;
+      const now = yield* Clock.currentTimeMillis;
+      if (
+        usageRereadAt !== undefined &&
+        now >= usageRereadAt &&
+        now - usageRereadAt < USAGE_REREAD_SPACING_MS
+      )
+        return undefined;
+      usageRereadAt = now;
+      return yield* checkUsageLimits;
+    });
     const snapshotSettings = yield* makeProviderSnapshotSettingsSource(effectiveConfig);
     const snapshot = yield* makeManagedServerProvider<ProviderSnapshotSettings<CodexSettings>>({
       resolveMaintenance,
@@ -380,6 +403,7 @@ export const CodexDriver: ProviderDriver<
         return provider;
       }),
       checkUsageLimits,
+      refreshUsageOnInterval: rereadUsageLimits,
       awaitEnrichmentOnRefresh: true,
       enrichSnapshot: ({ settings, snapshot, publishSnapshot }) =>
         resolveMaintenance().pipe(
