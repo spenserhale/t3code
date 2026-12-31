@@ -63,6 +63,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Switch } from "../ui/switch";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { PROVIDER_PRESENTATION } from "../usage/usageProviders";
+import { OpenRouterAliasesSection } from "../openRouter/OpenRouterAliasesSection";
 import { AcpSessionManagementSection } from "./AcpSessionManagementSection";
 import {
   type CustomModelSave,
@@ -742,6 +743,14 @@ export function ProviderInstanceDetail({
           readOnly={readOnly}
         />
       ) : null}
+
+      {provider === undefined ? null : (
+        <OpenRouterAliasesSection
+          environmentId={environmentId}
+          provider={provider}
+          readOnly={readOnly}
+        />
+      )}
 
       {driverOption !== undefined ? (
         <ProviderModelsSection

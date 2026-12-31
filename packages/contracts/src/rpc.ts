@@ -8,6 +8,17 @@ import {
 import { OrchestrationDispatchCommandError } from "./orchestrationDispatch.ts";
 import { ModelStatsInput, ModelStatsSnapshot } from "./modelStats.ts";
 import {
+  OpenRouterAliasesInput,
+  OpenRouterAliasesResult,
+  OpenRouterAliasRemoveInput,
+  OpenRouterAliasSaveInput,
+  OpenRouterAliasSaveResult,
+  OpenRouterHideModelsInput,
+  OpenRouterTurnOnInput,
+  OpenRouterRoutesInput,
+  OpenRouterRoutesResult,
+} from "./openRouterRoutes.ts";
+import {
   AgentMcpServers,
   AgentToolsList,
   AgentToolsListError,
@@ -617,6 +628,12 @@ export const WS_METHODS = {
   providerMcpSignInComplete: "provider.mcpSignIn.complete",
   providerAuthStart: "provider.auth.start",
   providerConsumeResetCredit: "provider.consumeResetCredit",
+  openRouterListRoutes: "provider.openRouter.listRoutes",
+  openRouterListAliases: "provider.openRouter.listAliases",
+  openRouterSaveAlias: "provider.openRouter.saveAlias",
+  openRouterRemoveAlias: "provider.openRouter.removeAlias",
+  openRouterTurnOn: "provider.openRouter.turnOn",
+  openRouterHideModels: "provider.openRouter.hideModels",
   providerAuthComplete: "provider.auth.complete",
   chatGptReconnectProfile: "provider.chatgpt.reconnect-profile",
   chatGptImportProfile: "provider.chatgpt.import-profile",
@@ -965,6 +982,42 @@ const WsProviderConsumeResetCreditRpc = Rpc.make(WS_METHODS.providerConsumeReset
   payload: ProviderConsumeResetCreditInput,
   success: ProviderConsumeResetCreditResult,
   error: Schema.Union([ProviderSetupError, UsageLimitSourceError, EnvironmentAuthorizationError]),
+});
+
+const WsOpenRouterListRoutesRpc = Rpc.make(WS_METHODS.openRouterListRoutes, {
+  payload: OpenRouterRoutesInput,
+  success: OpenRouterRoutesResult,
+  error: ProviderSetupRpcError,
+});
+
+const WsOpenRouterListAliasesRpc = Rpc.make(WS_METHODS.openRouterListAliases, {
+  payload: OpenRouterAliasesInput,
+  success: OpenRouterAliasesResult,
+  error: ProviderSetupRpcError,
+});
+
+const WsOpenRouterSaveAliasRpc = Rpc.make(WS_METHODS.openRouterSaveAlias, {
+  payload: OpenRouterAliasSaveInput,
+  success: OpenRouterAliasSaveResult,
+  error: ProviderSetupRpcError,
+});
+
+const WsOpenRouterRemoveAliasRpc = Rpc.make(WS_METHODS.openRouterRemoveAlias, {
+  payload: OpenRouterAliasRemoveInput,
+  success: OpenRouterAliasesResult,
+  error: ProviderSetupRpcError,
+});
+
+const WsOpenRouterTurnOnRpc = Rpc.make(WS_METHODS.openRouterTurnOn, {
+  payload: OpenRouterTurnOnInput,
+  success: OpenRouterAliasesResult,
+  error: ProviderSetupRpcError,
+});
+
+const WsOpenRouterHideModelsRpc = Rpc.make(WS_METHODS.openRouterHideModels, {
+  payload: OpenRouterHideModelsInput,
+  success: OpenRouterAliasesResult,
+  error: ProviderSetupRpcError,
 });
 
 const WsProviderAuthStartRpc = Rpc.make(WS_METHODS.providerAuthStart, {
@@ -2958,6 +3011,12 @@ export const WsRpcGroup = RpcGroup.make(
   WsToolsAgentMcpServersRpc,
   WsServerUpdateProviderRpc,
   WsProviderConsumeResetCreditRpc,
+  WsOpenRouterListRoutesRpc,
+  WsOpenRouterListAliasesRpc,
+  WsOpenRouterSaveAliasRpc,
+  WsOpenRouterRemoveAliasRpc,
+  WsOpenRouterTurnOnRpc,
+  WsOpenRouterHideModelsRpc,
   WsProviderAuthStartRpc,
   WsProviderAuthCompleteRpc,
   WsChatGptReconnectProfileRpc,
