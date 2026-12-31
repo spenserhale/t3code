@@ -32,6 +32,8 @@ Threads don't require a project. Pick **No project** (or press `mod+alt+n` on we
 
 Choose **Move to project…** from an idle thread's menu or the command palette. The thread keeps its conversation and link. The next message runs in the destination project folder. Files stay in the folder where you left them.
 
+You can also ask the agent. Start a thread with **No project**, describe the work, and ask where it belongs. The agent looks through your projects and threads, suggests a place, and moves the thread there after you confirm. It can also clone a repository or create a new project first. The thread moves when the agent's turn ends; press **Stop** before then to cancel.
+
 If a turn fails because its workspace folder is missing, T3 pauses sending and shows recovery options at the end of the conversation. If you restore the folder yourself, use **Check again** to re-enable sending.
 
 - **Change project folder** opens the folder picker on the thread's machine. Threads that use the project folder pick up the new path. For a thread in a missing worktree, **Choose folder** changes that thread's workspace.
