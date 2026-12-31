@@ -1253,6 +1253,7 @@ function claudeRulesMayCoverMcpTool(input: {
 function claudeMcpToolForApps(
   tool: NonNullable<ClaudeMcpServerStatus["tools"]>[number],
   rulesMayCover: (tool: string) => boolean,
+  denied: (tool: string) => boolean,
 ) {
   const annotations = tool.annotations ?? {};
   const readOnlyHint =
@@ -1270,6 +1271,7 @@ function claudeMcpToolForApps(
         : { destructiveHint: annotations.destructive }),
       ...(annotations.openWorld === undefined ? {} : { openWorldHint: annotations.openWorld }),
     },
+    ...(denied(tool.name) ? { callable: false } : {}),
   };
 }
 
@@ -19006,7 +19008,18 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                       statuses,
                       server,
                     });
-              return (status?.tools ?? []).map((tool) => claudeMcpToolForApps(tool, rulesMayCover));
+              const denied =
+                rules === null
+                  ? () => true
+                  : claudeRulesMayCoverMcpTool({
+                      rules,
+                      behaviors: ["deny"],
+                      statuses,
+                      server,
+                    });
+              return (status?.tools ?? []).map((tool) =>
+                claudeMcpToolForApps(tool, rulesMayCover, denied),
+              );
             }),
             callTool: Effect.fn("ClaudeAdapter.callMcpTool")(function* (call) {
               const { liveQuery, statuses } = yield* mcpAppServerStatuses(
