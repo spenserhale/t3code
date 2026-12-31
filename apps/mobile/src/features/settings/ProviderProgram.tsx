@@ -115,7 +115,7 @@ export function ProviderVersionSection({
   );
 }
 
-/** The program T3 Code downloads for a provider: its state, replacing it and removing it. */
+/** The program SECode downloads for a provider: its state, replacing it and removing it. */
 export function ProviderProgramSection({
   environment,
   provider,
