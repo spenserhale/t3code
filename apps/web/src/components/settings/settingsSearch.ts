@@ -1438,6 +1438,26 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "browser-login-provider",
+    title: msg("Password managers for logins"),
+    to: "/settings/browser",
+    searchTerms: [
+      msg("agent sign in log in credentials 1password fill website browser work personal accounts"),
+    ],
+    secretProvidersOnly: true,
+  },
+  {
+    id: "browser-login-approval",
+    title: msg("Ask before filling"),
+    to: "/settings/browser",
+    searchTerms: [
+      msg(
+        "login approval every once per thread until restart dialog 1password don't ask never service account",
+      ),
+    ],
+    secretProvidersOnly: true,
+  },
+  {
     id: "device-sources",
     title: msg("Device sources"),
     to: "/settings/devices",
