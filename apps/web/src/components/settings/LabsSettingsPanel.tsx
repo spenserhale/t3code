@@ -54,6 +54,7 @@ export function LabsSettingsPanel() {
         <ThreadGroupsRow />
         <ThreadGroupTintRow />
         <SidebarSearchFiltersRow />
+        <HideExhaustedModelShortcutsRow />
         <BroadcastModeRow />
         <ModelPickerProviderDisplayRows />
         <ModelPickerSplitSubProvidersRow />
@@ -212,6 +213,29 @@ function SidebarSearchFiltersRow() {
             updateSettings({ sidebarSearchFiltersEnabled: Boolean(checked) })
           }
           aria-label={gt`Search filters`}
+        />
+      }
+    />
+  );
+}
+
+function HideExhaustedModelShortcutsRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("hide-exhausted-model-shortcuts")}
+      devicePreference
+      description={gt`Automatically hide models whose provider usage limit is exhausted from the Favorites tab and effort sliders until their limit resets.`}
+      control={
+        <Switch
+          checked={settings.hideExhaustedModelShortcuts}
+          onCheckedChange={(checked) =>
+            updateSettings({ hideExhaustedModelShortcuts: Boolean(checked) })
+          }
+          aria-label={gt`Hide exhausted models from shortcuts`}
         />
       }
     />
