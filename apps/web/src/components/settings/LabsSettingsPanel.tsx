@@ -55,6 +55,7 @@ export function LabsSettingsPanel() {
         <SidebarSearchFiltersRow />
         <BroadcastModeRow />
         <ModelPickerProviderDisplayRows />
+        <ModelPickerSplitSubProvidersRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
@@ -557,6 +558,29 @@ function ModelPickerProviderDisplayRows() {
       }
     />
   ));
+}
+
+function ModelPickerSplitSubProvidersRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("model-picker-split-subproviders")}
+      devicePreference
+      description={gt`Adds a tab with its own logo for each provider inside OpenCode, Pi, and fx, below the tab with all their models. Searching from one of these tabs keeps to that provider.`}
+      control={
+        <Switch
+          checked={settings.modelPickerSplitSubProviders}
+          onCheckedChange={(checked) =>
+            updateSettings({ modelPickerSplitSubProviders: Boolean(checked) })
+          }
+          aria-label={gt`Split multi-provider harnesses`}
+        />
+      }
+    />
+  );
 }
 
 function DeleteOldToolCallsRow() {

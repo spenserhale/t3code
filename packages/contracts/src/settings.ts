@@ -781,6 +781,9 @@ export const ClientSettingsSchema = Schema.Struct({
   modelPickerProviderDisplay: ModelPickerProviderDisplay.pipe(
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
+  modelPickerSplitSubProviders: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
 });
 export type ClientSettings = typeof ClientSettingsSchema.Type;
 
