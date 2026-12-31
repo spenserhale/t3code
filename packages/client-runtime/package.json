@@ -179,6 +179,7 @@
     "./state/relay": "./src/state/relayDiscovery.ts",
     "./state/review": "./src/state/review.ts",
     "./state/runtime": "./src/state/runtime.ts",
+    "./state/secret-relay": "./src/state/secretRelay.ts",
     "./state/usage": "./src/state/usage.ts",
     "./state/usage-selection": "./src/state/usageSelection.ts",
     "./state/usage-progress": "./src/state/usageProgress.ts",
