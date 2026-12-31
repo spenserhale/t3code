@@ -105,7 +105,8 @@ function isRowExhausted(pools: readonly LimitGlanceConsumption[]): boolean {
 function showInQuickView(account: LimitAccount, window: ServerProviderUsageWindow): boolean {
   return (
     window.id !== "zai_tools_monthly" &&
-    !(account.driver === "claudeAgent" && window.id === "monthly_spend")
+    !(account.driver === "claudeAgent" && window.id === "monthly_spend") &&
+    (account.driver !== "antigravity" || /^gemini-(5h|weekly|quota)$/.test(window.id))
   );
 }
 
