@@ -398,6 +398,7 @@ const layerStartupDependencies = (options: {
     Layer.succeed(
       ThreadLaunch.ThreadLaunchService,
       ThreadLaunch.ThreadLaunchService.of({
+        reserveCheckout: () => Effect.succeed({ selected: null, checkouts: [] }),
         launch:
           options.launchThread ??
           ((input) =>

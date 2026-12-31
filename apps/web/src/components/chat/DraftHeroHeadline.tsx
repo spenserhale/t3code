@@ -1,12 +1,18 @@
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { DraftId } from "~/composerDraftStore";
-import { useComposerDraftStore } from "~/composerDraftStore";
+import { hasActiveVoiceInput } from "~/speech/voiceInputSession";
+import {
+  composerDraftHasUserContent,
+  composerTargetKey,
+  useComposerDraftStore,
+} from "~/composerDraftStore";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentMachineKind, ScopedProjectRef } from "@t3tools/contracts/environment";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
 import { FolderPlusIcon, ListTreeIcon } from "lucide-react";
@@ -26,6 +32,7 @@ import { textDirection } from "~/textDirection";
 import { useClientSettings } from "~/hooks/useSettings";
 import { isTriagePrompt } from "@t3tools/shared/triagePrompt";
 import {
+  deriveLogicalProjectKeyFromSettings,
   groupIconFallbacks,
   isPickableProjectMember,
   pickableProjectGroups,
@@ -40,6 +47,7 @@ import {
 } from "~/sidebarProjectGrouping";
 import { useProjects } from "~/state/entities";
 import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
+import { hasPendingKeys } from "./pendingKeys";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { isProjectPinShortcut, ProjectPinButton } from "../ProjectPinButton";
@@ -138,9 +146,16 @@ export function DraftHeroHeadline({
             project.environmentId === activeProjectRef.environmentId &&
             project.id === activeProjectRef.projectId,
         ) ?? null);
-  const resolvedProjectTitle = activeProject
-    ? resolveProjectDisplayTitle(activeProject, projects, projectGroupingSettings)
-    : activeProjectTitle;
+  const checkoutPools = useClientSettings((settings) => settings.checkoutPools);
+  const poolRoot = useComposerDraftStore((store) =>
+    draftId ? store.getDraftSession(draftId)?.checkoutPoolRoot : undefined,
+  );
+  const resolvedProjectTitle =
+    poolRoot && activeProject
+      ? (activeProject.workspaceRoot.split(/[\\/]/).pop() ?? null)
+      : activeProject
+        ? resolveProjectDisplayTitle(activeProject, projects, projectGroupingSettings)
+        : activeProjectTitle;
   const scratchTargetEnvironmentId = scratchEnvironmentId(activeProjectRef?.environmentId ?? null);
   const scratchWorkspaceRoot = scratchWorkspaceRootFor(scratchTargetEnvironmentId);
   const isScratchDraft =
@@ -158,12 +173,43 @@ export function DraftHeroHeadline({
       ? `${session.environmentId}:${session.projectId}:${session.logicalProjectKey}`
       : null;
   };
-  const selectProject = (project: (typeof projects)[number]) => {
+  const selectProject = async (project: (typeof projects)[number]) => {
     if (!draftId) {
       return;
     }
     pendingScratchRef.current = null;
-    if (!moveDraftToProject(draftId, project)) {
+    const key = deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings);
+    const store = useComposerDraftStore.getState();
+    const session = store.getDraftSession(draftId);
+    const pool = checkoutPools?.[key];
+    // moveDraftToProject refuses this draft too: its saved keys exist only on its own machine.
+    const keysStayBehind =
+      pool !== undefined &&
+      session !== null &&
+      session.environmentId !== pool.environmentId &&
+      pastedSecretReferenceFiles(store.getComposerDraft(draftId)?.prompt ?? "").length > 0;
+    if (
+      pool &&
+      session &&
+      !keysStayBehind &&
+      (composerDraftHasUserContent(store.getComposerDraft(draftId)) ||
+        hasPendingKeys(composerTargetKey(draftId)) ||
+        hasActiveVoiceInput(composerTargetKey(draftId)))
+    ) {
+      const request = Symbol("pool");
+      pendingScratchRef.current = request;
+      const { reservePoolProject } = await import("../../lib/checkoutPool");
+      const choice = await reservePoolProject(key, session.threadId);
+      if (
+        !choice ||
+        request !== pendingScratchRef.current ||
+        useComposerDraftStore.getState().getDraftSession(draftId) !== session
+      )
+        return;
+      moveDraftToProject(draftId, choice.project, choice);
+      return;
+    }
+    if (keysStayBehind || !moveDraftToProject(draftId, project)) {
       const projectRef = scopeProjectRef(project.environmentId, project.id);
       const group = useComposerDraftStore.getState().getDraftSession(draftId)?.group;
       return group ? openProjectDraft(projectRef, { group }) : openProjectDraft(projectRef);
