@@ -74,6 +74,7 @@
     "./review": "./src/review.ts",
     "./rpc": "./src/rpc.ts",
     "./scheduledTask": "./src/scheduledTask.ts",
+    "./secretCommand": "./src/secretCommand.ts",
     "./secretReference": "./src/secretReference.ts",
     "./secretRelay": "./src/secretRelay.ts",
     "./secretRequest": "./src/secretRequest.ts",
